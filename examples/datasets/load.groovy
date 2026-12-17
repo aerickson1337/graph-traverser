@@ -104,4 +104,5 @@ globals << [air_routes: once('air_routes', fromFile('/datasets/air-routes.graphm
 globals << [air_routes_small: once('air_routes_small', fromFile('/datasets/air-routes-small.graphml'))]
 globals << [northwind: once('northwind', northwind)]
 globals << [grateful_dead: once('grateful_dead', fromFile('data/grateful-dead.kryo'))]
+globals << [modern: once('modern', fromFile('data/tinkerpop-modern.kryo'))]
 globals

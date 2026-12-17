@@ -55,8 +55,8 @@ CMD ["conf/gremlin-server.yaml"]
 
 ## Try it on real data
 
-Airports and their routes, the Northwind shop, and Grateful Dead songs, each in a
-viewer of its own:
+Airports and their routes, the Northwind shop, Grateful Dead songs, and TinkerPop's
+small example, each in a viewer of its own:
 
 ```sh
 cd examples/datasets && ./fetch.sh && docker compose up -d
@@ -71,6 +71,7 @@ internet for others to play with, behind a password, see [demo/](demo/README.md)
 | <http://localhost:8185> | Air routes, all; more than the viewer loads at once | 3,749 | 57,645 |
 | <http://localhost:8186> | Northwind: orders, products, customers | 1,047 | 4,807 |
 | <http://localhost:8187> | Grateful Dead: songs and who wrote and sang them | 808 | 8,049 |
+| <http://localhost:8188> | People and the software they made, from the TinkerPop manual | 6 | 6 |
 
 ## Searching
 

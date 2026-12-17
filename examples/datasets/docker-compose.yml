@@ -40,3 +40,8 @@ services:
     <<: *viewer
     environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: grateful_dead }
     ports: ["${GRAPH_TRAVERSER_BIND:-127.0.0.1}:8187:8183"]
+
+  modern:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: modern }
+    ports: ["${GRAPH_TRAVERSER_BIND:-127.0.0.1}:8188:8183"]

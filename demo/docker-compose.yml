@@ -1,4 +1,4 @@
-# A shared demo for the internet: four example graphs behind one login. See README.md.
+# A shared demo for the internet: five example graphs behind one login. See README.md.
 name: graph-traverser-demo
 
 x-locked: &locked
@@ -30,7 +30,7 @@ services:
   caddy:
     <<: *locked
     image: caddy:2.11-alpine
-    depends_on: [air-routes, air-routes-small, northwind, grateful-dead]
+    depends_on: [air-routes, air-routes-small, northwind, grateful-dead, modern]
     networks: [inside, outside]
     ports:
       - "${DEMO_HTTP:-80}:80"
@@ -91,6 +91,10 @@ services:
   grateful-dead:
     <<: *viewer
     environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: grateful_dead }
+
+  modern:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: modern }
 
 networks:
   inside: { internal: true } # no way out to the internet, whatever a visitor manages to run

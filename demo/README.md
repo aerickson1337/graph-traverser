@@ -1,6 +1,6 @@
 # A demo to share
 
-Four example graphs behind one login, for a server on the internet. It needs Docker
+Five example graphs behind one login, for a server on the internet. It needs Docker
 with Compose and about 2 GB of memory.
 
 ## Deploy

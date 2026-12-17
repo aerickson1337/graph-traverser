@@ -12,7 +12,8 @@ graphs: {
   air_routes_graph: conf/demo.properties,
   air_routes_small_graph: conf/demo.properties,
   northwind_graph: conf/demo.properties,
-  grateful_dead_graph: conf/demo.properties}
+  grateful_dead_graph: conf/demo.properties,
+  modern_graph: conf/demo.properties}
 scriptEngines: {
   gremlin-groovy: {
     plugins: { org.apache.tinkerpop.gremlin.server.jsr223.GremlinServerGremlinPlugin: {},
