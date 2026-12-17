@@ -3,6 +3,7 @@ import { on, save, saved, setView, state } from '../model/state.js';
 import { styleOf } from '../model/look.js';
 import { get } from '../lib/api.js';
 import { $, h, plural, swatch, toast } from '../lib/dom.js';
+import { splitter } from '../lib/splitter.js';
 import { download } from '../top/files.js';
 import { generate } from './generate.js';
 import { clearMap, drawMap, fitMap } from './schema-map.js';
@@ -23,23 +24,8 @@ function resize(to) {
   fitMap();
 }
 
-function splitter() {
-  let held = false;
-  const done = () => { held = false; save('schemaShare', share); };
-  return h('div', { id: 'schema-split', role: 'separator', tabIndex: 0, title: 'Drag to resize', 'aria-label': 'Size of the map', 'aria-orientation': 'horizontal',
-    onpointerdown: (ev) => { held = true; ev.target.setPointerCapture(ev.pointerId); ev.preventDefault(); },
-    onpointermove: (ev) => {
-      if (!held) return;
-      const box = $('#view-schema').getBoundingClientRect();
-      resize((100 * (ev.clientY - box.top)) / box.height);
-    },
-    onpointerup: done,
-    onpointercancel: done,
-    onkeydown: (ev) => {
-      const step = { ArrowUp: -5, ArrowDown: 5 }[ev.key];
-      if (step) { ev.preventDefault(); resize(share + step); done(); }
-    } });
-}
+const bar = () => splitter({ id: 'schema-split', label: 'Size of the map', nudge: (way) => resize(share + 5 * way), done: () => save('schemaShare', share),
+  move: (y) => { const box = $('#view-schema').getBoundingClientRect(); resize((100 * (y - box.top)) / box.height); } });
 
 function goTo(kind, label) {
   openTable(kind, label);
@@ -85,7 +71,7 @@ async function render(force) {
       h('div', {}, h('h2', {}, plural(s.vertices.length, 'vertex label')), s.vertices.map(card('v'))),
       h('div', {}, h('h2', {}, plural(s.edges.length, 'edge label')), s.edges.map(card('e'))),
       h('div', {}, h('h2', {}, 'Connections'), h('table', { class: 'connections' }, h('tbody', {}, s.connections.map(connection))))));
-  root.replaceChildren(h('div', { id: 'schema-map', role: 'img', 'aria-label': 'Map of how labels connect' }, h('button', { id: 'schema-fit', onclick: fitMap }, 'Fit')), tools(false), splitter(), lists);
+  root.replaceChildren(h('div', { id: 'schema-map', role: 'img', 'aria-label': 'Map of how labels connect' }, h('button', { id: 'schema-fit', onclick: fitMap }, 'Fit')), tools(false), bar(), lists);
   resize(share);
   lists.scrollTop = scroll;
   drawMap($('#schema-map'), s, (label) => goTo('v', label));

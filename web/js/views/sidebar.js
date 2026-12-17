@@ -1,6 +1,5 @@
-// The pane on the left: labels, layout and what changed.
-import { element, emit, isVertex, on, save, setPref, state } from '../model/state.js';
-import { select } from '../model/scope.js';
+// The pane on the left: labels and layout.
+import { emit, on, save, setPref, state } from '../model/state.js';
 import { captions, styleOf } from '../model/look.js';
 import { countLabels, keysFor } from '../model/catalog.js';
 import { $, h, swatch } from '../lib/dom.js';
@@ -36,7 +35,6 @@ function render() {
   if ($('#left').contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
   const vertices = countLabels(state.vertices);
   const edges = countLabels(state.edges);
-  const time = (d) => d.toLocaleTimeString([], { hour12: false });
   $('#left').replaceChildren(
     h('h3', {}, 'Vertices', h('span', { class: 'n' }, state.vertices.size.toLocaleString('en'))),
     h('ul', { class: 'labels' }, vertices.map((l) => labelRow('v', l))),
@@ -47,12 +45,5 @@ function render() {
     prefRow('hideUnconnected', 'Hide unconnected', 'Hide vertices that have no visible edge to another vertex'),
     h('label', { class: 'label pref', title: 'Auto writes as many as fit, best connected first. More appear as you zoom in.' }, 'Labels',
       h('select', { onchange: (ev) => { ev.target.blur(); setPref('labels', ev.target.value); } },
-        [['auto', 'Auto'], ['all', 'All'], ['none', 'On hover']].map(([v, text]) => h('option', { value: v, selected: state.prefs.labels === v }, text)))),
-    ...(state.activity.length ? [
-      h('h3', {}, 'Changes', h('button', { class: 'link', onclick: () => { state.activity = []; render(); } }, 'Clear')),
-      h('ul', { class: 'activity' }, state.activity.slice(0, 40).map((a) => h('li', { class: a.what },
-        h('span', { class: 'what' }, { added: '+', changed: '~', removed: '−' }[a.what]),
-        element(a.key) ? h('button', { class: 'link', title: `${a.what} ${isVertex(a.key) ? a.label : 'edge'}`, onclick: () => select([a.key], { reveal: true }) }, a.name) : h('span', { class: 'gone' }, a.name),
-        h('time', {}, time(a.at))))),
-    ] : []));
+        [['auto', 'Auto'], ['all', 'All'], ['none', 'On hover']].map(([v, text]) => h('option', { value: v, selected: state.prefs.labels === v }, text)))));
 }

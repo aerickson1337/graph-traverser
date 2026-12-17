@@ -43,6 +43,16 @@ function copyOldWay(text) {
   if (!copied) throw new Error('refused');
 }
 
+/** A time of day. short leaves out the seconds. */
+export const clock = (t, short = false) => new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', ...(short ? {} : { second: '2-digit' }) });
+
+/** Has the browser download something. */
+export function saveFile(name, content) {
+  const url = URL.createObjectURL(new Blob([content]));
+  h('a', { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
 /** Shows a modal and resolves with the value given to close(), or null when dismissed. */
 export function dialog(build) {
   const el = $('#dialog');

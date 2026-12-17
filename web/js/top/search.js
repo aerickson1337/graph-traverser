@@ -111,7 +111,7 @@ export function startSearch() {
   const box = $('#search');
   box.addEventListener('input', search);
   box.addEventListener('focus', search);
-  box.addEventListener('blur', () => drawHits(false));
+  box.addEventListener('blur', () => { turn++; drawHits(false); }); // what is still being looked up must not open the list again
   box.addEventListener('keydown', (ev) => {
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
       ev.preventDefault();

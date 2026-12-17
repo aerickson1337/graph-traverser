@@ -6,7 +6,7 @@ import { $ } from '../lib/dom.js';
 import { cy, create, restyle, suit, visibleOnScreen } from './engine.js';
 import { arrange } from './arrange.js';
 import { busy, large, painted } from './busy.js';
-import { fit, lookAt } from './camera.js';
+import { fit, follow, lookAt } from './camera.js';
 import { connecting, startHandle } from './connect.js';
 import { relabel } from './labels.js';
 import { note } from './note.js';
@@ -20,7 +20,7 @@ export function start() {
   startHandle();
   watchClicks();
   cy.on('viewport', labelsLater);
-  new ResizeObserver(() => { if (visibleOnScreen()) { cy.resize(); if (arrange.pending) arrange(); } }).observe($('#canvas'));
+  new ResizeObserver(() => { if (visibleOnScreen()) { follow(); if (arrange.pending) arrange(); } }).observe($('#canvas'));
   $('#fit').onclick = fit;
   $('#relayout').onclick = () => arrange();
   on((what, detail) => {

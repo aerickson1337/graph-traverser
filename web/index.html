@@ -7,6 +7,7 @@
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="dock.css">
 <script src="js/lib/theme.js"></script>
 </head>
 <body>
@@ -57,8 +58,11 @@
     </div>
     <div id="view-table" class="view" hidden></div>
     <div id="view-schema" class="view" hidden></div>
-    <section id="console" aria-label="Gremlin console" hidden></section>
   </section>
+  <div id="dock">
+    <section id="history" class="card" aria-label="History"></section>
+    <section id="console" class="card" aria-label="Gremlin console" hidden></section>
+  </div>
   <button id="right-rail" class="rail" aria-controls="right"></button>
   <aside id="right" aria-label="Inspector"></aside>
 </main>

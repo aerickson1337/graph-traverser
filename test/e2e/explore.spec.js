@@ -42,11 +42,12 @@ test('what the application does shows up by itself', async ({ app, main, gremlin
   await gremlin(TEAMS);
   await app.open(main.address);
   await gremlin("g.addV('person').property('name', 'Eve').iterate(); g.V().has('name', 'Cy').property('age', 101).iterate(); g.V().has('name', 'Ben').drop().iterate()");
-  const activity = app.sidebar.locator('.activity');
+  await app.page.locator('#history-toggle').click();
+  const activity = app.page.locator('#history-list');
   await expect(activity.locator('.added')).toHaveText(/Eve/);
-  await expect(activity.locator('.changed')).toHaveText(/Cy/);
-  await expect(activity.locator('.removed')).toHaveText(/Ben/);
-  await expect(activity.locator('li')).toHaveCount(3); // the edges that went with Ben are not news
+  await expect(activity.locator('.changed')).toHaveText(/Cy.*age: 100 → 101/);
+  await expect(activity.locator('.removed')).toHaveText(/Ben.*with 3 edges/);
+  await expect(activity.locator('.entry')).toHaveCount(3); // the edges that went with Ben are not news
   await expect.poll(() => app.names()).toEqual(['Ada', 'Core', 'Cy', 'Eve']);
 });
 
@@ -71,6 +72,9 @@ test('a read-only viewer offers no edits, and refuses them too', async ({ app, a
   expect(await app.actions()).toEqual(['Focus', 'Hide', 'Copy as JSON']);
   await expect(app.value('name')).not.toBeEditable();
   await expect(app.page.locator('#import')).toBeHidden();
+  await expect(app.page.locator('#console-toggle')).toBeHidden();
+  await app.page.keyboard.press('`');
+  await expect(app.page.locator('#console')).toBeHidden();
   await app.page.keyboard.press('Delete');
   await expect(app.dialog).toBeHidden();
   for (const path of ['vertex', 'edge', 'update', 'delete', 'import', 'console']) {

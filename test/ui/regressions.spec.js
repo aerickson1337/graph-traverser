@@ -100,7 +100,7 @@ ui('a slow refresh does not report new neighbors as removed', star(60, { limit: 
   await app.choose('n3');
   await app.button('Focus').click();
   await app.page.waitForTimeout(6500);
-  await expect(app.sidebar.locator('.activity')).toHaveCount(0);
+  await expect(app.page.locator('#history-now')).toHaveText('Nothing has changed since this page was opened.');
   expect(await app.names()).toContain('n23');
 });
 
@@ -195,4 +195,15 @@ ui('an id that is used again shows what it is now', people(), async (app, server
   await expect(app.sidebar).toContainText('robot');
   const ends = await app.page.evaluate(() => { const e = document.querySelector('#canvas')._cyreg.cy.getElementById('e:int:11'); return [e.data('source'), e.data('target')]; });
   expect(ends).toEqual(['v:int:3', 'v:int:2']);
+});
+
+ui('a graph that has just been opened is not pointed out as new', star(900), async (app) => {
+  expect(await app.page.evaluate(() => document.querySelector('#canvas')._cyreg.cy.elements('.added').length)).toBe(0);
+  await expect(app.page.locator('#history-now')).toHaveText('Nothing has changed since this page was opened.');
+});
+
+ui('picking a hit while the server still searches does not bring the list back', star(60, { limit: 20, delay: (name) => (name === 'search' ? 600 : 0) }), async (app) => {
+  await app.choose('n3');
+  await app.page.waitForTimeout(1200);
+  await expect(app.hits).toBeHidden();
 });

@@ -2,7 +2,7 @@
 import { state } from '../model/state.js';
 import { refresh } from '../model/sync.js';
 import { upload } from '../lib/api.js';
-import { $, confirm, dialog, h, plural, toast } from '../lib/dom.js';
+import { $, confirm, dialog, h, plural, saveFile, toast } from '../lib/dom.js';
 import { arrange } from '../graph/arrange.js';
 
 export async function importFile() {
@@ -27,6 +27,7 @@ export async function importFile() {
 export async function adding(text, done, work) {
   const note = h('div', { class: 'toast' }, text);
   $('#toasts').append(note);
+  state.working = true;
   try {
     const n = await work();
     toast(`${done} ${plural(n.vertices, 'vertex', 'vertices')} and ${plural(n.edges, 'edge')}`);
@@ -36,9 +37,9 @@ export async function adding(text, done, work) {
     return true;
   } catch (e) {
     toast(e.message, 'error');
-    refresh({ quiet: true, full: true });
+    await refresh({ quiet: true, full: true });
     return false;
-  } finally { note.remove(); }
+  } finally { state.working = false; note.remove(); }
 }
 
 /** Downloads a file that the server makes. Fetched first, so an error shows up here and not as a broken download. */
@@ -46,9 +47,7 @@ export async function download(path) {
   const res = await fetch(`api/${path}`);
   if (!res.ok) throw Object.assign(new Error(), await res.json().then((body) => ({ message: body.error, body })));
   const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition'))?.[1] ?? 'graph.json';
-  const url = URL.createObjectURL(await res.blob());
-  h('a', { href: url, download: name }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  saveFile(name, await res.blob());
 }
 
 export async function exportGraph() {

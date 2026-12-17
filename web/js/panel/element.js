@@ -8,7 +8,9 @@ import { post } from '../lib/api.js';
 import { $, confirm, copy, h, swatch, toast } from '../lib/dom.js';
 import { show } from '../lib/value.js';
 import { focus, widen } from '../graph/reach.js';
-import { copyJSON, differing, elementLink, endsOf, nowText, pane } from './parts.js';
+import { differing } from '../model/diff.js';
+import { copyJSON, elementLink, endsOf, nowText, pane } from './parts.js';
+import { past } from './past.js';
 import { readRows, rowList, toRow } from './properties.js';
 import { remove } from './remove.js';
 
@@ -42,7 +44,8 @@ export function drawElement(el) {
     h('h3', {}, 'Properties'),
     rowList(rows, { kind, label: () => el.label, changed, locked }),
     footer,
-    ...(vertex ? [edgeList(el.key)] : []));
+    vertex ? edgeList(el.key) : '',
+    past(el.key));
   drawFooter();
   if (draft) drawDrift(el, draft);
 }

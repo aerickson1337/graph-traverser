@@ -10,7 +10,7 @@ import { remove } from './panel/remove.js';
 import { start as startSidebar } from './views/sidebar.js';
 import { start as startTable } from './views/table.js';
 import { start as startSchema } from './views/schema.js';
-import { toggle as toggleConsole } from './views/console.js';
+import { startDock, toggleConsole } from './dock/dock.js';
 import { exportGraph, importFile } from './top/files.js';
 import { setPane, startPanes, views } from './top/panes.js';
 import { startSearch } from './top/search.js';
@@ -34,11 +34,11 @@ startTable();
 startSchema();
 startPanes();
 startSearch();
+startDock();
 
 const refreshNow = () => refresh({ full: !state.partial });
 
 $('#refresh').onclick = refreshNow;
-$('#console-toggle').onclick = () => toggleConsole();
 $('#import').onclick = importFile;
 $('#export').onclick = exportGraph;
 $('#theme').onclick = () => {
@@ -52,7 +52,7 @@ $('#auto').onchange = (ev) => save('auto', ev.target.checked);
 
 const KEYS = {
   '/': () => $('#search').focus(),
-  '`': () => toggleConsole(),
+  '`': toggleConsole,
   n: () => emit('new-vertex'),
   r: refreshNow,
   f: fit,

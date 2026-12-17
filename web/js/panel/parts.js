@@ -3,7 +3,8 @@ import { element, isVertex } from '../model/state.js';
 import { select } from '../model/scope.js';
 import { nameOf, styleOf } from '../model/look.js';
 import { $, copy, h, plural, swatch } from '../lib/dom.js';
-import { elementJSON, same, show } from '../lib/value.js';
+import { listed } from '../model/diff.js';
+import { elementJSON, show } from '../lib/value.js';
 
 export const pane = () => $('#right');
 
@@ -17,11 +18,6 @@ export function copyJSON(els) {
   const all = els.map(elementJSON);
   copy(JSON.stringify(all.length === 1 ? all[0] : all, null, 2), all.length === 1 ? 'JSON copied' : `JSON of ${all.length.toLocaleString('en')} elements copied`);
 }
-
-const listed = (props, key) => props.filter((p) => p.key === key).map((p) => p.value);
-
-/** The keys whose values differ between two lists of properties. */
-export const differing = (a, b) => [...new Set([...a, ...b].map((p) => p.key))].filter((k) => !same(listed(a, k), listed(b, k)));
 
 /** Says what properties are now: "age is now 5; name is now gone". */
 export const nowText = (keys, props) => keys.map((k) => `${k} is now ${listed(props, k).map(show).join(', ') || 'gone'}`).join('; ');

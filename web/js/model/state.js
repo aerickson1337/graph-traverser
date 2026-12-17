@@ -1,5 +1,6 @@
 // What the browser knows, and how parts of the page hear that it changed.
 import { keyOf } from '../lib/value.js';
+import { History } from './history.js';
 
 export const saved = (k, fallback) => { try { return JSON.parse(localStorage.getItem(`gt.${k}`)) ?? fallback; } catch { return fallback; } };
 
@@ -18,7 +19,8 @@ export const state = {
   view: 'graph',
   error: null,
   prefs: { autoArrange: false, hideUnconnected: false, labels: 'auto', ...saved('prefs', {}) },
-  activity: [], // newest first: {what, kind, key, name, label, at}
+  history: new History(),
+  working: false, // while an import or the like of ours is under way
   drafts: new Map(), // key -> unsaved form
 };
 

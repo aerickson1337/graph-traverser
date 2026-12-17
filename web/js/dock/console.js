@@ -1,4 +1,4 @@
-// The Gremlin console.
+// The Gremlin console. A read-only viewer has none.
 import { save, saved, setView, state } from '../model/state.js';
 import { fetchMore, refresh } from '../model/sync.js';
 import { select, showOnly } from '../model/scope.js';
@@ -14,21 +14,11 @@ let last = null;
 
 const EXAMPLES = ["g.V().hasLabel('person').valueMap(true).limit(20)", 'g.V().groupCount().by(label)', 'g.V().not(both())', 'g.E().limit(20)'];
 
-export function toggle(force) {
-  const el = $('#console');
-  el.hidden = force === undefined ? !el.hidden : !force;
-  $('#console-toggle').setAttribute('aria-expanded', String(!el.hidden));
-  if (el.hidden) return;
-  if (!built) build();
-  $('#query')?.focus();
-}
+export const focusConsole = () => $('#query').focus();
 
-function build() {
+export function buildConsole() {
+  if (built) return;
   built = true;
-  if (state.info.readOnly) {
-    $('#console').append(h('p', { class: 'quiet pad' }, 'The console is off because this viewer is read-only, and a Gremlin script can change the graph.'));
-    return;
-  }
   const query = h('textarea', { id: 'query', rows: 3, spellcheck: 'false', 'aria-label': 'Gremlin query', placeholder: 'g.V().limit(20)', onkeydown: (ev) => {
     if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); run(); }
     const atStart = query.selectionStart === 0 && query.selectionEnd === 0;
@@ -37,10 +27,16 @@ function build() {
     if (ev.key === 'ArrowDown' && atEnd && at < history.length) { ev.preventDefault(); at++; query.value = history[at] ?? ''; }
   } });
   $('#console').append(
-    h('div', { class: 'ask' }, query, h('div', { class: 'side' }, h('button', { id: 'run', class: 'primary', onclick: run, title: 'Ctrl+Enter' }, 'Run'),
-      h('select', { 'aria-label': 'Examples', onchange: (ev) => { if (ev.target.value) query.value = ev.target.value; ev.target.value = ''; query.focus(); } },
-        h('option', { value: '' }, 'Examples'), EXAMPLES.map((e) => h('option', {}, e))))),
+    h('div', { class: 'dock-head' }, h('strong', {}, 'Console'), h('div', { class: 'tools' }, h('select', { id: 'examples', 'aria-label': 'Earlier queries and examples', onfocus: offer, onchange: (ev) => { query.value = ev.target.value; ev.target.value = ''; query.focus(); } }))),
+    h('div', { class: 'ask' }, query, h('div', { class: 'side' }, h('button', { id: 'run', class: 'primary', onclick: run, title: 'Ctrl+Enter' }, 'Run'), h('kbd', {}, 'Ctrl ⏎'))),
     h('div', { id: 'results', 'aria-live': 'polite' }, h('p', { class: 'quiet' }, 'Ctrl+Enter runs the query. ↑ at the start of the box brings back earlier ones.')));
+  offer();
+}
+
+/** Fills the list of queries to pick from. */
+function offer() {
+  const group = (label, queries) => queries.length > 0 && h('optgroup', { label }, queries.map((q) => h('option', { value: q }, q.length > 70 ? `${q.slice(0, 69)}…` : q)));
+  $('#examples').replaceChildren(...[h('option', { value: '' }, 'Queries'), group('Earlier', history.slice(-12).reverse()), group('Examples', EXAMPLES)].filter(Boolean));
 }
 
 async function run() {

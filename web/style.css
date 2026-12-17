@@ -47,7 +47,7 @@ code, pre { font-family: var(--mono); font-size: 12px; }
 .wire { width: 13px; height: 0; border-top: 2px solid var(--wire); flex: none; }
 .notice { background: var(--notice); border-radius: 5px; padding: 8px 10px; margin: 10px 0; display: flex; flex-direction: column; gap: 4px; }
 .notice p { margin: 0; }
-ul.plain, ul.labels, ul.activity, #hits { list-style: none; margin: 0; padding: 0; }
+ul.plain, ul.labels, ul.past, #hits { list-style: none; margin: 0; padding: 0; }
 
 /* The page is a desk with cards on it. */
 .card, #left, #right, #view-table, #view-schema { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
@@ -136,11 +136,6 @@ aside > h3:first-child { margin-top: 2px; }
 .label .n { margin-left: auto; }
 .labels select { width: 58px; padding: 1px 2px; font-size: 11px; color: var(--dim); background: none; border-color: transparent; }
 .labels li:hover select, .labels select:focus { border-color: var(--line); }
-.activity li { display: flex; gap: 7px; align-items: baseline; padding: 2px 0; }
-.activity .what { font: 600 13px var(--mono); flex: none; width: 1ch; }
-.added .what { color: var(--added); } .changed .what { color: var(--changed); } .removed .what { color: var(--danger); }
-.activity .gone { color: var(--dim); text-decoration: line-through; overflow-wrap: anywhere; }
-.activity time { margin-left: auto; color: var(--dim); font: 11px var(--mono); }
 
 .title { display: flex; gap: 9px; align-items: flex-start; }
 .title .swatch { width: 18px; height: 18px; margin-top: 1px; }
@@ -189,9 +184,10 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 #view-schema { display: flex; flex-direction: column; overflow: hidden; }
 #schema-map { position: relative; background: var(--canvas); flex: none; min-height: 0; }
 #schema-fit { position: absolute; z-index: 2; bottom: 10px; left: 10px; }
-#schema-split { flex: none; height: 11px; cursor: row-resize; touch-action: none; background: var(--panel); border: solid var(--line); border-width: 1px 0; display: flex; align-items: center; justify-content: center; }
-#schema-split::before { content: ""; width: 40px; height: 3px; border-radius: 2px; background: var(--wire); }
-#schema-split:hover { background: var(--raised); }
+.split { flex: none; height: 9px; cursor: row-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
+.split::before { content: ""; width: 40px; height: 3px; border-radius: 2px; background: var(--wire); }
+.split:hover::before { background: var(--ink); }
+#schema-split { height: 12px; background: var(--panel); border-top: 1px solid var(--line); }
 #schema-lists { flex: 1; min-height: 0; overflow: auto; }
 #schema-lists > .notice { margin: 10px 16px; }
 .schema-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 20px 32px; padding: 16px; }
@@ -201,16 +197,6 @@ td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .schema-cols td:nth-child(2) { font: 12px var(--mono); }
 .connections .swatch { margin-right: 6px; vertical-align: -2px; }
 .warn { color: var(--warn); font-family: var(--sans); white-space: nowrap; }
-
-#console { border-top: 1px solid var(--line); background: var(--panel); height: 290px; display: flex; flex-direction: column; flex: none; }
-.ask { display: flex; gap: 8px; padding: 10px 12px; }
-.ask textarea { flex: 1; font: 13px/1.5 var(--mono); resize: none; }
-.ask .side { display: flex; flex-direction: column; gap: 6px; width: 110px; }
-#results { flex: 1; overflow: auto; padding: 0 12px 10px; min-height: 0; }
-#results .bar { padding: 0 0 6px; }
-#results td, #results th { font: 12px var(--mono); overflow-wrap: anywhere; }
-#results th { font-weight: 600; }
-#results pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 #toasts { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 50; max-width: min(560px, 92vw); }
 .toast { background: var(--ink); color: var(--panel); border-radius: 6px; padding: 8px 12px; box-shadow: var(--shadow); display: flex; gap: 10px; justify-content: space-between; overflow-wrap: anywhere; }
