@@ -1,4 +1,4 @@
-import { state, on, element, isVertex, select, nameOf, styleOf, keysFor, countLabels, focus, expand, hide, showOnly,
+import { state, on, element, isVertex, select, nameOf, styleOf, keysFor, countLabels, explore, expand, hide, showOnly,
   putVertex, putEdge, dropElements, refresh, setView, emit } from './store.js';
 import { post } from './api.js';
 import { $, h, toast, confirm, swatch, plural } from './ui.js';
@@ -22,7 +22,7 @@ export function start() {
         toast(`“${d.name}” was deleted from the graph, and your unsaved edits with it.`, 'error');
       }
     }
-    if (['data', 'status', 'visible'].includes(what)) render(false);
+    if (['data', 'status', 'visible', 'view'].includes(what)) render(false);
   });
   addEventListener('beforeunload', (ev) => { if (state.drafts.size) ev.preventDefault(); });
   render();
@@ -116,12 +116,13 @@ function rowList(rows, opts) {
 /* ---- the panel ---- */
 
 function render(force = true) {
+  if (mode && force) emit('form');
   if (mode) { if (force) (mode.kind === 'vertex' ? drawNewVertex : drawNewEdge)(); return; }
   const sel = state.selection;
   const el = sel.length === 1 ? element(sel[0]) : null;
   const draft = el && state.drafts.get(el.key);
   // Redraw only when something in here changed, so typing and focus survive a refresh.
-  const sig = JSON.stringify([sel, el, draft ? 1 : 0, state.drafts.size, state.info.readOnly, state.partial || state.visible !== null, el && isVertex(el.key) ? edgesOf(el.key).length : 0]);
+  const sig = JSON.stringify([sel, el, draft ? 1 : 0, state.drafts.size, state.info.readOnly, state.view, state.partial || state.visible !== null, el && isVertex(el.key) ? edgesOf(el.key).length : 0]);
   if (!force && sig === shownSig) return;
   if (!force && draft) { drawDrift(el, draft); return; }
   shownSig = sig;
@@ -199,14 +200,14 @@ function drawElement(el) {
         try { await navigator.clipboard.writeText(show(el.id)); toast('Id copied'); } catch { toast('The browser did not allow copying', 'error'); }
       } }, 'Copy')),
     ...(vertex ? [h('div', { class: 'row' },
-      h('button', { onclick: () => { setView('graph'); focus(el.key); }, title: 'Show only this vertex and its neighbors' }, 'Focus'),
+      viewButton(el.key, 'Show only this vertex and its neighbors'),
       (state.partial || state.visible) && h('button', { onclick: () => grownBy(el.key) }, 'Expand'),
       h('button', { onclick: () => hide([el.key]) }, 'Hide'),
       !locked && h('button', { onclick: () => connect(el.key), title: 'Add an edge from here (c)' }, 'Connect'),
       !locked && h('button', { onclick: () => newVertex({ copy: el }) }, 'Duplicate'),
       !locked && h('button', { class: 'danger', onclick: () => remove([el.key]) }, 'Delete'))]
       : [h('div', { class: 'ends' }, h('span', { class: 'quiet' }, 'from'), elementLink(el.from), h('span', { class: 'quiet' }, 'to'), elementLink(el.to)),
-        !locked && h('div', { class: 'row' }, h('button', { class: 'danger', onclick: () => remove([el.key]) }, 'Delete'))]).filter(Boolean),
+        h('div', { class: 'row' }, viewButton(el.key, 'Show only this edge and its ends'), !locked && h('button', { class: 'danger', onclick: () => remove([el.key]) }, 'Delete'))]).filter(Boolean),
     drift,
     h('h3', {}, 'Properties'),
     rowList(rows, { kind, label: () => el.label, changed, locked }),
@@ -216,8 +217,12 @@ function drawElement(el) {
   if (draft) drawDrift(el, draft);
 }
 
-async function grownBy(key) {
-  try { if (await expand(key)) toast('This vertex has a lot of neighbors. Only 200 of them were added.'); } catch (e) { toast(e.message, 'error'); }
+const viewButton = (key, title) => h('button', { title, onclick: () => view(key) }, state.view === 'graph' ? 'Focus' : 'View in graph');
+
+export const view = (key) => grownBy(key, explore);
+
+async function grownBy(key, how = expand) {
+  try { if (await how(key)) toast('This vertex has a lot of neighbors. Only 200 of them were added.'); } catch (e) { toast(e.message, 'error'); }
 }
 
 function edgeList(key) {

@@ -33,9 +33,11 @@
 <div id="banner" role="alert" hidden></div>
 <main>
   <aside id="left" aria-label="Labels"></aside>
+  <button id="left-rail" class="rail" aria-controls="left"></button>
   <section id="center">
     <div id="view-graph" class="view">
-      <div id="canvas"></div>
+      <div id="canvas" class="blank"></div>
+      <div id="busy" role="status"><span class="spinner" aria-hidden="true"></span><span id="busy-text">Loading the graph…</span></div>
       <svg id="connect-line" aria-hidden="true" hidden><line/></svg>
       <div id="handle" hidden></div>
       <div id="connect-note" role="status" hidden>Pick the vertex to connect to</div>
@@ -50,6 +52,7 @@
     <div id="view-schema" class="view" hidden></div>
     <section id="console" aria-label="Gremlin console" hidden></section>
   </section>
+  <button id="right-rail" class="rail" aria-controls="right"></button>
   <aside id="right" aria-label="Inspector"></aside>
 </main>
 <div id="toasts" aria-live="polite"></div>

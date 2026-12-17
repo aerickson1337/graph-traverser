@@ -8,7 +8,7 @@ application wrote to a TinkerPop graph and fixing it.
 - **Connect**: select a vertex and drag the small circle next to it to another one
 - **Edit**: create, change and delete vertices, edges and properties, with their exact Gremlin types
 - **Live**: checks for changes every 3 seconds and marks what was added, changed or removed
-- **Table**, **Schema** (with a warning when one property has mixed types) and a **Gremlin console**
+- **Table**, with a way from each row to its place in the graph, **Schema** (with a warning when one property has mixed types) and a **Gremlin console**
 - **Export and import** as GraphSON 3, the format of TinkerPop's own `g.io()`
 
 ## Run it

@@ -5,7 +5,11 @@ import { show } from './value.js';
 const MAX = 1000;
 const view = { kind: 'v', label: null, filter: '', sort: null, down: false };
 
-export function start() {
+let goToGraph = () => {};
+
+/** viewInGraph is called with the key of the row to show there. */
+export function start(viewInGraph) {
+  goToGraph = viewInGraph;
   on((what) => {
     if (state.view !== 'table') return;
     if (what === 'data' || what === 'view' || what === 'selection') render();
@@ -57,10 +61,12 @@ function render() {
       h('input', { id: 'table-filter', type: 'search', placeholder: 'Filter rows', 'aria-label': 'Filter rows', value: view.filter, oninput: (ev) => { view.filter = ev.target.value; render(); } }),
       h('span', { class: 'quiet' }, rows.length > MAX ? `First ${MAX.toLocaleString('en')} of ${plural(rows.length, 'row')}` : plural(rows.length, 'row'), state.partial && ' among the loaded part of the graph')),
     h('div', { class: 'scroll' }, all.length === 0 ? h('p', { class: 'quiet pad' }, 'Nothing to list yet.') : h('table', {},
-      h('thead', {}, h('tr', {}, cols.map((c) => h('th', { 'aria-sort': view.sort === c ? (view.down ? 'descending' : 'ascending') : undefined },
+      h('thead', {}, h('tr', {}, h('th', { class: 'go' }), cols.map((c) => h('th', { 'aria-sort': view.sort === c ? (view.down ? 'descending' : 'ascending') : undefined },
         h('button', { onclick: () => { view.down = view.sort === c && !view.down; view.sort = c; render(); } }, c.replace(/^\./, ''), view.sort === c ? (view.down ? ' ↓' : ' ↑') : ''))))),
       h('tbody', {}, rows.slice(0, MAX).map((el) => h('tr', { class: chosen.has(el.key) ? 'on' : undefined, tabIndex: 0,
-        onclick: () => select([el.key], { reveal: true }), onkeydown: (ev) => { if (ev.key === 'Enter') select([el.key], { reveal: true }); } },
+        onclick: () => select([el.key], { reveal: true }), onkeydown: (ev) => { if (ev.key === 'Enter' && ev.target.tagName === 'TR') select([el.key], { reveal: true }); } },
+      h('td', { class: 'go' }, h('button', { title: view.kind === 'v' ? 'Show it with its neighbors in the graph' : 'Show it with its ends in the graph',
+        onclick: (ev) => { ev.stopPropagation(); goToGraph(el.key); } }, 'View in graph')),
       cols.map((c) => { const v = cell(el, c); return h('td', { class: v && NUMERIC.has(v.t) ? 'num' : undefined, title: v ? `${show(v)} (${v.t})` : undefined }, v ? show(v) : h('span', { class: 'none' }, '–')); })))))));
   root.querySelector('.scroll').scrollTo(...scroll);
   if (typing !== null) { const f = $('#table-filter'); f.focus(); f.setSelectionRange(typing, typing); }

@@ -28,12 +28,33 @@ function status() {
 
 /* ---- views ---- */
 
+// Which side panes are open in each view. The schema view has no use for either.
+const panes = { graph: { left: true, right: true }, table: { left: false, right: true }, ...saved('panes', {}) };
+const PANES = { left: ['‹', '›', 'labels and layout'], right: ['›', '‹', 'properties'] };
+
 function views() {
   for (const v of ['graph', 'table', 'schema']) {
     $(`#view-${v}`).hidden = v !== state.view;
     const tab = $(`#tabs [data-view=${v}]`);
     tab.toggleAttribute('aria-current', v === state.view);
   }
+  for (const [side, [close, open, what]] of Object.entries(PANES)) {
+    const shown = panes[state.view]?.[side];
+    const rail = $(`#${side}-rail`);
+    $(`#${side}`).hidden = !shown;
+    rail.hidden = shown === undefined;
+    rail.textContent = shown ? close : open;
+    rail.setAttribute('aria-expanded', String(Boolean(shown)));
+    rail.title = `${shown ? 'Hide' : 'Show'} ${what}`;
+    rail.setAttribute('aria-label', rail.title);
+  }
+}
+
+function setPane(side, shown) {
+  if (!panes[state.view] || panes[state.view][side] === shown) return;
+  panes[state.view][side] = shown;
+  save('panes', panes);
+  views();
 }
 
 /* ---- search ---- */
@@ -41,6 +62,7 @@ function views() {
 const ROOM = 8; // rows that vertices and edges each get when both have plenty
 let hits = [];
 let total = 0;
+let asking = false; // whether the server is still looking through the rest of the graph
 let active = 0;
 let turn = 0;
 
@@ -71,20 +93,25 @@ async function search() {
   const all = [...state.vertices.values(), ...(connecting.from ? [] : state.edges.values())]; // an edge cannot be the end of one
   const local = all.filter((el) => matches(el, q));
   active = 0;
+  asking = state.partial || state.edgesCut;
   pickHits(local, q);
   drawHits(true);
-  if (!state.partial && !state.edgesCut) return;
+  if (!asking) return;
   await new Promise((r) => { setTimeout(r, 250); });
   if (mine !== turn) return;
   try {
     const more = await findRemote(q);
     if (mine !== turn) return;
+    asking = false;
     const known = new Set(local.map((el) => el.key));
     const chosen = hits[active]?.key;
     pickHits([...local, ...more.filter((el) => !known.has(el.key) && (isVertex(el.key) || !connecting.from))], q);
     active = Math.max(0, hits.findIndex((el) => el.key === chosen));
     drawHits(true);
-  } catch (e) { toast(e.message, 'error'); }
+  } catch (e) {
+    if (mine === turn) { asking = false; drawHits(!$('#hits').hidden); }
+    toast(e.message, 'error');
+  }
 }
 
 function drawHits(open) {
@@ -101,7 +128,8 @@ function drawHits(open) {
       vertex ? swatch(styleOf(el.label)) : h('span', { class: 'wire' }), h('span', { class: 'name' }, titleOf(el)),
       vertex ? h('span', { class: 'quiet' }, el.label) : '', why ? h('span', { class: 'why' }, `${why.key}: ${show(why.value)}`) : '');
   }));
-  if (!hits.length) list.append(h('li', { class: 'quiet' }, 'Nothing matches.'));
+  if (asking) list.append(h('li', { class: 'quiet' }, h('span', { class: 'spinner small' }), 'Searching the whole graph…'));
+  else if (!hits.length) list.append(h('li', { class: 'quiet' }, 'Nothing matches.'));
   // A search of the whole graph stops early, so then the total is not known.
   else if (total > hits.length) list.append(h('li', { class: 'quiet' }, state.partial || state.edgesCut ? 'There are more. Type more to narrow it down.' : `${(total - hits.length).toLocaleString('en')} more. Type more to narrow it down.`));
   list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
@@ -171,15 +199,17 @@ async function exportFile() {
 on((what) => {
   if (what === 'status') status();
   if (what === 'view') views();
+  if (what === 'form') setPane('right', true); // a form that cannot be seen is of no use
 });
 
 canvas.start();
 inspector.start();
 sidebar.start();
-table.start();
+table.start(inspector.view);
 schema.start();
 
 $('#tabs').addEventListener('click', (ev) => { const v = ev.target.dataset.view; if (v) setView(v); });
+for (const side of Object.keys(PANES)) $(`#${side}-rail`).onclick = () => setPane(side, !panes[state.view][side]);
 $('#refresh').onclick = () => refresh({ full: !state.partial });
 $('#console-toggle').onclick = () => gremlin.toggle();
 $('#import').onclick = importDialog;

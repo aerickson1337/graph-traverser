@@ -18,7 +18,7 @@ export const state = {
   selection: [], // keys, vertices and edges mixed
   view: 'graph',
   error: null,
-  prefs: { autoArrange: false, hideUnconnected: false, ...saved('prefs', {}) },
+  prefs: { autoArrange: false, hideUnconnected: false, labels: 'auto', ...saved('prefs', {}) },
   activity: [], // newest first: {what, kind, key, name, label, at}
   drafts: new Map(), // key -> unsaved form
 };
@@ -185,7 +185,7 @@ export async function fetchMore(ids, around) {
   const started = epoch;
   const snap = await post('subgraph', { ids: [...ids, ...loadedIds()], expand: around }); // the first ones are sure to get their edges
   if (started !== epoch) return fetchMore(ids, around);
-  lastText = null;
+  touch(); // a refresh that is under way did not ask for these, and would drop them
   merge(snap, true);
   return snap.truncated;
 }
@@ -266,7 +266,21 @@ export async function expand(key) {
   return cut;
 }
 
-export const focus = (key) => showOnly([key, ...neighbors(key)]);
+/** Goes to the graph and shows only a vertex with its neighbors, or an edge with its ends. */
+export async function explore(key) {
+  const el = element(key);
+  setView('graph');
+  let cut = false;
+  if (isVertex(key) && state.partial) {
+    state.visible = new Set([key]); // before asking, so the rest is not drawn just to go again
+    emit('busy', 'Loading neighbors…');
+    try { cut = await fetchMore([], el.id); } catch (e) { showOnly([key, ...neighbors(key)]); throw e; }
+  }
+  if (!element(key)) { showOnly(null); return false; }
+  showOnly(isVertex(key) ? [key, ...neighbors(key)] : [el.from, el.to]);
+  select([key]);
+  return cut;
+}
 
 export function hide(keys) {
   const visible = new Set(state.visible ?? state.vertices.keys());

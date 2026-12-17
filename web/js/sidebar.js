@@ -7,7 +7,7 @@ export function start() {
 
 function toggle(id, visible) {
   state.hidden[visible ? 'delete' : 'add'](id);
-  emit('visible');
+  emit('visible', { slow: true });
   emit('labels');
 }
 
@@ -41,6 +41,9 @@ function render() {
     h('h3', {}, 'Layout'),
     prefRow('autoArrange', 'Auto-arrange', 'Arrange again whenever vertices or edges come or go'),
     prefRow('hideUnconnected', 'Hide unconnected', 'Hide vertices that have no visible edge to another vertex'),
+    h('label', { class: 'label pref', title: 'Auto writes as many as fit, best connected first. More appear as you zoom in.' }, 'Labels',
+      h('select', { onchange: (ev) => { ev.target.blur(); setPref('labels', ev.target.value); } },
+        [['auto', 'Auto'], ['all', 'All'], ['none', 'On hover']].map(([v, text]) => h('option', { value: v, selected: state.prefs.labels === v }, text)))),
     ...(state.activity.length ? [
       h('h3', {}, 'Changes', h('button', { class: 'link', onclick: () => { state.activity = []; render(); } }, 'Clear')),
       h('ul', { class: 'activity' }, state.activity.slice(0, 40).map((a) => h('li', { class: a.what },
