@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>graph-traverser</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="js/theme.js"></script>
+</head>
+<body>
+<header id="top">
+  <div id="conn" class="conn" role="status"></div>
+  <div class="search">
+    <input id="search" type="search" placeholder="Find a vertex by label, id or any property" aria-label="Find a vertex" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits">
+    <kbd>/</kbd>
+    <ul id="hits" role="listbox" hidden></ul>
+  </div>
+  <nav id="tabs" aria-label="Views">
+    <button data-view="graph">Graph</button>
+    <button data-view="table">Table</button>
+    <button data-view="schema">Schema</button>
+  </nav>
+  <div class="actions">
+    <label class="switch" title="Check the graph for changes every 3 seconds"><input id="auto" type="checkbox"><span>Auto-refresh</span></label>
+    <button id="refresh" title="Refresh now (r)">Refresh</button>
+    <button id="console-toggle" title="Gremlin console (`)" aria-expanded="false">Console</button>
+    <button id="import" title="Load a GraphSON file">Import</button>
+    <button id="export" title="Download the whole graph as GraphSON">Export</button>
+    <button id="theme" title="Switch between light and dark" aria-label="Switch theme">◐</button>
+  </div>
+</header>
+<div id="banner" role="alert" hidden></div>
+<main>
+  <aside id="left" aria-label="Labels"></aside>
+  <section id="center">
+    <div id="view-graph" class="view">
+      <div id="canvas"></div>
+      <div id="canvas-note" hidden></div>
+      <div id="canvas-empty" hidden></div>
+      <div id="canvas-tools">
+        <button id="fit" title="Fit to screen (f)">Fit</button>
+        <button id="relayout" title="Arrange the graph again">Arrange</button>
+      </div>
+    </div>
+    <div id="view-table" class="view" hidden></div>
+    <div id="view-schema" class="view" hidden></div>
+    <section id="console" aria-label="Gremlin console" hidden></section>
+  </section>
+  <aside id="right" aria-label="Inspector"></aside>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dialog"></dialog>
+<script src="vendor/layout-base.js"></script>
+<script src="vendor/cose-base.js"></script>
+<script src="vendor/cytoscape.min.js"></script>
+<script src="vendor/cytoscape-fcose.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

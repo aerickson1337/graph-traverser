@@ -1,0 +1,103 @@
+import { state, saved, save, refresh, fetchMore, showOnly, setView, select } from './store.js';
+import { post } from './api.js';
+import { $, h, toast, plural } from './ui.js';
+import { show, plain, keyOf } from './value.js';
+
+const history = saved('history', []);
+let at = history.length;
+let built = false;
+let asJSON = false;
+let last = null;
+
+const EXAMPLES = ["g.V().hasLabel('person').valueMap(true).limit(20)", 'g.V().groupCount().by(label)', 'g.V().not(both())', 'g.E().limit(20)'];
+
+export function toggle(force) {
+  const el = $('#console');
+  el.hidden = force === undefined ? !el.hidden : !force;
+  $('#console-toggle').setAttribute('aria-expanded', String(!el.hidden));
+  if (el.hidden) return;
+  if (!built) build();
+  $('#query')?.focus();
+}
+
+function build() {
+  built = true;
+  if (state.info.readOnly) {
+    $('#console').append(h('p', { class: 'quiet pad' }, 'The console is off because this viewer is read-only, and a Gremlin script can change the graph.'));
+    return;
+  }
+  const query = h('textarea', { id: 'query', rows: 3, spellcheck: 'false', 'aria-label': 'Gremlin query', placeholder: 'g.V().limit(20)', onkeydown: (ev) => {
+    if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); run(); }
+    const atStart = query.selectionStart === 0 && query.selectionEnd === 0;
+    const atEnd = query.selectionStart === query.value.length;
+    if (ev.key === 'ArrowUp' && atStart && at > 0) { ev.preventDefault(); at--; query.value = history[at]; query.setSelectionRange(0, 0); }
+    if (ev.key === 'ArrowDown' && atEnd && at < history.length) { ev.preventDefault(); at++; query.value = history[at] ?? ''; }
+  } });
+  $('#console').append(
+    h('div', { class: 'ask' }, query, h('div', { class: 'side' }, h('button', { id: 'run', class: 'primary', onclick: run, title: 'Ctrl+Enter' }, 'Run'),
+      h('select', { 'aria-label': 'Examples', onchange: (ev) => { if (ev.target.value) query.value = ev.target.value; ev.target.value = ''; query.focus(); } },
+        h('option', { value: '' }, 'Examples'), EXAMPLES.map((e) => h('option', {}, e))))),
+    h('div', { id: 'results', 'aria-live': 'polite' }, h('p', { class: 'quiet' }, 'Ctrl+Enter runs the query. ↑ at the start of the box brings back earlier ones.')));
+}
+
+async function run() {
+  const query = $('#query').value.trim();
+  if (!query || $('#run').disabled) return;
+  if (history.at(-1) !== query) { history.push(query); history.splice(0, history.length - 100); save('history', history); }
+  at = history.length;
+  $('#run').disabled = true;
+  $('#results').replaceChildren(h('p', { class: 'quiet' }, 'Running…'));
+  try {
+    last = await post('console', { query });
+    draw();
+    refresh(); // the script may have changed something
+  } catch (e) {
+    $('#results').replaceChildren(h('pre', { class: 'error' }, e.message));
+  } finally { $('#run').disabled = false; }
+}
+
+/** Every vertex a result mentions, looking inside paths, lists and maps. */
+function vertexIds(items) {
+  const out = new Map();
+  const walk = (v) => {
+    if (!v || typeof v !== 'object') return;
+    if (v.t === 'vertex') out.set(keyOf(v.v.id), v.v.id);
+    else if (v.t === 'edge') [v.v.out, v.v.in].forEach((id) => out.set(keyOf(id), id));
+    else if (v.t === 'map') v.v.forEach((pair) => pair.forEach(walk));
+    else if (Array.isArray(v.v)) v.v.forEach(walk);
+  };
+  items.forEach(walk);
+  return [...out.values()];
+}
+
+async function showOnGraph(ids) {
+  const keys = ids.map((id) => `v:${keyOf(id)}`);
+  try {
+    if (state.partial && keys.some((k) => !state.vertices.has(k))) await fetchMore(ids);
+    else await refresh();
+  } catch (e) { toast(e.message, 'error'); return; }
+  setView('graph');
+  showOnly(keys.filter((k) => state.vertices.has(k)));
+  if (keys.length === 1) select(keys);
+}
+
+function draw() {
+  const { items, total, truncated, millis } = last;
+  const ids = vertexIds(items);
+  const head = h('div', { class: 'bar' },
+    h('span', { class: 'quiet' }, `${truncated ? `First ${items.length.toLocaleString('en')} of ` : ''}${plural(total, 'result')} in ${millis} ms`),
+    items.length > 0 && h('button', { class: 'link', onclick: () => { asJSON = !asJSON; draw(); } }, asJSON ? 'Show as rows' : 'Show as JSON'),
+    ids.length > 0 && h('button', { class: 'link', onclick: () => showOnGraph(ids) }, `Show ${plural(ids.length, 'vertex', 'vertices')} on the graph`));
+  $('#results').replaceChildren(head, !items.length ? '' : asJSON ? h('pre', {}, JSON.stringify(items.map(plain), null, 2)) : rows(items));
+}
+
+function rows(items) {
+  if (items.every((i) => i.t === 'map')) {
+    const cols = new Map(items.flatMap((i) => i.v.map(([k]) => [keyOf(k), show(k)])));
+    if (cols.size <= 30) {
+      return h('table', {}, h('thead', {}, h('tr', {}, [...cols.values()].map((c) => h('th', {}, c)))),
+        h('tbody', {}, items.map((i) => { const m = new Map(i.v.map(([k, v]) => [keyOf(k), v])); return h('tr', {}, [...cols.keys()].map((c) => h('td', {}, m.has(c) ? show(m.get(c)) : h('span', { class: 'none' }, '–')))); })));
+    }
+  }
+  return h('table', {}, h('tbody', {}, items.map((i, n) => h('tr', {}, h('td', { class: 'num quiet' }, String(n + 1)), h('td', {}, show(i)), h('td', { class: 'quiet' }, i.t)))));
+}

@@ -1,0 +1,91 @@
+package server
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/aerickson1337/graph-traverser/internal/graph"
+)
+
+func handler(cfg Config) http.Handler {
+	cfg.Assets = fstest.MapFS{"index.html": {Data: []byte("hi")}}
+	cfg.Limit = 10
+	// Nothing listens on this port, so a request that gets through answers 503.
+	return New(graph.New(graph.Config{URL: "ws://127.0.0.1:1/gremlin", TraversalSource: "g", Timeout: time.Second}), cfg)
+}
+
+// do sends a GET, or a POST if there is a body.
+func do(h http.Handler, host, path, body string, header ...string) int {
+	method := http.MethodPost
+	if body == "" {
+		method = http.MethodGet
+	}
+	r := httptest.NewRequest(method, path, strings.NewReader(body))
+	r.Host = host
+	for i := 0; i < len(header); i += 2 {
+		r.Header.Set(header[i], header[i+1])
+	}
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w.Code
+}
+
+func TestHosts(t *testing.T) {
+	h := handler(Config{AllowedHosts: []string{"graph.example.com"}})
+	for host, want := range map[string]int{
+		"localhost:8183": 200, "127.0.0.1:8183": 200, "[::1]:8183": 200, "graph-traverser:8183": 200,
+		"192.168.1.5:8183": 200, "graph.example.com": 200, "GRAPH.example.com:443": 200,
+		"evil.example": 403, "evil.example:8183": 403, "localhost.evil.example": 403, "": 403,
+	} {
+		if got := do(h, host, "/", ""); got != want {
+			t.Errorf("host %q: got %d, want %d", host, got, want)
+		}
+	}
+}
+
+func TestOtherSitesCannotWrite(t *testing.T) {
+	h := handler(Config{})
+	q := `{"query":"g.V().drop()"}`
+	if got := do(h, "localhost:8183", "/api/console", q, "Sec-Fetch-Site", "cross-site"); got != 403 {
+		t.Errorf("cross-site request: %d", got)
+	}
+	if got := do(h, "localhost:8183", "/api/console", q, "Origin", "https://evil.example"); got != 403 {
+		t.Errorf("foreign origin: %d", got)
+	}
+	if got := do(h, "localhost:8183", "/api/console", q, "Sec-Fetch-Site", "same-origin"); got != 503 {
+		t.Errorf("own page: %d", got)
+	}
+}
+
+func TestReadOnly(t *testing.T) {
+	h := handler(Config{ReadOnly: true})
+	for _, path := range []string{"vertex", "edge", "update", "delete", "import", "console"} {
+		if got := do(h, "localhost", "/api/"+path, "{}"); got != 403 {
+			t.Errorf("%s: %d", path, got)
+		}
+	}
+	if got := do(h, "localhost", "/api/graph", ""); got != 503 {
+		t.Errorf("reading: %d", got)
+	}
+}
+
+func TestBadRequests(t *testing.T) {
+	h := handler(Config{})
+	for path, in := range map[string]string{
+		"vertex":   `{"label":" "}`,
+		"edge":     `{"label":"x"}`,
+		"update":   `{"kind":"vertex"}`,
+		"delete":   `{"vertices":[null]}`,
+		"console":  `{"query":" "}`,
+		"import":   `nope`,
+		"subgraph": `{"nope":1}`,
+	} {
+		if got := do(h, "localhost", "/api/"+path, in); got != 400 {
+			t.Errorf("%s: %d", path, got)
+		}
+	}
+}

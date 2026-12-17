@@ -1,0 +1,5 @@
+.git
+.github
+examples
+node_modules
+/graph-traverser

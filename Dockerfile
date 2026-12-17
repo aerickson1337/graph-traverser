@@ -1,0 +1,18 @@
+FROM golang:1.27-alpine AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+ARG VERSION=dev
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /graph-traverser .
+
+FROM scratch
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY --from=build /graph-traverser /graph-traverser
+USER 65532:65532
+# Inside a container, 127.0.0.1 would be out of reach. Publish the port to
+# 127.0.0.1 on the host instead: the viewer has no login.
+ENV GRAPH_TRAVERSER_LISTEN=0.0.0.0:8183
+EXPOSE 8183
+HEALTHCHECK --interval=10s --timeout=4s CMD ["/graph-traverser", "healthcheck"]
+ENTRYPOINT ["/graph-traverser"]

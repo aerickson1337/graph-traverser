@@ -1,0 +1,20 @@
+# Gremlin Server with the viewer next to it: http://localhost:8183
+name: graph-traverser
+
+services:
+  gremlin-server:
+    image: tinkerpop/gremlin-server:3.7.4
+    # Yours may be built from graph-struct-manager instead:
+    # build: { context: ../graph-struct-manager, dockerfile: gremlin-config/Dockerfile }
+    environment:
+      JAVA_OPTIONS: -Xms256m -Xmx1g
+    ports:
+      - "127.0.0.1:8182:8182"
+
+  graph-traverser:
+    build: .
+    image: graph-traverser
+    environment:
+      GRAPH_TRAVERSER_URL: ws://gremlin-server:8182/gremlin
+    ports:
+      - "127.0.0.1:8183:8183"
