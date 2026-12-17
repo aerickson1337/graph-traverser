@@ -14,7 +14,7 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 		u.User, u.RawQuery = nil, ""
 		shown = u.String()
 	}
-	out := map[string]any{"url": shown, "readOnly": s.ReadOnly, "limit": s.Limit, "version": s.Version, "connected": true}
+	out := map[string]any{"url": shown, "readOnly": s.ReadOnly, "limit": s.Limit, "neighbors": neighborRows, "version": s.Version, "connected": true}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
 	tx, err := s.db.Transactions(ctx)

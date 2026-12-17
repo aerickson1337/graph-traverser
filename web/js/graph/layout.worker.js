@@ -1,6 +1,6 @@
 /* global cytoscape, layoutBase */
 // Works out where everything goes, away from the page, which stays usable.
-importScripts('../vendor/layout-base.js', '../vendor/cose-base.js', '../vendor/cytoscape.min.js', '../vendor/cytoscape-fcose.js');
+importScripts(...['layout-base', 'cose-base', 'cytoscape.min', 'cytoscape-fcose'].map((f) => `../../vendor/${f}.js`));
 
 // The layout does at least five rounds for each vertex, no matter what numIter
 // says. With a thousand of them that takes most of a minute.

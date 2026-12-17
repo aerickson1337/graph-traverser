@@ -1,7 +1,10 @@
-import { state, saved, save, refresh, fetchMore, showOnly, setView, select } from './store.js';
-import { post } from './api.js';
-import { $, h, toast, plural } from './ui.js';
-import { show, plain, keyOf } from './value.js';
+// The Gremlin console.
+import { save, saved, setView, state } from '../model/state.js';
+import { fetchMore, refresh } from '../model/sync.js';
+import { select, showOnly } from '../model/scope.js';
+import { post } from '../lib/api.js';
+import { $, h, plural, toast } from '../lib/dom.js';
+import { keyOf, plain, show } from '../lib/value.js';
 
 const history = saved('history', []);
 let at = history.length;

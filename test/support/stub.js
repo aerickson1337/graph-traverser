@@ -29,7 +29,7 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0 }) 
     return made;
   };
   const api = {
-    info: () => ({ connected: true, limit, readOnly: false, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test' }),
+    info: () => ({ connected: true, limit, neighbors: 200, readOnly: false, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test' }),
     graph: () => some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit),
     subgraph: ({ ids = [], expand }) => {
       const near = expand ? graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]) : [];

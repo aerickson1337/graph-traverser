@@ -1,5 +1,9 @@
-import { state, on, emit, countLabels, styleOf, captions, save, setPref, keysFor, select, element, isVertex } from './store.js';
-import { $, h, swatch } from './ui.js';
+// The pane on the left: labels, layout and what changed.
+import { element, emit, isVertex, on, save, setPref, state } from '../model/state.js';
+import { select } from '../model/scope.js';
+import { captions, styleOf } from '../model/look.js';
+import { countLabels, keysFor } from '../model/catalog.js';
+import { $, h, swatch } from '../lib/dom.js';
 
 export function start() {
   on((what) => { if (['data', 'labels', 'theme', 'captions'].includes(what)) render(); });

@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { countCovered, declutter, spread } from '../../web/js/declutter.js';
+import { countCovered, declutter, spread } from '../../web/js/graph/declutter.js';
 
 const point = (x, y) => ({ x, y });
 

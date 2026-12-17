@@ -1,5 +1,4 @@
 // Small DOM helpers. Text from the graph only ever goes in as text nodes.
-
 export const $ = (sel) => document.querySelector(sel);
 
 export function h(tag, attrs = {}, ...children) {

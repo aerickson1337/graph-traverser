@@ -1,18 +1,17 @@
 // Drawing an edge from one vertex to another: by dragging the small circle next
 // to the selected vertex, or by pressing c and then clicking the target.
-import { state, emit, isVertex } from './store.js';
-import { $ } from './ui.js';
+import { emit, isVertex, state } from '../model/state.js';
+import { $ } from '../lib/dom.js';
+import { cy } from './engine.js';
 
 export const connecting = { from: null, done: null, endedAt: 0 };
 // A finger needs a larger circle, and that must not cover the vertex.
 const REACH = matchMedia('(pointer: coarse)').matches ? 24 : 13;
-let cy;
 let drag = null; // {from, x, y, slack} while the circle is held down
 let pointer = null; // where the line ends, relative to the canvas
 let target = null;
 
-export function start(instance) {
-  cy = instance;
+export function startHandle() {
   const handle = $('#handle');
   cy.on('render', draw);
   cy.on('tap', 'node', (ev) => {

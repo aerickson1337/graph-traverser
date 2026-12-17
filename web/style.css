@@ -210,3 +210,6 @@ dialog p { margin: 8px 0 12px; overflow-wrap: anywhere; }
   #right { flex: 0 1 40vh; border-top: 1px solid var(--line); }
   .actions { margin-left: 0; flex-wrap: wrap; }
 }
+.schema-tools { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 12px; }
+#view-schema > .schema-tools { border-top: 1px solid var(--line); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

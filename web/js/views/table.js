@@ -1,6 +1,10 @@
-import { state, on, countLabels, select, nameOf, matches } from './store.js';
-import { $, h, plural } from './ui.js';
-import { show } from './value.js';
+// The table of one label.
+import { on, state } from '../model/state.js';
+import { select } from '../model/scope.js';
+import { nameOf } from '../model/look.js';
+import { countLabels, matches } from '../model/catalog.js';
+import { $, h, plural } from '../lib/dom.js';
+import { show } from '../lib/value.js';
 
 const MAX = 1000;
 const view = { kind: 'v', label: null, filter: '', sort: null, down: false };
@@ -14,11 +18,16 @@ export function start() {
 
 export function open(kind, label) { Object.assign(view, { kind, label, sort: null }); }
 
-const NUMERIC = new Set(['byte', 'short', 'int', 'long', 'float', 'double', 'bigint', 'bigdecimal']);
+const WHOLE = new Set(['byte', 'short', 'int', 'long', 'bigint']);
+const NUMERIC = new Set([...WHOLE, 'float', 'double', 'bigdecimal']);
 
-function compare(a, b) {
+export function compareValues(a, b) {
   if (!a || !b) return a ? -1 : b ? 1 : 0; // missing values last
-  if (NUMERIC.has(a.t) && NUMERIC.has(b.t)) return Number(a.v) - Number(b.v) || a.v.localeCompare(b.v);
+  if (NUMERIC.has(a.t) && NUMERIC.has(b.t)) {
+    // A JavaScript number cannot tell large whole numbers apart.
+    if (WHOLE.has(a.t) && WHOLE.has(b.t)) { const [x, y] = [BigInt(a.v), BigInt(b.v)]; return x < y ? -1 : Number(x > y); }
+    return Number(a.v) - Number(b.v) || a.v.localeCompare(b.v);
+  }
   return show(a).localeCompare(show(b), undefined, { numeric: true });
 }
 
@@ -41,7 +50,7 @@ function render() {
   if (view.sort && cols.includes(view.sort)) {
     rows.sort((a, b) => {
       const [x, y] = [cell(a, view.sort), cell(b, view.sort)];
-      return !x || !y ? compare(x, y) : (view.down ? -1 : 1) * compare(x, y);
+      return !x || !y ? compareValues(x, y) : (view.down ? -1 : 1) * compareValues(x, y);
     });
   }
   const root = $('#view-table');

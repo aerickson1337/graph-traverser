@@ -1,6 +1,5 @@
 // The layout keeps vertices off each other but knows nothing about edges, so a
 // vertex can end up on top of an edge it has no part in. This moves them apart.
-
 const GAP = 28; // from the middle of a vertex to an edge that is not its own
 const APART = 58; // between the middles of two vertices
 const MAX_WORK = 4e7; // vertex-edge pairs to look at in total, about a quarter second

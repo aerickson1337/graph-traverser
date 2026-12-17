@@ -1,7 +1,8 @@
 // Run with: node --test test/*.mjs
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { fromText, toText, show, elementJSON } from '../../web/js/value.js';
+import { fromText, toText } from '../../web/js/lib/parse.js';
+import { elementJSON, show } from '../../web/js/lib/value.js';
 
 const list = (...v) => ({ t: 'list', v });
 const s = (v) => ({ t: 'string', v });
@@ -40,7 +41,7 @@ test('maps keep key and value types', () => {
 
 test('wrong input is refused', () => {
   for (const [t, text] of [['int', ''], ['int', '1.5'], ['int', '2147483648'], ['byte', '128'], ['bool', 'yes'], ['double', '1,5'],
-    ['date', 'soon'], ['date', '2026-13-45'], ['uuid', 'x'], ['list', '{}'], ['list', 'a'], ['map', '[]'], ['set', '[1,1]'], ['list', '[null]']]) {
+    ['date', 'soon'], ['date', '2026-13-45'], ['uuid', 'x'], ['list', '{}'], ['list', 'a'], ['map', '[]'], ['set', '[1,1]']]) {
     assert.throws(() => fromText(t, text), Error, `${t} ${text}`);
   }
 });
@@ -61,4 +62,10 @@ test('an element as JSON', () => {
     { id: '9007199254740993', label: 'person', properties: { age: 41, nick: ['a', 'b'] } });
   assert.deepEqual(elementJSON({ id: { t: 'int', v: '1' }, label: 'knows', out: { t: 'int', v: '2' }, in: { t: 'string', v: 'x' }, props: [] }),
     { id: 1, label: 'knows', out: 2, in: 'x', properties: {} });
+});
+
+test('null inside a list or map stays null', () => {
+  const old = list(int(1), { t: 'null', v: null });
+  assert.deepEqual(fromText('list', toText(old), old), old);
+  assert.deepEqual(fromText('map', '{"a":null}'), { t: 'map', v: [[s('a'), { t: 'null', v: null }]] });
 });

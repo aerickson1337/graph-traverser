@@ -187,3 +187,12 @@ ui('each view has its own panes, and they can be told apart', people(), async (a
   await app.view('table');
   expect(await open(), 'remembered').toEqual([true, true]);
 });
+
+ui('an id that is used again shows what it is now', people(), async (app, server) => {
+  const { vertices, edges } = server.graph;
+  vertices[2] = vertex(3, 'robot', { name: 'Cy' });
+  edges[1] = { ...edges[1], out: edges[1].in, in: edges[1].out };
+  await expect(app.sidebar).toContainText('robot');
+  const ends = await app.page.evaluate(() => { const e = document.querySelector('#canvas')._cyreg.cy.getElementById('e:int:11'); return [e.data('source'), e.data('target')]; });
+  expect(ends).toEqual(['v:int:3', 'v:int:2']);
+});

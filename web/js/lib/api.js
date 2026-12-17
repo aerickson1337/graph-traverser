@@ -1,3 +1,4 @@
+
 export class ApiError extends Error {
   constructor(message, status, body) {
     super(message);
