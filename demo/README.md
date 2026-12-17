@@ -31,6 +31,13 @@ Northwind comes without a license.
 | Change the password | Edit `.env`, then `docker compose up -d` |
 | Stop, and remove everything but the images | `docker compose down -v` |
 
+## Behind another web server
+
+If one already has ports 80 and 443, set `COMPOSE_FILE` and `DEMO_PORT` in `.env` as
+`.env.example` shows. The demo is then plain http on 127.0.0.1 at that port, and nothing
+else is published. The web server in front takes care of the domain and https, and has to
+pass on the `Host` and `Authorization` headers. The password stays here.
+
 ## What visitors can do
 
 They share the graphs, so they can change and delete everything in them, and see each

@@ -1,0 +1,14 @@
+# On top of docker-compose.yml, for a server where another web server has the domain and
+# the certificate: plain http on this machine only. See README.md.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:${DEMO_PORT:?Set DEMO_PORT in .env}:80"
+    environment:
+      DEMO_SITE: ":80"
+
+networks:
+  # Caddy has no certificate to get now, so no reason to reach the internet either.
+  outside:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
