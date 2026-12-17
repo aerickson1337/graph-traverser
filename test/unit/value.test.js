@@ -1,7 +1,7 @@
 // Run with: node --test test/*.mjs
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { fromText, toText, show, elementJSON } from '../web/js/value.js';
+import { fromText, toText, show, elementJSON } from '../../web/js/value.js';
 
 const list = (...v) => ({ t: 'list', v });
 const s = (v) => ({ t: 'string', v });

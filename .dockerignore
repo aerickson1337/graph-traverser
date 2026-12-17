@@ -4,3 +4,7 @@ examples
 node_modules
 /graph-traverser
 .env
+coverage
+test-results
+playwright-report
+.build

@@ -3,16 +3,26 @@
   "type": "module",
   "description": "Development tools only. The UI in web/ has no build step and no npm dependencies.",
   "license": "MIT",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
+    "dev": "vite",
     "lint": "eslint .",
-    "test": "node --test test/*.mjs",
-    "test:browser": "node --test test/browser/*.test.mjs"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "test:ui": "playwright test --project=ui",
+    "test:e2e": "playwright test --project=e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.12.0",
     "globals": "^17.13.0",
-    "playwright-core": "^1.66.0"
+    "happy-dom": "^21.0.4",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

@@ -3,7 +3,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['web/vendor/**', 'node_modules/**'] },
+  { ignores: ['web/vendor/**', 'node_modules/**', 'coverage/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
@@ -23,6 +23,5 @@ export default [
   { files: ['web/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['web/js/theme.js'], languageOptions: { sourceType: 'script' } },
   { files: ['web/js/*.worker.js'], languageOptions: { sourceType: 'script', globals: globals.worker } },
-  { files: ['test/browser/**'], languageOptions: { globals: globals.browser } }, // the parts that run in the page
-  { files: ['test/**', '*.config.js'], languageOptions: { globals: globals.node } },
+  { files: ['test/**', '*.config.js'], languageOptions: { globals: { ...globals.node, ...globals.browser } } }, // parts of the tests run in the page
 ];

@@ -7,7 +7,7 @@ VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || ech
 # Caps memory on a host that has the `capped` wrapper, and does nothing elsewhere.
 CAPPED        := $(if $(shell command -v capped),CAP=3G capped)
 
-.PHONY: build image check lint lint-fix test test-browser test-live hooks
+.PHONY: build image check lint lint-fix test test-ui test-live test-e2e dev hooks
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o graph-traverser .
@@ -29,14 +29,26 @@ test:
 	$(CAPPED) go test -p 2 ./...
 	npm test --silent
 
-# The UI in the Chrome that is installed. It needs no Gremlin Server.
-test-browser: node_modules
-	$(CAPPED) npm run --silent test:browser
+# The UI in the Chrome that is installed, against a stand-in for the server.
+test-ui: node_modules
+	$(CAPPED) npm run --silent test:ui
 
-# EMPTIES the graph at GRAPH_TRAVERSER_TEST_URL. Point it at a throwaway server.
+# These EMPTY the graph at GRAPH_TRAVERSER_TEST_URL. Point it at a throwaway server.
+NEEDS_SERVER = @test -n "$$GRAPH_TRAVERSER_TEST_URL" || { echo "Set GRAPH_TRAVERSER_TEST_URL to a server whose graph may be emptied."; exit 1; }
+
 test-live:
-	@test -n "$$GRAPH_TRAVERSER_TEST_URL" || { echo "Set GRAPH_TRAVERSER_TEST_URL to a server whose graph may be emptied."; exit 1; }
+	$(NEEDS_SERVER)
 	$(CAPPED) go test -count=1 -p 2 ./...
+
+# What a person does, from the browser to the database and back.
+test-e2e: node_modules
+	$(NEEDS_SERVER)
+	go build -o .build/graph-traverser .
+	$(CAPPED) npm run --silent test:e2e
+
+# Serves web/ with live reload, with the API of the viewer at GRAPH_TRAVERSER_DEV.
+dev: node_modules
+	npm run dev
 
 hooks:
 	git config core.hooksPath .githooks

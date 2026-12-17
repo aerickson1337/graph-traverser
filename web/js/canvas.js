@@ -57,15 +57,16 @@ export function start() {
   // The second half of a double click on an edge's target is not a double click.
   const drawing = () => connect.connecting.from || Date.now() - connect.connecting.endedAt < 400;
   // The browser's own double click keeps time even when a large graph is slow to
-  // respond to the first one. Touch has only dbltap. Where both come, one counts.
+  // respond to the first one. Touch has only dbltap. Where both come, both
+  // come after the same second tap, and one counts.
   let tapped = null;
-  let last = 0;
+  let used = false;
   const twice = () => {
-    if (!tapped || Date.now() - last < 600 || drawing()) return;
-    last = Date.now();
+    if (!tapped || used || drawing()) return;
+    used = true;
     if (tapped.target !== cy) { if (tapped.target.isNode()) open(tapped.target.id()); } else if (!state.info.readOnly) emit('new-vertex', { at: tapped.position });
   };
-  cy.on('tap', (ev) => { tapped = ev; });
+  cy.on('tap', (ev) => { tapped = ev; used = false; });
   cy.on('dbltap', twice);
   $('#canvas').addEventListener('dblclick', twice);
   cy.on('mouseover', 'node, edge', (ev) => {

@@ -1,6 +1,6 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { fitting } from '../web/js/labels.js';
+import { fitting } from '../../web/js/labels.js';
 
 const at = (id, x, y = 0, w = 40) => ({ id, x, y, w });
 

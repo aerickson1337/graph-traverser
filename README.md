@@ -105,17 +105,21 @@ Each flag also has an environment variable: `-read-only` is `GRAPH_TRAVERSER_REA
 ## Develop
 
 ```sh
-make check         # Go and JavaScript linting and tests; no server needed
-make test-browser  # the UI in Chrome, against a stand-in for the server
-make hooks         # run `make check` before every commit
+make check       # linting and unit tests, Go and JavaScript; no server needed
+make hooks       # run `make check` before every commit
+make test-ui     # the UI in Chrome, against a stand-in for the server
+make dev         # serve web/ on :5183 with live reload, using the viewer on :8183
 
-# Tests against a real server. These EMPTY the graph they are pointed at:
+# Against a real server. These EMPTY the graph they are pointed at:
 docker run -d -p 127.0.0.1:18182:8182 tinkerpop/gremlin-server:3.7.4
-GRAPH_TRAVERSER_TEST_URL=ws://localhost:18182/gremlin make test-live
+export GRAPH_TRAVERSER_TEST_URL=ws://localhost:18182/gremlin
+make test-live   # the Go code
+make test-e2e    # what a person does, from the browser to the database
 ```
 
 Linting needs golangci-lint v2.14.0 and Node 24. The browser tests use the Chrome
-that is installed, or the one at `CHROME_PATH`.
+that is installed, or the one at `CHROME_PATH`; a failed one leaves a trace in
+`test-results/`, for `npx playwright show-trace`.
 
 The UI in `web/` is plain JavaScript modules with no build step; rebuild the
 binary to pick up a change. `web/vendor` holds Cytoscape.js and its fCoSE layout
