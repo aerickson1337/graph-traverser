@@ -8,7 +8,7 @@ application wrote to a TinkerPop graph and fixing it.
 - **Connect**: select a vertex and drag the small circle next to it to another one
 - **Edit**: create, change and delete vertices, edges and properties, with their exact Gremlin types
 - **Live**: checks for changes every 3 seconds and marks what was added, changed or removed
-- **Table**, with a way from each row to its place in the graph, **Schema** (with a warning when one property has mixed types) and a **Gremlin console**
+- **Table**, **Schema** (with a warning when one property has mixed types) and a **Gremlin console**
 - **Export and import** as GraphSON 3, the format of TinkerPop's own `g.io()`
 
 ## Run it
@@ -105,15 +105,17 @@ Each flag also has an environment variable: `-read-only` is `GRAPH_TRAVERSER_REA
 ## Develop
 
 ```sh
-make check       # Go and JavaScript linting and tests; no server needed
-make hooks       # run `make check` before every commit
+make check         # Go and JavaScript linting and tests; no server needed
+make test-browser  # the UI in Chrome, against a stand-in for the server
+make hooks         # run `make check` before every commit
 
 # Tests against a real server. These EMPTY the graph they are pointed at:
 docker run -d -p 127.0.0.1:18182:8182 tinkerpop/gremlin-server:3.7.4
 GRAPH_TRAVERSER_TEST_URL=ws://localhost:18182/gremlin make test-live
 ```
 
-Linting needs golangci-lint v2.14.0 and Node 24.
+Linting needs golangci-lint v2.14.0 and Node 24. The browser tests use the Chrome
+that is installed, or the one at `CHROME_PATH`.
 
 The UI in `web/` is plain JavaScript modules with no build step; rebuild the
 binary to pick up a change. `web/vendor` holds Cytoscape.js and its fCoSE layout

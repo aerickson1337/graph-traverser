@@ -1,7 +1,7 @@
 // Run with: node --test test/*.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromText, toText, show } from '../web/js/value.js';
+import { fromText, toText, show, elementJSON } from '../web/js/value.js';
 
 const list = (...v) => ({ t: 'list', v });
 const s = (v) => ({ t: 'string', v });
@@ -53,4 +53,12 @@ test('dates without a zone are UTC', () => {
 
 test('show reads well', () => {
   assert.equal(show(list(s('a'), int(1))), '[a, 1]');
+});
+
+test('an element as JSON', () => {
+  const p = (key, t, v) => ({ key, value: { t, v } });
+  assert.deepEqual(elementJSON({ id: { t: 'long', v: '9007199254740993' }, label: 'person', props: [p('age', 'int', '41'), p('nick', 'string', 'a'), p('nick', 'string', 'b')] }),
+    { id: '9007199254740993', label: 'person', properties: { age: 41, nick: ['a', 'b'] } });
+  assert.deepEqual(elementJSON({ id: { t: 'int', v: '1' }, label: 'knows', out: { t: 'int', v: '2' }, in: { t: 'string', v: 'x' }, props: [] }),
+    { id: 1, label: 'knows', out: 2, in: 'x', properties: {} });
 });

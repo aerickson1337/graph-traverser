@@ -28,6 +28,7 @@ jobs:
       - name: Install golangci-lint
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
       - run: make check
+      - run: make test-browser
       - run: make test-live
         env:
           GRAPH_TRAVERSER_TEST_URL: ws://localhost:18182/gremlin

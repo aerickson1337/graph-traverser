@@ -23,6 +23,27 @@ export function toast(text, kind = 'info') {
   else setTimeout(() => el.remove(), 15000);
 }
 
+/** Copies text. Browsers offer navigator.clipboard only on https and localhost, not on a LAN address. */
+export async function copy(text, done) {
+  try {
+    if (navigator.clipboard) await navigator.clipboard.writeText(text);
+    else copyOldWay(text);
+    toast(done);
+  } catch { toast('The browser did not allow copying', 'error'); }
+}
+
+function copyOldWay(text) {
+  const focused = document.activeElement;
+  const box = h('textarea', { class: 'offscreen', readOnly: true, 'aria-hidden': 'true' });
+  box.value = text;
+  document.body.append(box);
+  box.select();
+  const copied = document.execCommand('copy');
+  box.remove();
+  focused?.focus();
+  if (!copied) throw new Error('refused');
+}
+
 /** Shows a modal and resolves with the value given to close(), or null when dismissed. */
 export function dialog(build) {
   const el = $('#dialog');

@@ -47,6 +47,16 @@ export function plain(v) {
   }
 }
 
+/** An element as JSON for use elsewhere. A property with several values becomes a list. */
+export function elementJSON(el) {
+  const properties = {};
+  for (const key of new Set(el.props.map((p) => p.key))) {
+    const values = el.props.filter((p) => p.key === key).map((p) => plain(p.value));
+    properties[key] = values.length > 1 ? values : values[0];
+  }
+  return { id: plain(el.id), label: el.label, ...(el.out && { out: plain(el.out), in: plain(el.in) }), properties };
+}
+
 /** The text an editor starts with. */
 export const toText = (v) => (isCompound(v.t) ? JSON.stringify(plain(v)) : String(v.v ?? ''));
 

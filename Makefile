@@ -7,7 +7,7 @@ VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || ech
 # Caps memory on a host that has the `capped` wrapper, and does nothing elsewhere.
 CAPPED        := $(if $(shell command -v capped),CAP=3G capped)
 
-.PHONY: build image check lint lint-fix test test-live hooks
+.PHONY: build image check lint lint-fix test test-browser test-live hooks
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o graph-traverser .
@@ -28,6 +28,10 @@ lint-fix: node_modules
 test:
 	$(CAPPED) go test -p 2 ./...
 	npm test --silent
+
+# The UI in the Chrome that is installed. It needs no Gremlin Server.
+test-browser: node_modules
+	$(CAPPED) npm run --silent test:browser
 
 # EMPTIES the graph at GRAPH_TRAVERSER_TEST_URL. Point it at a throwaway server.
 test-live:

@@ -30,7 +30,7 @@ function status() {
 
 // Which side panes are open in each view. The schema view has no use for either.
 const panes = { graph: { left: true, right: true }, table: { left: false, right: true }, ...saved('panes', {}) };
-const PANES = { left: ['‹', '›', 'labels and layout'], right: ['›', '‹', 'properties'] };
+const PANES = { left: ['‹', '›', 'Labels and layout'], right: ['›', '‹', 'Properties'] }; // to close, to open, name
 
 function views() {
   for (const v of ['graph', 'table', 'schema']) {
@@ -43,9 +43,9 @@ function views() {
     const rail = $(`#${side}-rail`);
     $(`#${side}`).hidden = !shown;
     rail.hidden = shown === undefined;
-    rail.textContent = shown ? close : open;
+    rail.replaceChildren(h('span', { class: 'arrow', 'aria-hidden': 'true' }, shown ? close : open), shown ? '' : h('span', { class: 'what' }, what));
     rail.setAttribute('aria-expanded', String(Boolean(shown)));
-    rail.title = `${shown ? 'Hide' : 'Show'} ${what}`;
+    rail.title = `${shown ? 'Hide' : 'Show'} ${what.toLowerCase()}`;
     rail.setAttribute('aria-label', rail.title);
   }
 }
@@ -66,7 +66,8 @@ let asking = false; // whether the server is still looking through the rest of t
 let active = 0;
 let turn = 0;
 
-const titleOf = (el) => el.title ?? nameOf(el.key);
+// What was found may not be loaded, so nameOf() would not know it.
+const titleOf = (el) => el.title ?? (isVertex(el.key) ? caption(el) : nameOf(el.key));
 
 /** Lower is better. A label or property name is often shared by hundreds, so those go last. */
 function score(el, q) {
@@ -205,7 +206,7 @@ on((what) => {
 canvas.start();
 inspector.start();
 sidebar.start();
-table.start(inspector.view);
+table.start();
 schema.start();
 
 $('#tabs').addEventListener('click', (ev) => { const v = ev.target.dataset.view; if (v) setView(v); });

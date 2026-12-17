@@ -1,0 +1,64 @@
+// Serves the UI with an in-memory stand-in for the API. It answers in the same
+// form as internal/server, but is only as clever as these tests need it to be.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+
+const WEB = new URL('../../web/', import.meta.url).pathname;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:";
+
+export const typed = (v) => ({ t: typeof v === 'number' ? 'int' : 'string', v: String(v) });
+const props = (o) => Object.entries(o).map(([key, value]) => ({ key, value: typed(value) }));
+export const vertex = (id, label, o = {}) => ({ id: typed(id), label, props: props(o) });
+export const edge = (id, out, label, to, o = {}) => ({ id: typed(id), label, out: typed(out), in: typed(to), props: props(o) });
+const key = (id) => `${id.t}:${id.v}`;
+
+/** delay is called with each request's path and body, and says how many milliseconds to hold it up. */
+export async function serve({ vertices, edges, limit = 2000, delay = () => 0 }) {
+  const graph = { vertices: [...vertices], edges: [...edges] };
+  const some = (ids, truncated = false) => {
+    const want = new Set(ids.map(key));
+    return { vertices: graph.vertices.filter((v) => want.has(key(v.id))), truncated, edgesCut: false,
+      edges: graph.edges.filter((e) => want.has(key(e.out)) && want.has(key(e.in))) };
+  };
+  const matching = (text) => (el) => [el.label, el.id.v, ...el.props.flatMap((p) => [p.key, p.value.v])].some((s) => s.toLowerCase().includes(text.toLowerCase()));
+  const add = (list) => (body) => {
+    const made = { props: [], id: typed(9000 + graph.vertices.length + graph.edges.length), ...body };
+    graph[list].push(made);
+    return made;
+  };
+  const api = {
+    info: () => ({ connected: true, limit, readOnly: false, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test' }),
+    graph: () => some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit),
+    subgraph: ({ ids = [], expand }) => {
+      const near = expand ? graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]) : [];
+      return some([...near, ...ids]);
+    },
+    search: ({ text }) => {
+      const found = graph.edges.filter(matching(text)).slice(0, 50);
+      return { vertices: graph.vertices.filter(matching(text)).slice(0, 50), edges: found, ends: some(found.flatMap((e) => [e.out, e.in])).vertices };
+    },
+    schema: () => ({ vertices: [{ label: 'person', count: 2, seen: 2, props: [] }], edges: [], connections: [], sampled: false }),
+    vertex: add('vertices'),
+    edge: add('edges'),
+  };
+  const server = createServer(async (req, res) => {
+    const path = new URL(req.url, 'http://x').pathname;
+    const send = (status, type, body) => { res.writeHead(status, { 'Content-Type': type, 'Content-Security-Policy': CSP }); res.end(body); };
+    if (path.startsWith('/api/')) {
+      let text = '';
+      for await (const chunk of req) text += chunk;
+      const name = path.slice(5);
+      const body = text ? JSON.parse(text) : {};
+      const answer = api[name]?.(body); // as it was when asked, even if it is sent later
+      await new Promise((r) => { setTimeout(r, delay(name, body)); });
+      send(answer ? 200 : 404, 'application/json', JSON.stringify(answer ?? { error: `the stand-in has no ${name}` }));
+      return;
+    }
+    const file = path === '/' ? 'index.html' : normalize(path).slice(1);
+    try { send(200, TYPES[extname(file)] ?? 'text/plain', await readFile(join(WEB, file))); } catch { send(404, 'text/plain', 'not found'); }
+  });
+  await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
+  return { graph, port: server.address().port, close: () => { server.closeAllConnections(); server.close(); } };
+}

@@ -1,8 +1,8 @@
 import { state, on, element, isVertex, select, nameOf, styleOf, keysFor, countLabels, explore, expand, hide, showOnly,
   putVertex, putEdge, dropElements, refresh, setView, emit } from './store.js';
 import { post } from './api.js';
-import { $, h, toast, confirm, swatch, plural } from './ui.js';
-import { TYPES, fromText, toText, show, same, isCompound } from './value.js';
+import { $, h, copy as toClipboard, toast, confirm, swatch, plural } from './ui.js';
+import { TYPES, fromText, toText, show, same, isCompound, elementJSON } from './value.js';
 import { startConnect, stopConnect } from './connect.js';
 
 let mode = null; // null, or {kind: 'vertex'|'edge', rows, label, ...} while creating
@@ -24,6 +24,7 @@ export function start() {
     }
     if (['data', 'status', 'visible', 'view'].includes(what)) render(false);
   });
+  new ResizeObserver(() => root().querySelectorAll('textarea.unmeasured').forEach(grow)).observe(root());
   addEventListener('beforeunload', (ev) => { if (state.drafts.size) ev.preventDefault(); });
   render();
 }
@@ -96,7 +97,14 @@ function rowEditor(r, { kind, label, changed, removed, locked }) {
   return box;
 }
 
-const grow = (el) => { el.style.height = 'auto'; el.style.height = `${Math.min(el.scrollHeight + 2, 240)}px`; };
+/** Makes a text box as tall as its text. */
+function grow(el) {
+  // In a pane that is folded away everything measures zero, so do it once it opens.
+  el.classList.toggle('unmeasured', !el.offsetParent);
+  if (!el.offsetParent) return;
+  el.style.height = 'auto';
+  el.style.height = `${Math.min(el.scrollHeight + 2, 240)}px`;
+}
 
 function rowList(rows, opts) {
   const list = h('div', { class: 'props' });
@@ -160,8 +168,9 @@ function drawMany(sel) {
   const edges = sel.filter((k) => !isVertex(k));
   root().replaceChildren(h('h2', {}, [vertices.length && plural(vertices.length, 'vertex', 'vertices'), edges.length && plural(edges.length, 'edge')].filter(Boolean).join(' and ')),
     h('div', { class: 'row' },
-      h('button', { disabled: !vertices.length, onclick: () => showOnly(vertices) }, 'Show only these'),
-      h('button', { disabled: !vertices.length, onclick: () => hide(vertices) }, 'Hide'),
+      h('button', { disabled: !vertices.length, onclick: () => { setView('graph'); showOnly(vertices); } }, state.view === 'graph' ? 'Show only these' : 'View in graph'),
+      state.view === 'graph' && h('button', { disabled: !vertices.length, onclick: () => hide(vertices) }, 'Hide'),
+      h('button', { onclick: () => copyJSON(sel.map(element)) }, 'Copy as JSON'),
       !state.info.readOnly && h('button', { class: 'danger', onclick: () => remove(sel) }, 'Delete')),
     h('ul', { class: 'plain' }, sel.slice(0, 100).map((k) => h('li', {}, elementLink(k)))));
 }
@@ -194,20 +203,12 @@ function drawElement(el) {
     drawFooter();
   };
   root().replaceChildren(
-    h('div', { class: 'title' }, vertex && swatch(styleOf(el.label)), h('div', {}, h('h2', {}, vertex ? nameOf(el.key) : el.label), h('div', { class: 'quiet' }, vertex ? el.label : 'edge'))),
+    h('div', { class: 'title' }, vertex && swatch(styleOf(el.label)), h('div', {}, h('h2', {}, vertex ? nameOf(el.key) : el.label), h('div', { class: 'quiet' }, kind))),
     h('div', { class: 'id' }, h('span', { class: 'quiet' }, `id (${el.id.t})`), h('code', {}, show(el.id)),
-      h('button', { class: 'link', onclick: async () => {
-        try { await navigator.clipboard.writeText(show(el.id)); toast('Id copied'); } catch { toast('The browser did not allow copying', 'error'); }
-      } }, 'Copy')),
-    ...(vertex ? [h('div', { class: 'row' },
-      viewButton(el.key, 'Show only this vertex and its neighbors'),
-      (state.partial || state.visible) && h('button', { onclick: () => grownBy(el.key) }, 'Expand'),
-      h('button', { onclick: () => hide([el.key]) }, 'Hide'),
-      !locked && h('button', { onclick: () => connect(el.key), title: 'Add an edge from here (c)' }, 'Connect'),
-      !locked && h('button', { onclick: () => newVertex({ copy: el }) }, 'Duplicate'),
-      !locked && h('button', { class: 'danger', onclick: () => remove([el.key]) }, 'Delete'))]
-      : [h('div', { class: 'ends' }, h('span', { class: 'quiet' }, 'from'), elementLink(el.from), h('span', { class: 'quiet' }, 'to'), elementLink(el.to)),
-        h('div', { class: 'row' }, viewButton(el.key, 'Show only this edge and its ends'), !locked && h('button', { class: 'danger', onclick: () => remove([el.key]) }, 'Delete'))]).filter(Boolean),
+      h('button', { class: 'link', onclick: () => toClipboard(show(el.id), 'Id copied') }, 'Copy'),
+      h('span', { class: 'quiet' }, 'label'), h('span', { class: 'of' }, el.label)),
+    vertex ? '' : h('div', { class: 'ends' }, h('span', { class: 'quiet' }, 'from'), elementLink(el.from), h('span', { class: 'quiet' }, 'to'), elementLink(el.to)),
+    actions(el, vertex),
     drift,
     h('h3', {}, 'Properties'),
     rowList(rows, { kind, label: () => el.label, changed, locked }),
@@ -215,6 +216,25 @@ function drawElement(el) {
     ...(vertex ? [edgeList(el.key)] : []));
   drawFooter();
   if (draft) drawDrift(el, draft);
+}
+
+// Hide, Expand and Connect act on the canvas, so they are only there next to it.
+function actions(el, vertex) {
+  const onGraph = vertex && state.view === 'graph';
+  const edit = !state.info.readOnly;
+  return h('div', { class: 'row' },
+    viewButton(el.key, vertex ? 'Show only this vertex and its neighbors' : 'Show only this edge and its ends'),
+    onGraph && (state.partial || state.visible) && h('button', { onclick: () => grownBy(el.key) }, 'Expand'),
+    onGraph && h('button', { onclick: () => hide([el.key]) }, 'Hide'),
+    onGraph && edit && h('button', { onclick: () => connect(el.key), title: 'Add an edge from here (c)' }, 'Connect'),
+    vertex && edit && h('button', { onclick: () => newVertex({ copy: el }) }, 'Duplicate'),
+    h('button', { onclick: () => copyJSON([el]) }, 'Copy as JSON'),
+    edit && h('button', { class: 'danger', onclick: () => remove([el.key]) }, 'Delete'));
+}
+
+function copyJSON(els) {
+  const all = els.map(elementJSON);
+  toClipboard(JSON.stringify(all.length === 1 ? all[0] : all, null, 2), all.length === 1 ? 'JSON copied' : `JSON of ${all.length.toLocaleString('en')} elements copied`);
 }
 
 const viewButton = (key, title) => h('button', { title, onclick: () => view(key) }, state.view === 'graph' ? 'Focus' : 'View in graph');

@@ -23,5 +23,6 @@ export default [
   { files: ['web/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['web/js/theme.js'], languageOptions: { sourceType: 'script' } },
   { files: ['web/js/*.worker.js'], languageOptions: { sourceType: 'script', globals: globals.worker } },
+  { files: ['test/browser/**'], languageOptions: { globals: globals.browser } }, // the parts that run in the page
   { files: ['test/**', '*.config.js'], languageOptions: { globals: globals.node } },
 ];
