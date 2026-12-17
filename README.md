@@ -10,6 +10,7 @@ application wrote to a TinkerPop graph and fixing it.
 - **Live**: checks for changes every 3 seconds and marks what was added, changed or removed
 - **Table**, **Schema** (with a warning when one property has mixed types) and a **Gremlin console**
 - **Export and import** as GraphSON 3, the format of TinkerPop's own `g.io()`
+- **Test data**: export a schema, and fill a graph with made-up elements that fit one
 
 ## Run it
 
@@ -97,10 +98,35 @@ Each flag also has an environment variable: `-read-only` is `GRAPH_TRAVERSER_REA
 - **A label cannot be changed** once an element exists; that is how TinkerPop works.
   Use Duplicate with another label.
 - **Replacing the graph on import** deletes the old one first. If the import then
-  fails, the old graph is put back.
+  fails, the old graph is put back. An import that only adds is undone if it fails.
+- **Some Java types cannot be read** from outside the JVM or by the Gremlin driver:
+  `Instant`, `LocalDate`, `Character`, enums, arrays and your own classes. They are
+  shown as text and cannot be edited, and saving the rest of the element leaves
+  them alone. An export says which ones it would leave out. If a property has such
+  a value somewhere, lists, maps and `NaN` under the same name are shown as text too.
 - Made for TinkerPop 3.7, and tested with Gremlin Server 3.7.4 on TinkerGraph
   and TinkerTransactionGraph. It uses standard traversals, but Neptune,
   JanusGraph and other TinkerPop versions are untested.
+
+## Schemas and test data
+
+In the Schema view, **Export schema** downloads the labels, properties, types,
+connections and counts of the graph, and none of its values. **Generate test data**
+makes up elements that fit the schema of the graph or of a file, in the same
+proportions, next to what is there. The same seed gives the same data, apart from
+dates, which lie in the last two years. A file can also be written by hand; counts may be left out:
+
+```json
+{
+  "format": "graph-traverser/schema", "version": 1,
+  "vertices": [
+    {"label": "person", "count": 30, "props": [{"key": "email", "types": {"string": 1}}]},
+    {"label": "team", "count": 5}
+  ],
+  "edges": [{"label": "member_of", "props": [{"key": "since", "types": {"date": 1}}]}],
+  "connections": [{"from": "person", "edge": "member_of", "to": "team", "count": 30}]
+}
+```
 
 ## Develop
 
@@ -120,6 +146,16 @@ make test-e2e    # what a person does, from the browser to the database
 Linting needs golangci-lint v2.14.0 and Node 24. The browser tests use the Chrome
 that is installed, or the one at `CHROME_PATH`; a failed one leaves a trace in
 `test-results/`, for `npx playwright show-trace`.
+
+| | |
+|---|---|
+| `internal/graph` | The model: typed values, elements, edits and conflicts, schemas. Knows no database |
+| `internal/gremlin` | Reads and changes a graph on a Gremlin Server |
+| `internal/graphson`, `internal/sample` | Files, and made-up data for a schema |
+| `internal/server` | The JSON API and who may use it |
+| `web/js/model` | What the browser knows, and what changed |
+| `web/js/graph`, `panel`, `views`, `top` | The canvas, the pane on the right, the other views, the top bar |
+| `test/unit`, `test/ui`, `test/e2e` | JavaScript tests, from small to whole |
 
 The UI in `web/` is plain JavaScript modules with no build step; rebuild the
 binary to pick up a change. `web/vendor` holds Cytoscape.js and its fCoSE layout

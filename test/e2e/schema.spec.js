@@ -35,7 +35,7 @@ test('add test data next to what is there, and take it away again', async ({ app
   await app.open(main.address);
   await app.view('schema');
   await app.page.getByRole('button', { name: 'Generate test data…' }).click();
-  await expect(app.dialog.getByLabel('Vertices')).toHaveValue('4');
+  await expect(app.dialog.getByLabel('Vertices')).toHaveValue('50');
   await app.dialog.getByLabel('Vertices').fill('12');
   await app.dialog.getByRole('button', { name: 'Generate' }).click();
   await expect(app.toasts).toContainText('Added 12 vertices');

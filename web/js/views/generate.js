@@ -30,7 +30,7 @@ export async function generate(fromFile) {
         const found = await reading;
         if (mine !== turn) return;
         schema = found;
-        Object.assign(vertices, { min: String(schema.vertices.length), max: '20000', value: String(Math.max(schema.vertices.length, Math.min(100, population(schema)))) });
+        Object.assign(vertices, { min: String(schema.vertices.length), max: '20000', value: String(Math.max(schema.vertices.length, Math.min(100, Math.max(50, population(schema))))) });
         go.disabled = false;
         sums();
       } catch (e) {
