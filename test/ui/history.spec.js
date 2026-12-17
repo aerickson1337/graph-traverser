@@ -132,3 +132,13 @@ ui('opening the bottom panel keeps the graph in view', star(40), async (app) => 
   const out = (await app.nodes()).filter((n) => n.y < 0 || n.y > box.height);
   expect(out).toEqual([]);
 });
+
+ui('in a narrow window the history is as wide as the graph', people(), async (app) => {
+  await app.page.setViewportSize({ width: 800, height: 900 });
+  const width = async (what) => (await app.page.locator(what).boundingBox()).width;
+  expect(await width('#history')).toBeCloseTo(await width('#center'), 0);
+  await app.page.locator('#history-toggle').click();
+  await expect(app.page.locator('#console')).toBeVisible();
+  expect((await app.page.locator('#canvas').boundingBox()).height).toBeGreaterThan(200);
+  for (const what of ['#history', '#console']) expect(await width(what), what).toBeCloseTo(await width('#center'), 0);
+});

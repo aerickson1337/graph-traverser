@@ -64,8 +64,10 @@ button.entry.on { background: var(--on); }
 #results pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 900px) {
-  #dock { grid-area: 2 / 1; margin: 0; }
-  #dock.open { grid-template: auto minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px 0; }
+  #dock { grid-area: 2 / 1; margin: 0; grid-template-columns: minmax(0, 1fr); }
+  #dock.open { grid-template-rows: auto minmax(0, 1fr); gap: 8px 0; max-height: 32vh; }
+  main:has(#dock.open) { grid-template-rows: minmax(0, 1fr) auto minmax(0, 26vh); } /* leaves room for the graph */
+  #dock.open:has(#console:not([hidden])) { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
   #dock-split { grid-area: 1 / 1; }
   #console { grid-area: 3 / 1; }
   #history, #history:has(+ #console[hidden]) { grid-area: 2 / 1; }

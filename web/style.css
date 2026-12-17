@@ -62,7 +62,7 @@ ul.plain, ul.labels, ul.past, #hits { list-style: none; margin: 0; padding: 0; }
 .search input { flex: 1; height: 100%; border: 0 !important; background: none !important; padding: 0 12px !important; border-radius: 8px !important; }
 .search input::placeholder { color: var(--dim); opacity: 1; }
 .search input:focus-visible { outline-offset: -1px; }
-.search:focus-within kbd { display: none; }
+.search:focus-within > kbd { display: none; }
 #hits { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); max-height: 60vh; overflow: auto; padding: 4px; }
 #hits li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; overflow: hidden; }
 #hits li[aria-selected=true], #hits li[role]:hover { background: var(--raised); }

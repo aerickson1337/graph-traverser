@@ -118,6 +118,8 @@ test('a read-only viewer offers no edits, and refuses them too', async ({ app, a
   await gremlin(TEAMS);
   const locked = await another('-read-only');
   await app.open(locked.address);
+  await expect(app.page.locator('.help')).toContainText('Search');
+  await expect(app.page.locator('.help')).not.toContainText(/console|New vertex/);
   await app.clickOn('Ada');
   expect(await app.actions()).toEqual(['Focus', 'Hide', 'Copy as JSON']);
   await expect(app.value('name')).not.toBeEditable();
