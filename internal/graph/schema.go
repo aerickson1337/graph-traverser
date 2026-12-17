@@ -2,11 +2,7 @@ package graph
 
 import (
 	"cmp"
-	"context"
-	"fmt"
 	"slices"
-
-	gremlingo "github.com/apache/tinkerpop/gremlin-go/v3/driver"
 )
 
 // Schema describes what is in the graph. Counts are exact. Property details come
@@ -43,103 +39,35 @@ type Connection struct {
 	Count int64  `json:"count"`
 }
 
-// Schema works the schema out from the data.
-func (db *DB) Schema(ctx context.Context, limit int) (*Schema, error) {
-	return read(ctx, db, func(g *gremlingo.GraphTraversalSource) (*Schema, error) {
-		vertices, err := describe(g.V().GroupCount().By(gremlingo.T.Label), func(label any) ([][]Prop, error) {
-			found, fetchErr := fetchVertices(g.V().HasLabel(label).Limit(limit))
-			props := make([][]Prop, len(found))
-			for i, v := range found {
-				props[i] = v.Props
-			}
-			return props, fetchErr
-		})
-		if err != nil {
-			return nil, err
-		}
-		edges, err := describe(g.E().GroupCount().By(gremlingo.T.Label), func(label any) ([][]Prop, error) {
-			found, fetchErr := fetchEdges(g.E().HasLabel(label).Limit(limit))
-			props := make([][]Prop, len(found))
-			for i, e := range found {
-				props[i] = e.Props
-			}
-			return props, fetchErr
-		})
-		if err != nil {
-			return nil, err
-		}
-		links, err := connections(g)
-		if err != nil {
-			return nil, err
-		}
-		out := &Schema{Vertices: vertices, Edges: edges, Connections: links}
-		for _, l := range slices.Concat(vertices, edges) {
-			out.Sampled = out.Sampled || l.Count > int64(l.Seen)
-		}
-		return out, nil
-	})
+// Describe sums up a label that count elements have, from the properties of some of them.
+func Describe(label string, count int64, seen [][]Prop) *LabelInfo {
+	info := &LabelInfo{Label: label, Count: count, Seen: len(seen), Props: []*PropInfo{}}
+	for _, props := range seen {
+		info.add(props)
+	}
+	slices.SortFunc(info.Props, func(a, b *PropInfo) int { return cmp.Compare(a.Key, b.Key) })
+	return info
 }
 
-// describe turns a count by label into one LabelInfo each, most common first.
-// sample returns the properties of some elements with a label.
-func describe(byLabel *gremlingo.GraphTraversal, sample func(label any) ([][]Prop, error)) ([]*LabelInfo, error) {
-	counts, err := groupCount(byLabel)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]*LabelInfo, 0, len(counts))
-	for label, n := range counts {
-		seen, err := sample(label)
-		if err != nil {
-			return nil, err
-		}
-		info := &LabelInfo{Label: fmt.Sprint(label), Count: n, Seen: len(seen), Props: []*PropInfo{}}
-		for _, props := range seen {
-			info.add(props)
-		}
-		slices.SortFunc(info.Props, func(a, b *PropInfo) int { return cmp.Compare(a.Key, b.Key) })
-		out = append(out, info)
-	}
-	slices.SortFunc(out, func(a, b *LabelInfo) int {
+// NewSchema puts labels and connections in order, most common first.
+func NewSchema(vertices, edges []*LabelInfo, links []Connection) *Schema {
+	byCount := func(a, b *LabelInfo) int {
 		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.Label, b.Label))
-	})
-	return out, nil
-}
-
-func connections(g *gremlingo.GraphTraversalSource) ([]Connection, error) {
-	rows, err := g.E().Project("from", "edge", "to").By(anon.OutV().Label()).By(gremlingo.T.Label).By(anon.InV().Label()).
-		GroupCount().Unfold().Project("k", "n").By(gremlingo.Column.Keys).By(gremlingo.Column.Values).ToList()
-	if err != nil {
-		return nil, err
 	}
-	out := make([]Connection, 0, len(rows))
-	for _, r := range rows {
-		m, _ := r.Data.(map[any]any)
-		k, _ := m["k"].(map[any]any)
-		n, _ := m["n"].(int64)
-		out = append(out, Connection{fmt.Sprint(k["from"]), fmt.Sprint(k["edge"]), fmt.Sprint(k["to"]), n})
-	}
-	slices.SortFunc(out, func(a, b Connection) int {
+	slices.SortFunc(vertices, byCount)
+	slices.SortFunc(edges, byCount)
+	slices.SortFunc(links, func(a, b Connection) int {
 		return cmp.Or(cmp.Compare(b.Count, a.Count), cmp.Compare(a.From, b.From), cmp.Compare(a.Edge, b.Edge), cmp.Compare(a.To, b.To))
 	})
-	return out, nil
-}
-
-func groupCount(t *gremlingo.GraphTraversal) (map[any]int64, error) {
-	r, err := t.Next()
-	if err != nil {
-		return nil, err
+	out := &Schema{Vertices: vertices, Edges: edges, Connections: links}
+	for _, l := range slices.Concat(vertices, edges) {
+		out.Sampled = out.Sampled || l.Count > int64(l.Seen)
 	}
-	m, _ := r.Data.(map[any]any)
-	out := make(map[any]int64, len(m))
-	for k, v := range m {
-		out[k], _ = v.(int64)
-	}
-	return out, nil
+	return out
 }
 
 func (l *LabelInfo) add(props []Prop) {
-	for key, list := range byKey(props) {
+	for key, list := range ByKey(props) {
 		var info *PropInfo
 		for _, p := range l.Props {
 			if p.Key == key {

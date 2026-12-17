@@ -8,14 +8,14 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/aerickson1337/graph-traverser/internal/graph"
+	"github.com/aerickson1337/graph-traverser/internal/gremlin"
 )
 
 func handler(cfg Config) http.Handler {
 	cfg.Assets = fstest.MapFS{"index.html": {Data: []byte("hi")}}
 	cfg.Limit = 10
 	// Nothing listens on this port, so a request that gets through answers 503.
-	return New(graph.New(graph.Config{URL: "ws://127.0.0.1:1/gremlin", TraversalSource: "g", Timeout: time.Second}), cfg)
+	return New(gremlin.New(gremlin.Config{URL: "ws://127.0.0.1:1/gremlin", TraversalSource: "g", Timeout: time.Second}), cfg)
 }
 
 // do sends a GET, or a POST if there is a body.
@@ -63,7 +63,7 @@ func TestOtherSitesCannotWrite(t *testing.T) {
 
 func TestReadOnly(t *testing.T) {
 	h := handler(Config{ReadOnly: true})
-	for _, path := range []string{"vertex", "edge", "update", "delete", "import", "console"} {
+	for _, path := range []string{"vertex", "edge", "update", "delete", "import", "generate", "console"} {
 		if got := do(h, "localhost", "/api/"+path, "{}"); got != 403 {
 			t.Errorf("%s: %d", path, got)
 		}
@@ -76,13 +76,15 @@ func TestReadOnly(t *testing.T) {
 func TestBadRequests(t *testing.T) {
 	h := handler(Config{})
 	for path, in := range map[string]string{
-		"vertex":   `{"label":" "}`,
-		"edge":     `{"label":"x"}`,
-		"update":   `{"kind":"vertex"}`,
-		"delete":   `{"vertices":[null]}`,
-		"console":  `{"query":" "}`,
-		"import":   `nope`,
-		"subgraph": `{"nope":1}`,
+		"vertex":      `{"label":" "}`,
+		"edge":        `{"label":"x"}`,
+		"update":      `{"kind":"vertex"}`,
+		"delete":      `{"vertices":[null]}`,
+		"console":     `{"query":" "}`,
+		"import":      `nope`,
+		"schema/read": `{"format":"other"}`,
+		"generate":    `{"schema":{"format":"graph-traverser/schema","version":1,"vertices":[]}}`,
+		"subgraph":    `{"nope":1}`,
 	} {
 		if got := do(h, "localhost", "/api/"+path, in); got != 400 {
 			t.Errorf("%s: %d", path, got)
