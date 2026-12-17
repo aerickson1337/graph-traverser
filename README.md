@@ -7,7 +7,7 @@ application wrote to a TinkerPop graph and fixing it.
 - **Graph**: search vertices and edges by label, id or any property; focus on a vertex and expand from there
 - **Connect**: select a vertex and drag the small circle next to it to another one
 - **Edit**: create, change and delete vertices, edges and properties, with their exact Gremlin types
-- **Live**: checks for changes every 3 seconds and marks what was added, changed or removed
+- **Live**: checks for changes every 3 seconds, marks what was added, changed or removed, and keeps a **history** with the old and new values
 - **Table**, **Schema** (with a warning when one property has mixed types) and a **Gremlin console**
 - **Export and import** as GraphSON 3, the format of TinkerPop's own `g.io()`
 - **Test data**: export a schema, and fill a graph with made-up elements that fit one
@@ -70,6 +70,35 @@ The `.env` settings above work there too, in a `.env` of its own.
 | <http://localhost:8185> | Air routes, all; more than the viewer loads at once | 3,749 | 57,645 |
 | <http://localhost:8186> | Northwind: orders, products, customers | 1,047 | 4,807 |
 | <http://localhost:8187> | Grateful Dead: songs and who wrote and sang them | 808 | 8,049 |
+
+## Searching
+
+Plain text looks in labels, ids, and the names and values of properties. A term looks
+in one place, and several have to fit together. Press Shift+Enter to show everything
+that matches on the graph.
+
+| | |
+|---|---|
+| `status:packed` | The value contains the text. Also `label:person` and `id:42` |
+| `name:="Ada Moss"` | The value is exactly this, apart from upper and lower case |
+| `age:>30` `joined:<2026-01-31` | More or less than a number or a date |
+| `email:` | There is any value |
+
+A name that no loaded element has is taken as plain text, so `10:30` works as it is.
+
+## The history
+
+The panel at the bottom shows what the page saw, since it was opened. It is not a log of
+the database, so:
+
+- A value that changed twice within 3 seconds shows only the last change.
+- Nobody looks while the tab is in the background, Live is off or the connection is
+  gone. Those times are striped, and what changed then is listed at the end of them.
+- Of a graph above the limit, it covers the part that is loaded.
+- It is gone when the page is reloaded. **Save as file** keeps it, as JSON.
+
+Something that was removed can still be looked at there, and a vertex can be created again,
+without its edges.
 
 ## Options
 
@@ -154,9 +183,9 @@ that is installed, or the one at `CHROME_PATH`; a failed one leaves a trace in
 | `internal/graphson`, `internal/sample` | Files, and made-up data for a schema |
 | `internal/server` | The JSON API and who may use it |
 | `web/js/model` | What the browser knows, and what changed |
-| `web/js/graph`, `panel`, `views`, `top` | The canvas, the pane on the right, the other views, the top bar |
+| `web/js/graph`, `panel`, `dock`, `views`, `top` | The canvas, the pane on the right, the panels at the bottom, the other views, the top bar |
 | `test/unit`, `test/ui`, `test/e2e` | JavaScript tests, from small to whole |
 
 The UI in `web/` is plain JavaScript modules with no build step; rebuild the
 binary to pick up a change. `web/vendor` holds Cytoscape.js and its fCoSE layout
-(MIT, see `LICENSES.txt`).
+(MIT), and the typefaces Space Grotesk and JetBrains Mono (OFL). See `LICENSES.txt`.

@@ -18,7 +18,7 @@
     <button id="refresh" title="Refresh now (r)" aria-label="Refresh">↻</button>
   </div>
   <div class="card search">
-    <input id="search" type="search" placeholder="Find vertices and edges by label, id or property" aria-label="Find vertices and edges" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits">
+    <input id="search" type="search" placeholder="Find by label, id or property, or use label:person age:&gt;30" aria-label="Find vertices and edges" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits">
     <kbd>/</kbd>
     <ul id="hits" role="listbox" hidden></ul>
   </div>
@@ -50,6 +50,8 @@
       <div id="canvas-empty" hidden></div>
       <div id="canvas-top">
         <div id="canvas-tools" role="toolbar" aria-label="Graph">
+          <button id="expand" title="Add the neighbors of the selected vertex">Expand <kbd>e</kbd></button>
+          <button id="connect" title="Draw an edge from the selected vertex">Connect <kbd>c</kbd></button>
           <button id="relayout" title="Arrange the graph again">Arrange <kbd>a</kbd></button>
           <button id="fit" title="Fit to screen">Fit <kbd>f</kbd></button>
         </div>

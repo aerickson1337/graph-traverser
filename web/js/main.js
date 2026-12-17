@@ -1,10 +1,11 @@
 // Starts everything, and keeps it up to date.
-import { state, on, emit, saved, save } from './model/state.js';
+import { state, on, emit, isVertex, saved, save } from './model/state.js';
 import { loadInfo, refresh } from './model/sync.js';
 import { $ } from './lib/dom.js';
 import { start as startCanvas } from './graph/canvas.js';
 import { arrange } from './graph/arrange.js';
 import { fit } from './graph/camera.js';
+import { widen } from './graph/reach.js';
 import { start as startPanel, escape } from './panel/panel.js';
 import { remove } from './panel/remove.js';
 import { start as startSidebar } from './views/sidebar.js';
@@ -21,6 +22,7 @@ const EVERY = 3000; // milliseconds between looks at the graph
 on((what) => {
   if (what === 'status') status();
   if (what === 'view') views();
+  if (['selection', 'visible', 'data', 'status'].includes(what)) tools();
   if (what === 'form') setPane('right', true); // a form that cannot be seen is of no use
 });
 
@@ -50,6 +52,20 @@ $('#theme').onclick = () => {
 $('#auto').checked = saved('auto', true);
 $('#auto').onchange = (ev) => save('auto', ev.target.checked);
 
+const one = () => (state.selection.length === 1 && isVertex(state.selection[0]) ? state.selection[0] : null);
+const narrowed = () => state.visible || state.partial; // else all neighbors are there already
+const expandIt = () => { if (one() && narrowed()) widen(one()); };
+const connectIt = () => { if (one()) emit('connect', one()); };
+
+$('#expand').onclick = expandIt;
+$('#connect').onclick = connectIt;
+
+function tools() {
+  $('#expand').disabled = !one() || !narrowed();
+  $('#connect').disabled = !one();
+  $('#connect').hidden = state.info.readOnly;
+}
+
 const KEYS = {
   '/': () => $('#search').focus(),
   '`': toggleConsole,
@@ -57,7 +73,8 @@ const KEYS = {
   r: refreshNow,
   f: fit,
   a: () => { if (state.view === 'graph') arrange(); },
-  c: () => { if (state.selection.length === 1) emit('connect', state.selection[0]); },
+  c: connectIt,
+  e: expandIt,
   Delete: () => remove(state.selection),
   Backspace: () => remove(state.selection),
 };

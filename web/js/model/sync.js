@@ -92,8 +92,8 @@ export async function fetchMore(ids, around) {
 }
 
 /** Searches the whole graph. Edges come with a title, since their ends may not be loaded. */
-export async function findRemote(text) {
-  const found = await post('search', { text });
+export async function findRemote(query) {
+  const found = await post('search', query);
   const ends = new Map(found.ends.map(toVertex).map((v) => [v.key, caption(v)]));
   return [...found.vertices.map(toVertex), ...found.edges.map(toEdge).map((e) => ({ ...e, title: edgeTitle(ends.get(e.from), e.label, ends.get(e.to)) }))];
 }

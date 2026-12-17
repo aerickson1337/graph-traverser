@@ -170,21 +170,35 @@ func TestReading(t *testing.T) {
 	if s = must(db.Load(ctx, 3))(t); !s.Truncated || len(s.Vertices) != 3 {
 		t.Errorf("limit ignored: %d", len(s.Vertices))
 	}
-	hits := must(db.Search(ctx, "hub o", 10))(t)
+	hits := must(db.Search(ctx, graph.Query{Text: "hub o"}, 10))(t)
 	if len(hits.Vertices) != 1 || len(hits.Edges) != 0 {
 		t.Fatalf("search found %+v", hits)
 	}
-	if n := len(must(db.Search(ctx, "4", 10))(t).Vertices); n < 1 {
+	if n := len(must(db.Search(ctx, graph.Query{Text: "4"}, 10))(t).Vertices); n < 1 {
 		t.Error("search does not look at numbers")
 	}
-	if n := len(must(db.Search(ctx, "NAM", 10))(t).Vertices); n != 1 {
+	if n := len(must(db.Search(ctx, graph.Query{Text: "NAM"}, 10))(t).Vertices); n != 1 {
 		t.Errorf("searching for a property name found %d", n)
 	}
-	if f := must(db.Search(ctx, "Road 3", 10))(t); len(f.Edges) != 1 || len(f.Ends) != 2 || len(f.Vertices) != 0 {
+	if f := must(db.Search(ctx, graph.Query{Text: "Road 3"}, 10))(t); len(f.Edges) != 1 || len(f.Ends) != 2 || len(f.Vertices) != 0 {
 		t.Errorf("searching for an edge property found %+v", f)
 	}
-	if f := must(db.Search(ctx, "via", 4))(t); len(f.Edges) != 4 || len(f.Ends) != 5 {
+	if f := must(db.Search(ctx, graph.Query{Text: "via"}, 4))(t); len(f.Edges) != 4 || len(f.Ends) != 5 {
 		t.Errorf("searching for the name of an edge property found %+v", f)
+	}
+	for want, terms := range map[int][]graph.Term{
+		3: {{Key: "n", Op: graph.OpMore, Value: "3"}},
+		2: {{Key: "n", Op: graph.OpMore, Value: "3"}, {Key: "n", Op: graph.OpLess, Value: "5.5"}, {Key: "label", Op: graph.OpIs, Value: "LEAF"}},
+		1: {{Key: "name", Op: graph.OpContains, Value: "one"}},
+		0: {{Key: "name", Op: graph.OpIs, Value: "one"}},
+	} {
+		if f := must(db.Search(ctx, graph.Query{Terms: terms}, 10))(t); len(f.Vertices) != want || len(f.Edges) != 0 {
+			t.Errorf("%v found %d vertices and %d edges, not %d", terms, len(f.Vertices), len(f.Edges), want)
+		}
+	}
+	// A property that is text on one element and a number on another is no reason to fail.
+	if f := must(db.Search(ctx, graph.Query{Text: "hub", Terms: []graph.Term{{Key: "name", Op: graph.OpMore, Value: "3"}}}, 10))(t); len(f.Vertices) != 0 {
+		t.Errorf("text is more than a number: %+v", f)
 	}
 	s = must(db.Subgraph(ctx, nil, hits.Vertices[0].ID, 4))(t)
 	if !s.Truncated || len(s.Vertices) != 5 || len(s.Edges) != 4 {

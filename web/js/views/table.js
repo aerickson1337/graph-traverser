@@ -2,7 +2,8 @@
 import { on, state } from '../model/state.js';
 import { select } from '../model/scope.js';
 import { nameOf } from '../model/look.js';
-import { countLabels, matches } from '../model/catalog.js';
+import { countLabels } from '../model/catalog.js';
+import { matches, parse } from '../model/query.js';
 import { $, h, plural } from '../lib/dom.js';
 import { show } from '../lib/value.js';
 
@@ -35,7 +36,7 @@ function render() {
   const map = view.kind === 'v' ? state.vertices : state.edges;
   const labels = countLabels(map);
   if (!labels.some(([l]) => l === view.label)) view.label = labels[0]?.[0] ?? null;
-  const q = view.filter.trim().toLowerCase();
+  const q = view.filter.trim() && parse(view.filter);
   const all = [...map.values()].filter((el) => el.label === view.label);
   const rows = all.filter((el) => !q || matches(el, q));
   const keys = [...new Set(all.flatMap((el) => el.props.map((p) => p.key)))].sort();

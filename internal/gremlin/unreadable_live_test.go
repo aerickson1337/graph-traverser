@@ -62,7 +62,7 @@ func TestUnreadableValues(t *testing.T) {
 	if r := script(t, db, "g.V().has('name','one').values('when').next().getClass().getSimpleName()"); r.Items[0].V != "Instant" {
 		t.Errorf("when became a %v", r.Items[0].V)
 	}
-	if s := must(db.Search(ctx, "days", 10))(t); len(s.Vertices) != 1 {
+	if s := must(db.Search(ctx, graph.Query{Text: "days"}, 10))(t); len(s.Vertices) != 1 {
 		t.Errorf("search found %d", len(s.Vertices))
 	}
 	if s := must(db.Schema(ctx, 10))(t); s.Vertices[0].Count != 2 || s.Edges[0].Count != 1 {

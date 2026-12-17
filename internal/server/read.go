@@ -6,6 +6,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/aerickson1337/graph-traverser/internal/graph"
 )
 
 func (s *server) info(w http.ResponseWriter, r *http.Request) {
@@ -47,12 +49,10 @@ func (s *server) subgraph(ctx context.Context, in *struct {
 	return s.db.Subgraph(ctx, ids, in.Expand.value, neighborRows)
 }
 
-func (s *server) search(ctx context.Context, in *struct {
-	Text string `json:"text"`
-},
-) (any, error) {
-	if in.Text = strings.TrimSpace(in.Text); in.Text == "" {
-		return nil, bad("nothing to search for")
+func (s *server) search(ctx context.Context, in *graph.Query) (any, error) {
+	in.Text = strings.TrimSpace(in.Text)
+	if err := in.Validate(); err != nil {
+		return nil, badRequest{err}
 	}
-	return s.db.Search(ctx, in.Text, searchRows)
+	return s.db.Search(ctx, *in, searchRows)
 }

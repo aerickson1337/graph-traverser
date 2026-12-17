@@ -3,7 +3,8 @@ import { element, emit, isVertex, setView, state } from '../model/state.js';
 import { fetchMore, findRemote } from '../model/sync.js';
 import { select } from '../model/scope.js';
 import { caption, nameOf, styleOf } from '../model/look.js';
-import { matches, matchingProp } from '../model/catalog.js';
+import { findLoaded, keep, searches, showFound } from '../model/find.js';
+import { isEmpty, matchingProp, parse } from '../model/query.js';
 import { $, h, swatch, toast } from '../lib/dom.js';
 import { show } from '../lib/value.js';
 import { connecting } from '../graph/connect.js';
@@ -25,12 +26,14 @@ let turn = 0;
 const titleOf = (el) => el.title ?? (isVertex(el.key) ? caption(el) : nameOf(el.key));
 
 /** Lower is better. A label or property name is often shared by hundreds, so those go last. */
-function score(el, q) {
+function score(el, query) {
+  const q = query.text.toLowerCase();
+  if (!q) return 0;
   const id = show(el.id).toLowerCase();
   const name = isVertex(el.key) ? caption(el).toLowerCase() : '';
   if (id === q || name.startsWith(q)) return 0;
   if (name.includes(q)) return 1;
-  const p = matchingProp(el, q);
+  const p = matchingProp(el, query);
   return (p && show(p.value).toLowerCase().includes(q)) || id.includes(q) ? 2 : 3;
 }
 
@@ -43,11 +46,10 @@ function pickHits(found, q) {
 }
 
 async function search() {
-  const q = $('#search').value.trim().toLowerCase();
+  const q = parse($('#search').value);
   const mine = ++turn;
-  if (!q) { hits = []; drawHits(false); return; }
-  const all = [...state.vertices.values(), ...(connecting.from ? [] : state.edges.values())]; // an edge cannot be the end of one
-  const local = all.filter((el) => matches(el, q));
+  if (isEmpty(q)) { hits = []; drawHits(false); return; }
+  const local = findLoaded(q).filter((el) => isVertex(el.key) || !connecting.from); // an edge cannot be the end of one
   active = 0;
   asking = state.partial || state.edgesCut;
   pickHits(local, q);
@@ -72,7 +74,7 @@ async function search() {
 
 function drawHits(open) {
   const list = $('#hits');
-  const q = $('#search').value.trim().toLowerCase();
+  const q = parse($('#search').value);
   list.hidden = !open;
   $('#search').setAttribute('aria-expanded', String(open));
   if (!open) return;
@@ -88,7 +90,17 @@ function drawHits(open) {
   else if (!hits.length) list.append(h('li', { class: 'quiet' }, 'Nothing matches.'));
   // A search of the whole graph stops early, so then the total is not known.
   else if (total > hits.length) list.append(h('li', { class: 'quiet' }, state.partial || state.edgesCut ? 'There are more. Type more to narrow it down.' : `${(total - hits.length).toLocaleString('en')} more. Type more to narrow it down.`));
+  if (hits.length && !connecting.from) list.append(footer());
   list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
+}
+
+/** What can be done with everything that was found. */
+function footer() {
+  const text = $('#search').value.trim();
+  const act = (run) => (ev) => { ev.preventDefault(); $('#search').value = ''; $('#search').blur(); run(); };
+  const all = () => showFound(text).catch((e) => toast(e.message, 'error'));
+  return h('li', { class: 'for-all' }, h('button', { tabIndex: -1, onmousedown: act(all) }, 'Show all in the graph', h('kbd', {}, 'Shift ⏎')),
+    !searches.includes(text) && h('button', { tabIndex: -1, onmousedown: act(() => { keep(text); toast('Saved in the pane on the left'); }) }, 'Save this search'));
 }
 
 async function choose(el) {
@@ -117,7 +129,8 @@ export function startSearch() {
       ev.preventDefault();
       active = Math.max(0, Math.min(hits.length - 1, active + (ev.key === 'ArrowDown' ? 1 : -1)));
       drawHits(true);
-    } else if (ev.key === 'Enter' && hits[active]) choose(hits[active]);
+    } else if (ev.key === 'Enter' && ev.shiftKey && hits.length && !connecting.from) $('#hits .for-all button').dispatchEvent(new MouseEvent('mousedown', { cancelable: true }));
+    else if (ev.key === 'Enter' && hits[active]) choose(hits[active]);
     else if (ev.key === 'Escape') { box.value = ''; box.blur(); }
   });
 }

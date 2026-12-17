@@ -1,6 +1,5 @@
-// Questions about the loaded elements: their labels, their keys, what matches a text.
+// Questions about the loaded elements: their labels, keys and types.
 import { state } from './state.js';
-import { show } from '../lib/value.js';
 
 export function countLabels(map) {
   const out = new Map();
@@ -24,14 +23,25 @@ export function keysFor(kind, label) {
     .map((k) => ({ key: k.key, type: Object.entries(k.types).sort((a, b) => b[1] - a[1])[0][0] }));
 }
 
-const has = (text, q) => text.toLowerCase().includes(q);
-
-/** The property that makes an element match, by its value or else by its name. */
-export const matchingProp = (el, q) => el.props.find((p) => has(show(p.value), q)) ?? el.props.find((p) => has(p.key, q));
-
-export function matches(el, q) {
-  return el.label.toLowerCase().includes(q) || show(el.id).toLowerCase().includes(q)
-    || matchingProp(el, q) !== undefined;
+/** Properties with more than one type on one label: [{label, key, types: [{type, elements}]}], the usual type first. */
+export function mixedTypes() {
+  const out = [];
+  for (const map of [state.vertices, state.edges]) {
+    const seen = new Map();
+    for (const el of map.values()) {
+      for (const p of el.props) {
+        const id = JSON.stringify([el.label, p.key]);
+        if (!seen.has(id)) seen.set(id, { label: el.label, key: p.key, types: new Map() });
+        const { types } = seen.get(id);
+        if (!types.has(p.value.t)) types.set(p.value.t, new Set());
+        types.get(p.value.t).add(el.key);
+      }
+    }
+    for (const s of seen.values()) {
+      if (s.types.size > 1) out.push({ ...s, types: [...s.types].map(([type, keys]) => ({ type, elements: [...keys] })).sort((a, b) => b.elements.length - a.elements.length) });
+    }
+  }
+  return out;
 }
 
 export const edgesOf = (key) => [...state.edges.values()].filter((e) => e.from === key || e.to === key);

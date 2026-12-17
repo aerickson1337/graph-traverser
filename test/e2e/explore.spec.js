@@ -64,6 +64,56 @@ test('a graph larger than the limit: search and expand reach all of it', async (
   expect(await app.names()).toHaveLength(61);
 });
 
+test('search in one property, show all that match, and save the search', async ({ app, main, gremlin }) => {
+  await gremlin(TEAMS);
+  await app.open(main.address);
+  await app.find('age:>40');
+  await expect(app.hits.getByRole('option')).toHaveText([/Cy|Ada/, /Cy|Ada/]);
+  await app.hits.getByRole('button', { name: 'Save this search' }).click();
+  await expect(app.sidebar.locator('.saved')).toHaveText(/age:>40\s*2/);
+  await app.find('label:person age:<40');
+  await app.page.keyboard.press('Shift+Enter');
+  await app.settled();
+  expect(await app.names()).toEqual(['Ben']);
+  await app.page.reload();
+  await app.settled();
+  await app.sidebar.getByRole('button', { name: 'age:>40', exact: true }).click();
+  await app.settled();
+  expect(await app.names()).toEqual(['Ada', 'Cy']);
+  await app.sidebar.getByRole('button', { name: 'Forget age:>40' }).click();
+  await expect(app.sidebar.locator('.saved')).toHaveCount(0);
+});
+
+test('a search in one property reaches what is not loaded', async ({ app, another, gremlin }) => {
+  await gremlin("(1..60).each { i -> g.addV('leaf').property('name', 'leaf ' + i).property('n', i).iterate() }");
+  const small = await another('-limit', '20');
+  await app.open(small.address);
+  await app.find('n:>57');
+  await expect(app.hits.getByRole('option')).toHaveCount(3);
+  await app.page.keyboard.press('Shift+Enter');
+  await expect.poll(() => app.names()).toEqual(['leaf 58', 'leaf 59', 'leaf 60']);
+});
+
+test('mixed types are pointed out, and lead to the odd ones', async ({ app, main, gremlin }) => {
+  await gremlin(TEAMS);
+  await gremlin("g.V().has('name', 'Cy').property('age', 'old').iterate()");
+  await app.open(main.address);
+  await app.sidebar.getByRole('button', { name: /person\.age.*int on 2, string on 1/ }).click();
+  await expect(app.title()).toHaveText('Cy');
+});
+
+test('e expands what is shown, and the buttons say when there is nothing to do', async ({ app, main, gremlin }) => {
+  await gremlin(TEAMS);
+  await app.open(main.address);
+  const expand = app.page.locator('#expand');
+  await expect(expand).toBeDisabled();
+  await app.doubleClickOn('Cy');
+  await app.clickOn('Ben');
+  await expect(expand).toBeEnabled();
+  await app.page.keyboard.press('e');
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
+});
+
 test('a read-only viewer offers no edits, and refuses them too', async ({ app, another, gremlin }) => {
   await gremlin(TEAMS);
   const locked = await another('-read-only');

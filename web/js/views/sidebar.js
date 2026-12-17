@@ -3,9 +3,10 @@ import { emit, on, save, setPref, state } from '../model/state.js';
 import { captions, styleOf } from '../model/look.js';
 import { countLabels, keysFor } from '../model/catalog.js';
 import { $, h, swatch } from '../lib/dom.js';
+import { checks, savedSearches } from './shortcuts.js';
 
 export function start() {
-  on((what) => { if (['data', 'labels', 'theme', 'captions'].includes(what)) render(); });
+  on((what) => { if (['data', 'labels', 'theme', 'captions', 'searches'].includes(what)) render(); });
 }
 
 function toggle(id, visible) {
@@ -40,6 +41,8 @@ function render() {
     h('ul', { class: 'labels' }, vertices.map((l) => labelRow('v', l))),
     h('h3', {}, 'Edges', h('span', { class: 'n' }, state.edges.size.toLocaleString('en'))),
     h('ul', { class: 'labels' }, edges.map((l) => labelRow('e', l))),
+    ...savedSearches(),
+    ...checks(),
     h('h3', {}, 'Layout'),
     prefRow('autoArrange', 'Auto-arrange', 'Arrange again whenever vertices or edges come or go'),
     prefRow('hideUnconnected', 'Hide unconnected', 'Hide vertices that have no visible edge to another vertex'),

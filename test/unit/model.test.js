@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'vitest';
 import { state, toEdge, toVertex } from '../../web/js/model/state.js';
-import { keysFor, matches, matchingProp } from '../../web/js/model/catalog.js';
+import { keysFor, mixedTypes } from '../../web/js/model/catalog.js';
+import { matches, matchingProp, parse } from '../../web/js/model/query.js';
 import { caption, captions } from '../../web/js/model/look.js';
 import { shown } from '../../web/js/model/scope.js';
 import { compareValues } from '../../web/js/views/table.js';
@@ -42,8 +43,8 @@ test('keys come most common first, with their usual type', () => {
 
 test('a match by value wins over one by name', () => {
   const v = vertex(5, 'x', { nameless: 'no', title: 'the name' });
-  assert.equal(matchingProp(v, 'name').key, 'title');
-  assert.equal(matches(v, 'zzz'), false);
+  assert.equal(matchingProp(v, parse('name')).key, 'title');
+  assert.equal(matches(v, parse('zzz')), false);
 });
 
 test('captions fall back to the id, and can be chosen', () => {
@@ -65,4 +66,30 @@ test('large whole numbers sort right', () => {
 test('the number of edges promised follows the proportions', () => {
   const s = { vertices: [{ count: 90 }, { count: 300 }, { count: 0 }], connections: [{ count: 300 }, { count: 300 }, { count: 0 }] };
   assert.equal(edgesFor(s, 391), 601);
+});
+
+test('a search term needs a name that the graph has, and else it is text', () => {
+  assert.deepEqual(parse('AGE:>30 ada moss label:person'), { text: 'ada moss', terms: [{ key: 'age', op: ':>', value: '30' }, { key: 'label', op: ':', value: 'person' }] });
+  assert.deepEqual(parse('name:="Ada Moss"').terms, [{ key: 'name', op: ':=', value: 'Ada Moss' }]);
+  for (const text of ['10:30', 'http://x:80/y', 'nope:1', 'a  b', 'say "hi there']) assert.deepEqual(parse(` ${text} `), { text, terms: [] });
+});
+
+test('search terms compare values, not text', () => {
+  const found = (q) => [...state.vertices.values()].filter((v) => matches(v, parse(q))).map((v) => v.id.v).join();
+  assert.equal(found('age:>9'), '1');
+  assert.equal(found('age:<41'), '3');
+  assert.equal(found('age:>8.5 age:<9.5'), '3');
+  assert.equal(found('age:'), '1,2,3');
+  assert.equal(found('age:=4'), '');
+  assert.equal(found('age:4'), '1');
+  assert.equal(found('label:team'), '4');
+  assert.equal(found('id:=2 old'), '2');
+  const with1 = (t, v) => ({ ...vertex(9, 'x'), props: [{ key: 'age', value: { t, v } }] });
+  assert.equal(matches(with1('long', '9007199254740993'), parse('age:>9007199254740992')), true);
+  assert.equal(matches(with1('date', '2026-02-01T00:00:00Z'), parse('age:>2026-01-31')), true);
+  assert.equal(matches(with1('date', '2026-02-01T00:00:00Z'), parse('age:>30')), false);
+});
+
+test('mixed types come with the usual one first', () => {
+  assert.deepEqual(mixedTypes(), [{ label: 'person', key: 'age', types: [{ type: 'int', elements: ['v:int:1', 'v:int:3'] }, { type: 'string', elements: ['v:int:2'] }] }]);
 });
