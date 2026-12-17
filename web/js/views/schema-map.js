@@ -17,7 +17,7 @@ export function clearMap() {
   cy = null;
 }
 
-const text = () => ({ 'font-family': 'system-ui, sans-serif', label: 'data(text)', 'text-outline-color': css('--canvas'), 'text-outline-width': 2 });
+const text = () => ({ 'font-family': css('--sans'), label: 'data(text)', 'text-outline-color': css('--canvas'), 'text-outline-width': 2 });
 
 /** Draws a schema in a box. chosen is called with the label that is clicked. */
 export function drawMap(container, schema, chosen) {

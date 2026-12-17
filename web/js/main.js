@@ -3,6 +3,7 @@ import { state, on, emit, saved, save } from './model/state.js';
 import { loadInfo, refresh } from './model/sync.js';
 import { $ } from './lib/dom.js';
 import { start as startCanvas } from './graph/canvas.js';
+import { arrange } from './graph/arrange.js';
 import { fit } from './graph/camera.js';
 import { start as startPanel, escape } from './panel/panel.js';
 import { remove } from './panel/remove.js';
@@ -22,6 +23,9 @@ on((what) => {
   if (what === 'view') views();
   if (what === 'form') setPane('right', true); // a form that cannot be seen is of no use
 });
+
+// Text on the canvas is drawn once, so the typeface has to be there before.
+await Promise.allSettled(['13px "Space Grotesk"', 'bold 13px "Space Grotesk"', '12px "JetBrains Mono"'].map((f) => document.fonts.load(f)));
 
 startCanvas();
 startPanel();
@@ -52,6 +56,7 @@ const KEYS = {
   n: () => emit('new-vertex'),
   r: refreshNow,
   f: fit,
+  a: () => { if (state.view === 'graph') arrange(); },
   c: () => { if (state.selection.length === 1) emit('connect', state.selection[0]); },
   Delete: () => remove(state.selection),
   Backspace: () => remove(state.selection),

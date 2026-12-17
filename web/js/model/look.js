@@ -3,7 +3,7 @@ import { element, isVertex, save, saved } from './state.js';
 import { show } from '../lib/value.js';
 
 const COLORS = {
-  light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+  light: ['#1f74d1', '#d4560f', '#008a72', '#b07a00', '#cf3f83', '#2a7d14', '#6a4ce2', '#cc2f30'],
   dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'],
 };
 

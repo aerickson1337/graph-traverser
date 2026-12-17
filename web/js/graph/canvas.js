@@ -165,10 +165,11 @@ function showSelection(reveal) {
     cy.elements().forEach((el) => {
       if (want.has(el.id()) !== el.selected()) el[want.has(el.id()) ? 'select' : 'unselect']();
     });
-    cy.elements().removeClass('faded');
+    cy.elements().removeClass('faded near');
     if (want.size === 1 && !connecting.from) {
       const el = cy.$(':selected');
       if (el.nonempty()) cy.elements().not(el.closedNeighborhood()).not(el.connectedNodes()).addClass('faded');
+      el.connectedEdges().addClass('near');
     }
   });
   syncing = false;
