@@ -77,6 +77,8 @@ func reply(w http.ResponseWriter, v any, err error) {
 		send(w, http.StatusOK, v)
 	case errors.As(err, &request):
 		fail(w, http.StatusBadRequest, err)
+	case errors.Is(err, errConsoleOff):
+		fail(w, http.StatusForbidden, err)
 	case errors.As(err, &conflict):
 		send(w, http.StatusConflict, map[string]any{"error": err.Error(), "keys": conflict.Keys, "current": conflict.Current})
 	case errors.Is(err, gremlin.ErrNotFound):

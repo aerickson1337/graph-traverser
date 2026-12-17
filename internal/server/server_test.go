@@ -73,6 +73,16 @@ func TestReadOnly(t *testing.T) {
 	}
 }
 
+func TestConsoleOff(t *testing.T) {
+	h := handler(Config{Console: ConsoleOff})
+	if got := do(h, "localhost", "/api/console", `{"query":"g.V()"}`); got != 403 {
+		t.Errorf("the console ran: %d", got)
+	}
+	if got := do(h, "localhost", "/api/vertex", `{"label":"x"}`); got != 503 {
+		t.Errorf("a change: %d", got)
+	}
+}
+
 func TestBadRequests(t *testing.T) {
 	h := handler(Config{})
 	for path, in := range map[string]string{

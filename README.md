@@ -62,7 +62,8 @@ viewer of its own:
 cd examples/datasets && ./fetch.sh && docker compose up -d
 ```
 
-The `.env` settings above work there too, in a `.env` of its own.
+The `.env` settings above work there too, in a `.env` of its own. To put them on the
+internet for others to play with, behind a password, see [demo/](demo/README.md).
 
 | | | Vertices | Edges |
 |---|---|---|---|
@@ -109,6 +110,7 @@ Each flag also has an environment variable: `-read-only` is `GRAPH_TRAVERSER_REA
 | `-url` | `ws://localhost:8182/gremlin` | Gremlin endpoint, `ws://` or `wss://` |
 | `-listen` | `127.0.0.1:8183` | Address to serve on. The Docker image uses `0.0.0.0:8183` |
 | `-read-only` | off | Refuse every change. Also turns the console off, since a script can change anything |
+| `-console` | `groovy` | What the console runs. `traversals` is Gremlin and no other code, and `off` is nothing |
 | `-limit` | `2000` | Most vertices to load at once. Above it, use search and Expand |
 | `-source` | `g` | Traversal source |
 | `-username` | | With `GRAPH_TRAVERSER_PASSWORD` |
@@ -119,11 +121,15 @@ Each flag also has an environment variable: `-read-only` is `GRAPH_TRAVERSER_REA
 ## Good to know
 
 - **There is no login.** Whoever can open the page can change the graph, and the
-  console runs scripts on the Gremlin Server. Keep it on localhost or a network
-  you trust. Other websites cannot reach it through your browser: requests from
+  console runs scripts on the Gremlin Server, unless you start the viewer with
+  `-console traversals`. Even then, `g.io()` reads and writes files there. Keep it on
+  localhost or a network you trust. Other websites cannot reach it through your browser: requests from
   foreign origins and unknown host names are refused.
 - **Saving writes only the properties you edited.** If your application changed
   one of those in the meantime, the viewer asks before it overwrites it.
+- **Many people can edit at once.** If two changes collide, one is refused with a message.
+  A plain TinkerGraph is not made for that, though: under heavy use, edges can end up
+  attached on one side only. TinkerTransactionGraph does not have that problem.
 - **A label cannot be changed** once an element exists; that is how TinkerPop works.
   Use Duplicate with another label.
 - **Replacing the graph on import** deletes the old one first. If the import then

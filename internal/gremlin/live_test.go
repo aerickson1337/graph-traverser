@@ -30,7 +30,7 @@ func testDB(t *testing.T) (*DB, context.Context) {
 
 func script(t *testing.T, db *DB, q string) *ScriptResult {
 	t.Helper()
-	r, err := db.Script(context.Background(), q, 100)
+	r, err := db.Script(context.Background(), q, true, 100)
 	if err != nil {
 		t.Fatalf("%s: %v", q, err)
 	}
@@ -218,12 +218,36 @@ func TestReading(t *testing.T) {
 
 func TestScript(t *testing.T) {
 	db, ctx := testDB(t)
-	r := must(db.Script(ctx, "(1..5000)", 10))(t)
+	r := must(db.Script(ctx, "(1..5000)", true, 10))(t)
 	if len(r.Items) != 10 || r.Total != 5000 || !r.Truncated {
 		t.Errorf("got %d of %d", len(r.Items), r.Total)
 	}
-	_, err := db.Script(ctx, "g.V().nope()", 10)
+	_, err := db.Script(ctx, "g.V().nope()", true, 10)
 	if err == nil || !strings.Contains(err.Error(), "nope") || strings.Contains(err.Error(), "stackTrace") {
 		t.Errorf("unhelpful error: %v", err)
+	}
+}
+
+func TestTraversalsAreNoScripts(t *testing.T) {
+	db, ctx := testDB(t)
+	for _, q := range []string{
+		"g.addV('person').property('name', 'Ada ${1 + 1}')",
+		"g.V().hasLabel('person').valueMap(true).limit(20)", "g.V().groupCount().by(label)", "g.V().not(both())", // as the console suggests
+	} {
+		if r := must(db.Script(ctx, q, false, 10))(t); r.Total != 1 {
+			t.Errorf("%s: %d results", q, r.Total)
+		}
+	}
+	if r := script(t, db, "g.V().values('name')"); r.Items[0].V != "Ada ${1 + 1}" {
+		t.Errorf("the text was run: %v", r.Items[0].V)
+	}
+	for _, q := range []string{
+		"1 + 1", "'id'.execute().text", "System.getenv()", "g.getGraph()", "graph", "traversal",
+		"g.V().map{'id'.execute().text}", "g.V().has('name', 'id'.execute().text)", "\"${'id'.execute().text}\"",
+		"g.V(); 'id'.execute()", "g.V())\n'id'.execute()//",
+	} {
+		if r, err := db.Script(ctx, q, false, 10); err == nil {
+			t.Errorf("%s was run: %+v", q, r.Items)
+		}
 	}
 }

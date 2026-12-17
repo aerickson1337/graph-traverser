@@ -1,4 +1,4 @@
-// The Gremlin console. A read-only viewer has none.
+// The Gremlin console. The viewer may be started without one, and a read-only one always is.
 import { save, saved, setView, state } from '../model/state.js';
 import { fetchMore, refresh } from '../model/sync.js';
 import { select, showOnly } from '../model/scope.js';
@@ -29,7 +29,8 @@ export function buildConsole() {
   $('#console').append(
     h('div', { class: 'dock-head' }, h('strong', {}, 'Console'), h('div', { class: 'tools' }, h('select', { id: 'examples', 'aria-label': 'Earlier queries and examples', onfocus: offer, onchange: (ev) => { query.value = ev.target.value; ev.target.value = ''; query.focus(); } }))),
     h('div', { class: 'ask' }, query, h('div', { class: 'side' }, h('button', { id: 'run', class: 'primary', onclick: run, title: 'Ctrl+Enter' }, 'Run'), h('kbd', {}, 'Ctrl ⏎'))),
-    h('div', { id: 'results', 'aria-live': 'polite' }, h('p', { class: 'quiet' }, 'Ctrl+Enter runs the query. ↑ at the start of the box brings back earlier ones.')));
+    h('div', { id: 'results', 'aria-live': 'polite' }, h('p', { class: 'quiet' }, 'Ctrl+Enter runs the query. ↑ at the start of the box brings back earlier ones.',
+      state.info.console === 'traversals' && ' This viewer runs traversals only, no other Groovy.')));
   offer();
 }
 

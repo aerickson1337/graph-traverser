@@ -2,12 +2,15 @@
 import { keyOf } from '../lib/value.js';
 import { History } from './history.js';
 
-export const saved = (k, fallback) => { try { return JSON.parse(localStorage.getItem(`gt.${k}`)) ?? fallback; } catch { return fallback; } };
+// Viewers of different graphs may share an address, each below a path of its own.
+const stored = (k) => `gt.${location.pathname.replace(/^\/(index\.html)?$/, '')}${k}`;
 
-export const save = (k, v) => localStorage.setItem(`gt.${k}`, JSON.stringify(v));
+export const saved = (k, fallback) => { try { return JSON.parse(localStorage.getItem(stored(k))) ?? fallback; } catch { return fallback; } };
+
+export const save = (k, v) => localStorage.setItem(stored(k), JSON.stringify(v));
 
 export const state = {
-  info: { url: '', readOnly: false, limit: 0, neighbors: 0, connected: false },
+  info: { url: '', readOnly: false, console: 'off', source: 'g', limit: 0, neighbors: 0, connected: false },
   vertices: new Map(), // key -> {key, id, label, props}
   edges: new Map(), // key -> {key, id, label, out, in, from, to, props}; from and to are vertex keys
   loaded: false,

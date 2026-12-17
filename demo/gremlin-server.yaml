@@ -1,0 +1,27 @@
+# The configuration of the official image, with less of what a demo does not need,
+# and shorter limits.
+host: 0.0.0.0
+port: 8182
+evaluationTimeout: 15000
+# Otherwise as many as there are cores, and then two slow queries make everyone wait.
+gremlinPool: 8
+channelizer: org.apache.tinkerpop.gremlin.server.channel.WebSocketChannelizer
+# With transactions, since many people write at once. A plain TinkerGraph then ends
+# up with edges that only one of their two vertices knows about.
+graphs: {
+  air_routes_graph: conf/demo.properties,
+  air_routes_small_graph: conf/demo.properties,
+  northwind_graph: conf/demo.properties,
+  grateful_dead_graph: conf/demo.properties}
+scriptEngines: {
+  gremlin-groovy: {
+    plugins: { org.apache.tinkerpop.gremlin.server.jsr223.GremlinServerGremlinPlugin: {},
+               org.apache.tinkerpop.gremlin.tinkergraph.jsr223.TinkerGraphGremlinPlugin: {},
+               org.apache.tinkerpop.gremlin.jsr223.ImportGremlinPlugin: {classImports: [java.lang.Math], methodImports: [java.lang.Math#*]},
+               org.apache.tinkerpop.gremlin.jsr223.ScriptFileGremlinPlugin: {files: [scripts/empty-sample.groovy]}}}}
+serializers:
+  - { className: org.apache.tinkerpop.gremlin.util.ser.GraphBinaryMessageSerializerV1 }
+processors:
+  - { className: org.apache.tinkerpop.gremlin.server.op.session.SessionOpProcessor, config: { sessionTimeout: 60000 }}
+  - { className: org.apache.tinkerpop.gremlin.server.op.traversal.TraversalOpProcessor}
+maxContentLength: 10485760

@@ -49,6 +49,7 @@ func parseOptions(args []string) (*options, error) {
 	fl.BoolVar(&opt.db.SkipTLSVerify, "skip-tls-verify", false, "accept any certificate on wss:// URLs")
 	fl.DurationVar(&opt.db.Timeout, "query-timeout", 30*time.Second, "longest a query may run")
 	fl.BoolVar(&opt.server.ReadOnly, "read-only", false, "refuse every change, including the console")
+	fl.StringVar(&opt.server.Console, "console", server.ConsoleGroovy, "what the console runs: groovy for any script, traversals for Gremlin and no code, or off")
 	fl.IntVar(&opt.server.Limit, "limit", 2000, "most `vertices` to load at once")
 	hosts := fl.String("allow-host", "", "comma-separated domain `names` the viewer may be reached under; IPs and localhost always work")
 	showVersion := fl.Bool("version", false, "print the version")
@@ -71,10 +72,17 @@ func parseOptions(args []string) (*options, error) {
 	if opt.server.Limit < 1 {
 		return nil, errors.New("-limit must be at least 1")
 	}
+	if !slices.Contains([]string{server.ConsoleGroovy, server.ConsoleTraversals, server.ConsoleOff}, opt.server.Console) {
+		return nil, errors.New("-console must be groovy, traversals or off")
+	}
+	if opt.server.ReadOnly {
+		opt.server.Console = server.ConsoleOff // a script or a traversal can change anything
+	}
 	var err error
 	opt.db.URL, err = gremlinURL(opt.db.URL, embedded)
 	opt.db.Password = os.Getenv("GRAPH_TRAVERSER_PASSWORD")
 	opt.server.GremlinURL, opt.server.AllowedHosts, opt.server.Version = opt.db.URL, splitList(*hosts), version
+	opt.server.Source = opt.db.TraversalSource
 	return opt, err
 }
 

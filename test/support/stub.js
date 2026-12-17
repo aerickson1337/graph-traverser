@@ -15,7 +15,7 @@ export const edge = (id, out, label, to, o = {}) => ({ id: typed(id), label, out
 const key = (id) => `${id.t}:${id.v}`;
 
 /** delay is called with each request's path and body, and says how many milliseconds to hold it up. */
-export async function serve({ vertices, edges, limit = 2000, delay = () => 0 }) {
+export async function serve({ vertices, edges, limit = 2000, delay = () => 0, info = {} }) {
   const graph = { vertices: [...vertices], edges: [...edges] };
   const some = (ids, truncated = false) => {
     const want = new Set(ids.map(key));
@@ -29,7 +29,7 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0 }) 
     return made;
   };
   const api = {
-    info: () => ({ connected: true, limit, neighbors: 200, readOnly: false, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test' }),
+    info: () => ({ connected: true, limit, neighbors: 200, readOnly: false, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', console: 'groovy', source: 'g', ...info }),
     graph: () => some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit),
     subgraph: ({ ids = [], expand }) => {
       const near = expand ? graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]) : [];

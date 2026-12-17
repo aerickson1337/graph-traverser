@@ -18,9 +18,15 @@ type ScriptResult struct {
 	Millis    int64         `json:"millis"`
 }
 
-// Script runs a Gremlin string. It uses its own connection, so a query with a
+// parseOnly hands text to the parser of TinkerPop's own traversal language, which
+// knows no other code. The text goes along as a value and is never part of a script.
+const parseOnly = `new org.apache.tinkerpop.gremlin.jsr223.GremlinLangScriptEngine()
+	.eval(traversal, new javax.script.SimpleBindings([g: g]))`
+
+// Script runs a Gremlin string: as Groovy, which can do anything that the server
+// can, or else as a traversal. It uses its own connection, so a query with a
 // huge result cannot hold up the rest of the viewer.
-func (db *DB) Script(ctx context.Context, query string, limit int) (*ScriptResult, error) {
+func (db *DB) Script(ctx context.Context, query string, groovy bool, limit int) (*ScriptResult, error) {
 	start := time.Now()
 	client, err := gremlingo.NewClient(db.cfg.URL, func(s *gremlingo.ClientSettings) {
 		s.TraversalSource = db.cfg.TraversalSource
@@ -34,8 +40,12 @@ func (db *DB) Script(ctx context.Context, query string, limit int) (*ScriptResul
 	}
 	return withTimeout(ctx, db.cfg.Timeout+5*time.Second, func(func() error) (*ScriptResult, error) {
 		defer client.Close()
-		opts := new(gremlingo.RequestOptionsBuilder).SetEvaluationTimeout(int(db.cfg.Timeout.Milliseconds())).Create()
-		rs, err := client.SubmitWithOptions(query, opts)
+		opts := new(gremlingo.RequestOptionsBuilder).SetEvaluationTimeout(int(db.cfg.Timeout.Milliseconds()))
+		if !groovy {
+			opts.AddBinding("traversal", query)
+			query = parseOnly
+		}
+		rs, err := client.SubmitWithOptions(query, opts.Create())
 		if err != nil {
 			return nil, cleanError(err)
 		}

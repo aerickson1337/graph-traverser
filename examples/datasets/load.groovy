@@ -1,18 +1,33 @@
 // Runs when Gremlin Server starts, in place of its own sample script. Makes one
-// in-memory graph per dataset, each with a traversal source of its own.
+// in-memory graph per dataset, each with a traversal source of its own. It fills
+// the graph "<name>_graph" if the configuration of the server has one, as in demo/.
 
-def open = {
+def configured = { name ->
+  try { return binding.getVariable(name) } catch (MissingPropertyException e) { return null }
+}
+
+def open = { name ->
+  def ready = configured(name + '_graph')
+  if (ready != null) return ready
   def conf = new org.apache.commons.configuration2.BaseConfiguration()
   conf.setProperty('gremlin.tinkergraph.vertexIdManager', 'LONG')
   conf.setProperty('gremlin.tinkergraph.edgeIdManager', 'LONG')
   TinkerGraph.open(conf)
 }
 
-def fromFile = { path ->
-  def g = traversal().withEmbedded(open())
-  g.io(path).read().iterate()
-  g
+// Gremlin Server runs this script again for every session, so also for every
+// transaction. Fill a graph only once, even if someone has emptied it since.
+def once = { name, fill ->
+  def graph = open(name)
+  if (!graph.variables().get('filled').isPresent()) {
+    fill(graph)
+    if (graph.features().graph().supportsTransactions()) graph.tx().commit()
+    graph.variables().set('filled', true)
+  }
+  traversal().withEmbedded(graph)
 }
+
+def fromFile = { path -> return { graph -> traversal().withEmbedded(graph).io(path).read().iterate() } }
 
 // Enough CSV for these files: quoted fields, with "" for a quote inside one.
 def csv = { name ->
@@ -37,8 +52,7 @@ def csv = { name ->
   rows.findAll { it.size() >= head.size() }.collect { r -> [head, r].transpose().collectEntries { it } }
 }
 
-def northwind = {
-  def graph = open()
+def northwind = { graph ->
   def known = [:] // [label, id in the file] -> vertex
   // Ids and links are left out, since edges say the same; so are the embedded pictures.
   def skip = ['picture', 'photo', 'photoPath', 'homePage', 'reportsTo', 'shipVia'] as Set
@@ -83,12 +97,11 @@ def northwind = {
     def line = link(known[['order', r.orderID]], 'contains', known[['product', r.productID]])
     if (line) fill(line, r)
   }
-  traversal().withEmbedded(graph)
 }
 
 def globals = [:]
-globals << [air_routes: fromFile('/datasets/air-routes.graphml')]
-globals << [air_routes_small: fromFile('/datasets/air-routes-small.graphml')]
-globals << [northwind: northwind()]
-globals << [grateful_dead: fromFile('data/grateful-dead.kryo')]
+globals << [air_routes: once('air_routes', fromFile('/datasets/air-routes.graphml'))]
+globals << [air_routes_small: once('air_routes_small', fromFile('/datasets/air-routes-small.graphml'))]
+globals << [northwind: once('northwind', northwind)]
+globals << [grateful_dead: once('grateful_dead', fromFile('data/grateful-dead.kryo'))]
 globals

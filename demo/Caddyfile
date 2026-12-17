@@ -1,0 +1,29 @@
+{
+	admin off
+}
+
+# A path per graph, each with a viewer that thinks it is alone.
+(viewer) {
+	redir /{args[0]} /{args[0]}/
+	handle_path /{args[0]}/* {
+		reverse_proxy {args[0]}:8183
+	}
+}
+
+{$DEMO_SITE} {
+	basic_auth {
+		{$DEMO_USER} {$DEMO_HASH}
+	}
+	request_body {
+		max_size 20MB
+	}
+	encode
+	import viewer air-routes
+	import viewer air-routes-small
+	import viewer northwind
+	import viewer grateful-dead
+	handle {
+		root /site
+		file_server
+	}
+}

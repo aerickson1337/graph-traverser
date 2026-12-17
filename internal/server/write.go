@@ -2,10 +2,13 @@ package server
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"github.com/aerickson1337/graph-traverser/internal/graph"
 )
+
+var errConsoleOff = errors.New("the console of this viewer is off")
 
 type element struct {
 	ID    id           `json:"id"`
@@ -85,8 +88,11 @@ func (s *server) console(ctx context.Context, in *struct {
 	Query string `json:"query"`
 },
 ) (any, error) {
+	if s.Console == ConsoleOff {
+		return nil, errConsoleOff
+	}
 	if strings.TrimSpace(in.Query) == "" {
 		return nil, bad("the query is empty")
 	}
-	return s.db.Script(ctx, in.Query, consoleRows)
+	return s.db.Script(ctx, in.Query, s.Console == ConsoleGroovy, consoleRows)
 }

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>graph-traverser demo</title>
+<link rel="icon" href="northwind/icon.svg">
+<link rel="stylesheet" href="northwind/fonts.css">
+<style>
+  :root { color-scheme: light dark; --canvas: light-dark(#eaeef5, #0d1420); --panel: light-dark(#fff, #131d2d); --line: light-dark(#d5dce8, #26344a);
+    --ink: light-dark(#0f1b2f, #eaf0f7); --dim: light-dark(#51607a, #9fb0c3); --raised: light-dark(#f4f7fc, #1d2a3f); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 8vh 20px 40px; font: 16px/1.5 "Space Grotesk", system-ui, sans-serif; color: var(--ink); background: var(--canvas); }
+  main { max-width: 640px; margin: 0 auto; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 17px; margin: 32px 0 8px; }
+  ul { padding: 0; list-style: none; margin: 24px 0 0; display: grid; gap: 8px; }
+  a { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; padding: 14px 16px; color: inherit; text-decoration: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  a:hover { background: var(--raised); }
+  a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  span { color: var(--dim); }
+  .size { font-variant-numeric: tabular-nums; }
+  a span:last-child { flex-basis: 100%; }
+  p { margin: 0 0 8px; }
+  code { font: 14px "JetBrains Mono", monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>graph-traverser demo</h1>
+  <p>Browse and edit a live graph. Pick one to start with:</p>
+  <ul>
+    <li><a href="northwind/"><strong>Northwind</strong><span class="size">1,047 vertices</span><span>A shop: orders, products, customers and employees</span></a></li>
+    <li><a href="air-routes-small/"><strong>Air routes, small</strong><span class="size">47 vertices</span><span>Airports and the flights between them</span></a></li>
+    <li><a href="grateful-dead/"><strong>Grateful Dead</strong><span class="size">808 vertices</span><span>Songs, who wrote and sang them, and what was played next</span></a></li>
+    <li><a href="air-routes/"><strong>Air routes, all</strong><span class="size">3,749 vertices</span><span>Too large to show at once: search, then expand from there</span></a></li>
+  </ul>
+  <h2>Before you start</h2>
+  <p>Everyone here works on the same graphs. What you change, others see within seconds, and they can change it too.</p>
+  <p>Do break things: the original data comes back regularly. Don't enter anything private, and export what you want to keep.</p>
+  <p>The console runs Gremlin traversals such as <code>g.V().groupCount().by(label)</code>, and no other Groovy.</p>
+</main>
+</body>
+</html>

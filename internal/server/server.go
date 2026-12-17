@@ -12,11 +12,20 @@ import (
 type Config struct {
 	Assets       fs.FS
 	GremlinURL   string
+	Source       string // the traversal source, to show
 	ReadOnly     bool
-	Limit        int // most vertices to load at once
+	Console      string // one of the Console constants
+	Limit        int    // most vertices to load at once
 	AllowedHosts []string
 	Version      string
 }
+
+// What the console runs.
+const (
+	ConsoleGroovy     = "groovy"     // any script, so any code on the Gremlin Server
+	ConsoleTraversals = "traversals" // traversals and no other code
+	ConsoleOff        = "off"
+)
 
 const (
 	maxBody     = 4 << 20

@@ -9,6 +9,8 @@ import (
 	gremlingo "github.com/apache/tinkerpop/gremlin-go/v3/driver"
 )
 
+const busyRetries = 5
+
 type source = gremlingo.GraphTraversalSource
 
 // session is what a piece of work gets to query with.
@@ -18,11 +20,14 @@ type session struct {
 	step func() error // call between the steps of long work: it resets the clock, or says to stop
 }
 
-// read runs f. It tries again once on a fresh connection if the old one broke,
-// and once more if the graph turns out to hold values that the driver cannot read.
+// read runs f. It tries again once on a fresh connection if the old one broke, a
+// few times if somebody changes the graph meanwhile, and once more if the graph turns out to hold values that the driver cannot read.
 func read[T any](ctx context.Context, db *DB, f func(*session) (T, error)) (T, error) {
 	v, err := write(ctx, db, f)
 	if errors.Is(err, ErrUnavailable) {
+		v, err = write(ctx, db, f)
+	}
+	for n := 0; n < busyRetries && errors.Is(err, ErrBusy); n++ {
 		v, err = write(ctx, db, f)
 	}
 	if isUnreadable(err) && db.findUnreadable(ctx) {
@@ -45,6 +50,9 @@ func write[T any](ctx context.Context, db *DB, f func(*session) (T, error)) (T, 
 	if isConnectionError(err) {
 		db.drop(conn)
 		return v, fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
+	if isCollision(err) {
+		return v, ErrBusy
 	}
 	return v, cleanError(err)
 }

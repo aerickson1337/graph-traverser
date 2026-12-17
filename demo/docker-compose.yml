@@ -1,0 +1,100 @@
+# A shared demo for the internet: four example graphs behind one login. See README.md.
+name: graph-traverser-demo
+
+x-locked: &locked
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+x-viewer: &viewer
+  <<: *locked
+  build: ..
+  image: graph-traverser
+  depends_on: [gremlin-server]
+  networks: [inside]
+  mem_limit: 512m
+  pids_limit: 200
+
+x-environment: &environment
+  GRAPH_TRAVERSER_URL: ws://gremlin-server:8182/gremlin
+  # With groovy, every visitor could run any program in the gremlin-server container.
+  GRAPH_TRAVERSER_CONSOLE: traversals
+  GRAPH_TRAVERSER_QUERY_TIMEOUT: 15s
+  # Nobody gets here except through Caddy, which knows its own name and asks for the password.
+  GRAPH_TRAVERSER_ALLOW_HOST: "*"
+  GOMEMLIMIT: 400MiB
+
+services:
+  caddy:
+    <<: *locked
+    image: caddy:2.11-alpine
+    depends_on: [air-routes, air-routes-small, northwind, grateful-dead]
+    networks: [inside, outside]
+    ports:
+      - "${DEMO_HTTP:-80}:80"
+      - "${DEMO_HTTPS:-443}:443"
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 256m
+    environment:
+      DEMO_SITE: ${DEMO_SITE:?Copy .env.example to .env and fill it in}
+      DEMO_USER: ${DEMO_USER:-demo}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Copy .env.example to .env and fill it in}
+    # Caddy only takes a hash of the password, so make it here.
+    command:
+      - sh
+      - -euc
+      - |
+        DEMO_HASH=$$(printf '%s\n' "$$DEMO_PASSWORD" | caddy hash-password)
+        export DEMO_HASH
+        unset DEMO_PASSWORD
+        exec caddy run --config /etc/caddy/Caddyfile
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./site:/site:ro
+      - certificates:/data
+    tmpfs: [/config, /tmp]
+
+  # Keeps its graphs in memory, so a restart brings the original data back. It
+  # stops itself every DEMO_RESET_HOURS for that, and Docker starts it again.
+  gremlin-server:
+    <<: *locked
+    build:
+      context: ../examples/datasets
+      dockerfile: ../../demo/gremlin.Dockerfile
+      additional_contexts: { demo: . }
+    image: graph-traverser-demo-data
+    networks: [inside]
+    command: [sh, -euc, 'exec timeout "$$((RESET_HOURS * 3600))" bin/gremlin-server.sh conf/demo.yaml']
+    environment:
+      RESET_HOURS: ${DEMO_RESET_HOURS:-24}
+      # A query that needs more memory than this ends the server, and so resets the data too.
+      JAVA_OPTIONS: -Xms256m -Xmx1g -XX:+ExitOnOutOfMemoryError
+    mem_limit: 1500m
+    cpus: ${DEMO_CPUS:-1.5}
+    pids_limit: 400
+    tmpfs: ["/tmp:size=64m"]
+
+  air-routes:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: air_routes }
+
+  air-routes-small:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: air_routes_small }
+
+  northwind:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: northwind }
+
+  grateful-dead:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: grateful_dead }
+
+networks:
+  inside: { internal: true } # no way out to the internet, whatever a visitor manages to run
+  outside:
+
+volumes:
+  certificates:

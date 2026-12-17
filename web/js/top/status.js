@@ -5,7 +5,8 @@ import { $, h } from '../lib/dom.js';
 export function status() {
   const ok = !state.error;
   $('#conn').className = `conn ${ok ? 'ok' : 'down'}`;
-  $('#conn').replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'url', title: state.info.url }, state.info.url.replace(/^wss?:\/\//, '').replace(/\/gremlin$/, '') || 'connecting'),
+  $('#conn').replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'url', title: state.info.url }, state.info.source !== 'g' && `${state.info.source} · `,
+      state.info.url.replace(/^wss?:\/\//, '').replace(/\/gremlin$/, '') || 'connecting'),
     state.info.readOnly ? h('span', { class: 'tag' }, 'read-only') : '');
   const b = $('#banner');
   b.hidden = ok;

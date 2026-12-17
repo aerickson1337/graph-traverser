@@ -22,7 +22,7 @@ export function drawNothing() {
         !ro && [h('dt', {}, h('kbd', {}, 'n')), h('dd', {}, 'New vertex'), h('dt', {}, h('kbd', {}, 'c')), h('dd', {}, 'Connect the selected vertex to the one you click next'),
           h('dt', {}, h('kbd', {}, 'Delete')), h('dd', {}, 'Delete the selection')],
         h('dt', {}, h('kbd', {}, '/')), h('dd', {}, 'Search. ', h('code', {}, 'status:packed'), ' looks in one property. ', h('code', {}, 'age:>30'), ' and ', h('code', {}, 'age:<30'), ' compare, ', h('code', {}, 'name:=Ada'), ' is the exact value, and ', h('code', {}, 'email:'), ' is any value.'),
-        !ro && [h('dt', {}, h('kbd', {}, '`')), h('dd', {}, 'Gremlin console')])));
+        state.info.console !== 'off' && [h('dt', {}, h('kbd', {}, '`')), h('dd', {}, 'Gremlin console')])));
 }
 
 function draftList() {

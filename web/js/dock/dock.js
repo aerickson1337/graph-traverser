@@ -22,7 +22,9 @@ function resize(to) {
   $('#dock').style.height = dock.open ? `min(${dock.height}px, 60vh)` : '';
 }
 
-const consoleShown = () => dock.open && dock.console && !state.info.readOnly;
+const noConsole = () => state.info.console === 'off';
+
+const consoleShown = () => dock.open && dock.console && !noConsole();
 
 function draw() {
   $('#dock').classList.toggle('open', dock.open);
@@ -30,7 +32,7 @@ function draw() {
   $('#history-list').hidden = !dock.open;
   $('#history-tools').hidden = !dock.open;
   $('#history-toggle').setAttribute('aria-expanded', String(dock.open));
-  $('#console-toggle').hidden = state.info.readOnly; // a script can change anything
+  $('#console-toggle').hidden = noConsole();
   $('#console-toggle').setAttribute('aria-expanded', String(consoleShown()));
   $('#console').hidden = !consoleShown();
   if (consoleShown()) buildConsole();
@@ -41,7 +43,7 @@ function draw() {
 function toggleDock() { lent = false; set({ open: !dock.open }); }
 
 export function toggleConsole() {
-  if (state.info.readOnly) return;
+  if (noConsole()) return;
   if (consoleShown()) {
     set({ console: false, open: dock.open && !lent });
     lent = false;
@@ -57,7 +59,7 @@ export function startDock() {
     move: (y) => resize($('#dock').getBoundingClientRect().bottom - y) }));
   startHistory(toggleDock);
   $('#console-toggle').onclick = toggleConsole;
-  let locked = state.info.readOnly;
-  on((what) => { if (what === 'status' && locked !== state.info.readOnly) { locked = state.info.readOnly; draw(); } });
+  let off = noConsole();
+  on((what) => { if (what === 'status' && off !== noConsole()) { off = noConsole(); draw(); } });
   draw();
 }
