@@ -18,6 +18,7 @@ export const state = {
   selection: [], // keys, vertices and edges mixed
   view: 'graph',
   error: null,
+  prefs: { autoArrange: false, hideUnconnected: false, ...saved('prefs', {}) },
   activity: [], // newest first: {what, kind, key, name, label, at}
   drafts: new Map(), // key -> unsaved form
 };
@@ -34,6 +35,13 @@ export const element = (key) => (isVertex(key) ? state.vertices : state.edges).g
 
 const toVertex = (v) => ({ ...v, key: vKey(v.id) });
 const toEdge = (e) => ({ ...e, key: eKey(e.id), from: vKey(e.out), to: vKey(e.in) });
+
+export function setPref(name, value) {
+  state.prefs[name] = value;
+  save('prefs', state.prefs);
+  emit('labels');
+  emit('visible');
+}
 
 /* ---- look: color, shape and caption by label ---- */
 
@@ -264,10 +272,17 @@ export function hide(keys) {
 
 export function shown() {
   const isOn = (kind, label) => !state.hidden.has(`${kind}:${label}`);
-  const vertices = [...state.vertices.values()].filter((v) => isOn('v', v.label) && (!state.visible || state.visible.has(v.key)));
+  let vertices = [...state.vertices.values()].filter((v) => isOn('v', v.label) && (!state.visible || state.visible.has(v.key)));
   const keys = new Set(vertices.map((v) => v.key));
   const edges = [...state.edges.values()].filter((e) => isOn('e', e.label) && keys.has(e.from) && keys.has(e.to));
-  return { vertices, edges };
+  const before = vertices.length;
+  if (state.prefs.hideUnconnected) {
+    // Selected vertices stay, so a new one does not vanish before it is connected.
+    const keep = new Set([...state.selection, ...edges.flatMap((e) => (e.from === e.to ? [] : [e.from, e.to]))]);
+    vertices = vertices.filter((v) => keep.has(v.key));
+  }
+  const left = new Set(vertices.map((v) => v.key));
+  return { vertices, edges: edges.filter((e) => left.has(e.from) && left.has(e.to)), unconnected: before - vertices.length };
 }
 
 export function countLabels(map) {
@@ -291,6 +306,11 @@ export function keysFor(kind, label) {
   return [...seen.values()].sort((a, b) => b.n - a.n)
     .map((k) => ({ key: k.key, type: Object.entries(k.types).sort((a, b) => b[1] - a[1])[0][0] }));
 }
+
+const has = (text, q) => text.toLowerCase().includes(q);
+
+/** The property that makes an element match, by its value or else by its name. */
+export const matchingProp = (el, q) => el.props.find((p) => has(show(p.value), q)) ?? el.props.find((p) => has(p.key, q));
 
 export function matches(el, q) {
   return el.label.toLowerCase().includes(q) || show(el.id).toLowerCase().includes(q)

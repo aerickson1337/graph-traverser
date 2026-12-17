@@ -1,4 +1,4 @@
-import { state, on, emit, refresh, loadInfo, select, setView, saved, save, matches, caption, styleOf, findRemote, fetchMore } from './store.js';
+import { state, on, emit, refresh, loadInfo, select, setView, saved, save, matches, matchingProp, caption, styleOf, findRemote, fetchMore } from './store.js';
 import { upload } from './api.js';
 import { $, h, toast, dialog, swatch, plural } from './ui.js';
 import { show } from './value.js';
@@ -45,8 +45,8 @@ async function search() {
   const q = $('#search').value.trim().toLowerCase();
   const mine = ++turn;
   if (!q) { hits = []; drawHits(false); return; }
-  const score = (v) => (caption(v).toLowerCase().startsWith(q) ? 0 : show(v.id).toLowerCase() === q ? 0 : caption(v).toLowerCase().includes(q) ? 1 : 2);
-  hits = [...state.vertices.values()].filter((v) => matches(v, q)).sort((a, b) => score(a) - score(b)).slice(0, 12);
+  const score = (v) => (caption(v).toLowerCase().startsWith(q) ? 0 : show(v.id).toLowerCase() === q ? 0 : caption(v).toLowerCase().includes(q) ? 1 : matches(v, q) ? 2 : 3);
+  hits = [...state.vertices.values()].filter((v) => matches(v, q) || matchingProp(v, q)).sort((a, b) => score(a) - score(b)).slice(0, 12);
   active = 0;
   drawHits(true);
   if (!state.partial) return;
@@ -68,7 +68,8 @@ function drawHits(open) {
   $('#search').setAttribute('aria-expanded', String(open));
   if (!open) return;
   list.replaceChildren(...(hits.length ? hits.map((v, i) => {
-    const why = v.props.find((p) => show(p.value).toLowerCase().includes(q) && show(p.value) !== caption(v));
+    const found = matchingProp(v, q);
+    const why = found && show(found.value) !== caption(v) ? found : null;
     return h('li', { role: 'option', 'aria-selected': String(i === active), onmousedown: (ev) => { ev.preventDefault(); choose(v); } },
       swatch(styleOf(v.label)), h('span', { class: 'name' }, caption(v)), h('span', { class: 'quiet' }, v.label), why ? h('span', { class: 'why' }, `${why.key}: ${show(why.value)}`) : '');
   }) : [h('li', { class: 'quiet' }, 'Nothing matches.')]));

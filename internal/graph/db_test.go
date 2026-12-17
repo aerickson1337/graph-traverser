@@ -179,6 +179,9 @@ func TestReading(t *testing.T) {
 	if n := len(must(db.Search(ctx, "4", 10))(t)); n < 1 {
 		t.Error("search does not look at numbers")
 	}
+	if n := len(must(db.Search(ctx, "NAM", 10))(t)); n != 1 {
+		t.Errorf("searching for a property name found %d", n)
+	}
 	s = must(db.Subgraph(ctx, nil, hits[0].ID, 4))(t)
 	if !s.Truncated || len(s.Vertices) != 5 || len(s.Edges) != 4 {
 		t.Errorf("expand gave %d, %d, %v", len(s.Vertices), len(s.Edges), s.Truncated)

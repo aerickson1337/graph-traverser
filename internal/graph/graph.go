@@ -271,7 +271,7 @@ func (db *DB) Subgraph(ctx context.Context, want []any, expand any, limit int) (
 	})
 }
 
-// Search finds vertices whose label, id or any property contains text.
+// Search finds vertices whose label, id, or any property's name or value contains text.
 func (db *DB) Search(ctx context.Context, text string, limit int) ([]*Vertex, error) {
 	return read(ctx, db, func(g *gremlingo.GraphTraversalSource) ([]*Vertex, error) {
 		has := gremlingo.TextP.Containing(strings.ToLower(text))
@@ -279,6 +279,7 @@ func (db *DB) Search(ctx context.Context, text string, limit int) ([]*Vertex, er
 			anon.Label().ToLower().Is(has),
 			anon.Id().AsString().ToLower().Is(has),
 			anon.Properties().Value().AsString().ToLower().Is(has),
+			anon.Properties().Key().ToLower().Is(has),
 		).Limit(limit))
 	})
 }

@@ -3,7 +3,7 @@ import { state, on, element, isVertex, select, nameOf, styleOf, keysFor, countLa
 import { post } from './api.js';
 import { $, h, toast, confirm, swatch, plural } from './ui.js';
 import { TYPES, fromText, toText, show, same, isCompound } from './value.js';
-import { startConnect, stopConnect } from './canvas.js';
+import { startConnect, stopConnect } from './connect.js';
 
 let mode = null; // null, or {kind: 'vertex'|'edge', rows, label, ...} while creating
 let shownSig = '';
@@ -12,6 +12,8 @@ const root = () => $('#right');
 export function start() {
   on((what, detail) => {
     if (what === 'new-vertex') newVertex(detail);
+    if (what === 'connect') connect(detail);
+    if (what === 'connect-cancel') cancel();
     if (what === 'selection') { if (state.selection.length) { mode = null; stopConnect(); } render(); }
     if (what === 'data') {
       for (const [key, d] of state.drafts) {
@@ -138,8 +140,9 @@ function drawNothing() {
       h('dl', {},
         h('dt', {}, 'Double-click a vertex'), h('dd', {}, 'Show it with its neighbors, then expand further'),
         !ro && [h('dt', {}, 'Double-click the canvas'), h('dd', {}, 'Add a vertex there')],
+        !ro && [h('dt', {}, 'Drag the circle next to a selected vertex'), h('dd', {}, 'Draw an edge to another vertex')],
         h('dt', {}, 'Shift and drag'), h('dd', {}, 'Select several'),
-        !ro && [h('dt', {}, h('kbd', {}, 'n')), h('dd', {}, 'New vertex'), h('dt', {}, h('kbd', {}, 'c')), h('dd', {}, 'Connect the selected vertex'),
+        !ro && [h('dt', {}, h('kbd', {}, 'n')), h('dd', {}, 'New vertex'), h('dt', {}, h('kbd', {}, 'c')), h('dd', {}, 'Connect the selected vertex: then click the target'),
           h('dt', {}, h('kbd', {}, 'Delete')), h('dd', {}, 'Delete the selection')],
         h('dt', {}, h('kbd', {}, '/')), h('dd', {}, 'Search'),
         h('dt', {}, h('kbd', {}, 'f')), h('dd', {}, 'Fit to screen'))));
@@ -282,7 +285,8 @@ const suggest = (kind, label) => keysFor(kind, label).slice(0, 12).map((k) => bl
 
 function labelInput(kind, list) {
   return h('label', { class: 'field' }, 'Label',
-    h('input', { name: 'label', value: mode.label, list: 'known-labels', spellcheck: 'false', autocomplete: 'off', oninput: (ev) => {
+    h('input', { name: 'label', value: mode.label, placeholder: kind === 'edge' ? 'such as knows' : 'such as person',
+      onkeydown: (ev) => { if (ev.key === 'Enter') create(kind); }, list: 'known-labels', spellcheck: 'false', autocomplete: 'off', oninput: (ev) => {
       mode.label = ev.target.value;
       // Offer the properties other elements with this label have, unless some are filled in.
       if (mode.rows.every((r) => r.untouched) && keysFor(kind, mode.label).length) { mode.rows.splice(0, mode.rows.length, ...suggest(kind, mode.label)); mode.list.redraw(); }

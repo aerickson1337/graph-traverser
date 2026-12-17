@@ -1,12 +1,13 @@
 /* global cytoscape */
-import { state, on, shown, styleOf, caption, select, focus, expand, neighbors, showOnly, emit } from './store.js';
+import { state, on, shown, styleOf, caption, select, focus, expand, neighbors, showOnly, setPref, emit } from './store.js';
+import * as connect from './connect.js';
+import { declutter } from './declutter.js';
 import { $, h, toast, plural } from './ui.js';
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let cy;
 let syncing = false;
-export const connecting = { from: null, done: null };
 
 const look = () => [
   { selector: 'node', style: {
@@ -24,6 +25,7 @@ const look = () => [
   { selector: '.added', style: { 'underlay-color': css('--added'), 'underlay-opacity': 0.45, 'underlay-padding': 7 } },
   { selector: '.changed', style: { 'underlay-color': css('--changed'), 'underlay-opacity': 0.5, 'underlay-padding': 7 } },
   { selector: '.source', style: { 'border-width': 3, 'border-color': css('--ink'), 'border-style': 'dashed' } },
+  { selector: '.target', style: { 'border-width': 4, 'border-color': css('--ink'), 'z-index': 10 } },
 ];
 
 const visibleOnScreen = () => $('#canvas').clientWidth > 0;
@@ -35,12 +37,11 @@ export function start() {
     clearTimeout(start.t);
     start.t = setTimeout(() => select(cy.$(':selected').map((el) => el.id())), 0);
   });
-  cy.on('tap', 'node', (ev) => {
-    if (!connecting.from) return;
-    connecting.done(ev.target.id());
-  });
+  connect.start(cy);
+  // The second half of a double click on an edge's target is not a double click.
+  const busy = () => connect.connecting.from || Date.now() - connect.connecting.endedAt < 400;
   cy.on('dbltap', 'node', async (ev) => {
-    if (connecting.from) return;
+    if (busy()) return;
     const key = ev.target.id();
     try {
       const more = state.visible && [...neighbors(key)].some((k) => !state.visible.has(k));
@@ -50,7 +51,7 @@ export function start() {
     } catch (e) { toast(e.message, 'error'); }
   });
   cy.on('dbltap', (ev) => {
-    if (ev.target === cy && !state.info.readOnly) emit('new-vertex', { at: ev.position });
+    if (ev.target === cy && !busy() && !state.info.readOnly) emit('new-vertex', { at: ev.position });
   });
   cy.on('mouseover', 'node, edge', () => { $('#canvas').style.cursor = 'pointer'; });
   cy.on('mouseout', 'node, edge', () => { $('#canvas').style.cursor = ''; });
@@ -60,7 +61,11 @@ export function start() {
   on((what, detail) => {
     if (what === 'data') sync(detail);
     if (what === 'visible') { sync([]); if (detail?.refit) arrange(); }
-    if (what === 'selection') showSelection(detail?.reveal);
+    if (what === 'selection') {
+      if (state.prefs.hideUnconnected) sync([], { still: true }); // the selected vertex is always shown
+      showSelection(detail?.reveal);
+    }
+    if (what === 'connected') showSelection();
     if (what === 'captions') sync([]);
     if (what === 'theme') { cy.style(look()); sync([]); }
   });
@@ -69,26 +74,37 @@ export function start() {
 const MAX_FIT = 1.5; // a handful of vertices should not fill the screen
 
 export function fit() {
-  if (cy.nodes().empty()) return;
-  const box = cy.elements().boundingBox();
-  const zoom = Math.min(MAX_FIT, (cy.width() - 100) / box.w, (cy.height() - 100) / box.h);
-  const pan = { x: cy.width() / 2 - (zoom * (box.x1 + box.x2)) / 2, y: cy.height() / 2 - (zoom * (box.y1 + box.y2)) / 2 };
-  cy.animate({ zoom, pan, duration: calm ? 0 : 200 });
+  if (cy.nodes().nonempty()) cy.animate({ ...fitted(), duration: calm ? 0 : 200 });
 }
 
-export function arrange() {
+function fitted() {
+  const box = cy.elements().boundingBox();
+  const zoom = Math.min(MAX_FIT, (cy.width() - 100) / box.w, (cy.height() - 100) / box.h);
+  return { zoom, pan: { x: cy.width() / 2 - (zoom * (box.x1 + box.x2)) / 2, y: cy.height() / 2 - (zoom * (box.y1 + box.y2)) / 2 } };
+}
+
+/** Lays the graph out. keep starts from where things are, so they move less. */
+export function arrange({ keep = false } = {}) {
   if (!visibleOnScreen()) { start.pending = true; return; }
   start.pending = false;
   if (cy.nodes().empty()) return;
-  // Fitting is left to fit(), which knows not to zoom in too far.
-  cy.one('layoutstop', fit);
-  cy.layout({ name: 'fcose', fit: false, animate: !calm && cy.nodes().length < 400, animationDuration: 350, randomize: true,
+  const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
+  cy.layout({ name: 'fcose', fit: false, animate: false, randomize: !keep, nodeDimensionsIncludeLabels: true,
     nodeSeparation: 90, idealEdgeLength: 90, nodeRepulsion: 9000, packComponents: true, quality: 'default',
     numIter: cy.elements().length > 3000 ? 300 : 2500 }).run();
+  const points = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
+  declutter([...points.values()], cy.edges().map((e) => [points.get(e.source().id()), points.get(e.target().id())]));
+  const positions = (n) => points.get(n.id());
+  cy.nodes().positions(positions);
+  const view = fitted();
+  if (calm || cy.nodes().length > 400) { cy.viewport(view); return; }
+  cy.nodes().positions((n) => before.get(n.id()));
+  cy.layout({ name: 'preset', positions, fit: false, animate: true, animationDuration: 350 }).run();
+  cy.animate({ ...view, duration: 350 });
 }
 
-function sync(changes = []) {
-  const { vertices, edges } = shown();
+function sync(changes = [], { still = false } = {}) {
+  const { vertices, edges, unconnected } = shown();
   const want = new Map();
   for (const v of vertices) {
     let text = caption(v);
@@ -103,12 +119,16 @@ function sync(changes = []) {
   const first = cy.nodes().empty();
   const placed = new Map(changes.filter((c) => c.what === 'placed').map((c) => [c.key, c.at]));
   const fresh = [];
+  let moved = false; // whether anything came or went
   syncing = true;
   cy.batch(() => {
-    cy.elements().filter((el) => !want.has(el.id())).remove();
+    const gone = cy.elements().filter((el) => !want.has(el.id()));
+    moved = gone.nonempty();
+    gone.remove();
     for (const [key, data] of want) {
       const el = cy.getElementById(key);
       if (el.empty()) {
+        moved = true;
         cy.add({ group: data.source ? 'edges' : 'nodes', data, position: placed.get(key) });
         if (!data.source && !placed.has(key)) fresh.push(key);
       } else el.data(data);
@@ -119,6 +139,10 @@ function sync(changes = []) {
   if (first) cy.layout({ name: 'grid', padding: 50 }).run(); // not all in one spot until then
   // Arranging a large graph blocks the page, so let the rest of it paint first.
   if (first || fresh.length > Math.max(20, cy.nodes().length / 2)) setTimeout(arrange, 30);
+  else if (moved && !still && state.prefs.autoArrange) {
+    clearTimeout(sync.t);
+    sync.t = setTimeout(() => arrange({ keep: true }), 150);
+  }
   for (const c of changes) {
     if (c.what !== 'added' && c.what !== 'changed') continue;
     const el = cy.getElementById(c.key);
@@ -126,7 +150,7 @@ function sync(changes = []) {
     setTimeout(() => el.removeClass(c.what), 4000);
   }
   showSelection();
-  note(vertices.length);
+  note(vertices.length, unconnected);
 }
 
 // Puts new vertices in the nearest free spot to a neighbor, or to the middle of
@@ -159,7 +183,7 @@ function showSelection(reveal) {
       if (want.has(el.id()) !== el.selected()) el[want.has(el.id()) ? 'select' : 'unselect']();
     });
     cy.elements().removeClass('faded');
-    if (want.size === 1 && !connecting.from) {
+    if (want.size === 1 && !connect.connecting.from) {
       const el = cy.$(':selected');
       if (el.nonempty()) cy.elements().not(el.closedNeighborhood()).not(el.connectedNodes()).addClass('faded');
     }
@@ -171,7 +195,7 @@ function showSelection(reveal) {
   }
 }
 
-function note(count) {
+function note(count, unconnected) {
   const el = $('#canvas-note');
   const parts = [];
   if (state.visible) {
@@ -180,30 +204,20 @@ function note(count) {
   } else if (state.partial) {
     parts.push(`This graph is larger than the limit of ${state.info.limit.toLocaleString('en')}, so only part of it is loaded. Search looks at all of it.`);
   }
+  if (unconnected) {
+    parts.push(` ${plural(unconnected, 'unconnected vertex', 'unconnected vertices')} hidden. `,
+      h('button', { class: 'link', onclick: () => setPref('hideUnconnected', false) }, 'Show'));
+  }
   if (state.edgesCut) parts.push(' It has too many edges to show them all.');
   el.replaceChildren(...parts);
   el.hidden = parts.length === 0;
   const empty = $('#canvas-empty');
   empty.hidden = !state.loaded || count > 0;
   if (empty.hidden) return;
-  if (state.vertices.size) empty.replaceChildren(h('p', {}, 'Everything is hidden.'), h('button', { onclick: () => { state.hidden.clear(); emit('labels'); showOnly(null); } }, 'Show all'));
+  if (state.vertices.size) empty.replaceChildren(h('p', {}, 'Everything is hidden.'), h('button', { onclick: () => { state.hidden.clear(); setPref('hideUnconnected', false); showOnly(null); } }, 'Show all'));
   else {
     empty.replaceChildren(h('h2', {}, 'The graph is empty'),
       h('p', {}, state.info.readOnly ? 'Vertices will appear here once something writes them.' : 'Double-click anywhere to add a vertex, or import a file.'));
   }
 }
 
-export function startConnect(from, done) {
-  connecting.from = from;
-  connecting.done = (key) => { stopConnect(); done(key); };
-  cy.elements().removeClass('faded'); // any of them may be the target
-  cy.getElementById(from).addClass('source');
-  cy.autounselectify(true);
-}
-export function stopConnect() {
-  if (!connecting.from) return;
-  cy.getElementById(connecting.from).removeClass('source');
-  connecting.from = connecting.done = null;
-  cy.autounselectify(false);
-  showSelection();
-}

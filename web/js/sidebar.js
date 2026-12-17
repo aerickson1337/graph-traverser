@@ -1,4 +1,4 @@
-import { state, on, emit, countLabels, styleOf, captions, save, keysFor, select, element, isVertex } from './store.js';
+import { state, on, emit, countLabels, styleOf, captions, save, setPref, keysFor, select, element, isVertex } from './store.js';
 import { $, h, swatch } from './ui.js';
 
 export function start() {
@@ -25,6 +25,9 @@ function labelRow(kind, [label, count]) {
   return h('li', {}, row, pick);
 }
 
+const prefRow = (name, text, title) => h('label', { class: 'label pref', title },
+  h('input', { type: 'checkbox', checked: state.prefs[name], onchange: (ev) => setPref(name, ev.target.checked) }), text);
+
 function render() {
   if ($('#left').contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
   const vertices = countLabels(state.vertices);
@@ -35,6 +38,9 @@ function render() {
     h('ul', { class: 'labels' }, vertices.map((l) => labelRow('v', l))),
     h('h3', {}, 'Edges', h('span', { class: 'n' }, state.edges.size.toLocaleString('en'))),
     h('ul', { class: 'labels' }, edges.map((l) => labelRow('e', l))),
+    h('h3', {}, 'Layout'),
+    prefRow('autoArrange', 'Auto-arrange', 'Arrange again whenever vertices or edges come or go'),
+    prefRow('hideUnconnected', 'Hide unconnected', 'Hide vertices that have no visible edge to another vertex'),
     ...(state.activity.length ? [
       h('h3', {}, 'Changes', h('button', { class: 'link', onclick: () => { state.activity = []; render(); } }, 'Clear')),
       h('ul', { class: 'activity' }, state.activity.slice(0, 40).map((a) => h('li', { class: a.what },
