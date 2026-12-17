@@ -16,5 +16,8 @@ services:
     image: graph-traverser
     environment:
       GRAPH_TRAVERSER_URL: ws://gremlin-server:8182/gremlin
+      GRAPH_TRAVERSER_ALLOW_HOST: ${GRAPH_TRAVERSER_ALLOW_HOST:-}
+      GRAPH_TRAVERSER_READ_ONLY: ${GRAPH_TRAVERSER_READ_ONLY:-}
     ports:
-      - "127.0.0.1:8183:8183"
+      # Only this machine, unless .env says otherwise. See the README.
+      - "${GRAPH_TRAVERSER_BIND:-127.0.0.1}:8183:8183"

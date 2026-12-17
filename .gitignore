@@ -1,2 +1,3 @@
 /graph-traverser
 node_modules
+.env

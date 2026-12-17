@@ -26,6 +26,15 @@ Next to a Gremlin Server, with Docker Compose (see `docker-compose.yml`):
 Then open <http://localhost:8183>. The viewer waits for the database, and
 reconnects when it restarts.
 
+To open it to your LAN, put this in a `.env` file next to `docker-compose.yml`
+and run `docker compose up -d` again. Everyone on the network can then edit the
+graph and run scripts on the Gremlin Server:
+
+```sh
+GRAPH_TRAVERSER_BIND=0.0.0.0                  # IPv4 only, on purpose
+GRAPH_TRAVERSER_ALLOW_HOST=box.example.lan    # only to use a name with a dot in it
+```
+
 As a plain binary:
 
 ```sh
