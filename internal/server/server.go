@@ -247,7 +247,7 @@ func (s *server) search(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	found, err := s.db.Search(r.Context(), in.Text, searchRows)
-	reply(w, map[string]any{"vertices": found}, err)
+	reply(w, found, err)
 }
 
 func (s *server) schema(w http.ResponseWriter, r *http.Request) {

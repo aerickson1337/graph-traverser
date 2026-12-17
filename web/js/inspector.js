@@ -140,9 +140,9 @@ function drawNothing() {
       h('dl', {},
         h('dt', {}, 'Double-click a vertex'), h('dd', {}, 'Show it with its neighbors, then expand further'),
         !ro && [h('dt', {}, 'Double-click the canvas'), h('dd', {}, 'Add a vertex there')],
-        !ro && [h('dt', {}, 'Drag the circle next to a selected vertex'), h('dd', {}, 'Draw an edge to another vertex')],
+        !ro && [h('dt', {}, 'Drag the circle next to a selected vertex'), h('dd', {}, 'Draw an edge to another vertex. Clicking the circle and then the other vertex works too.')],
         h('dt', {}, 'Shift and drag'), h('dd', {}, 'Select several'),
-        !ro && [h('dt', {}, h('kbd', {}, 'n')), h('dd', {}, 'New vertex'), h('dt', {}, h('kbd', {}, 'c')), h('dd', {}, 'Connect the selected vertex: then click the target'),
+        !ro && [h('dt', {}, h('kbd', {}, 'n')), h('dd', {}, 'New vertex'), h('dt', {}, h('kbd', {}, 'c')), h('dd', {}, 'Connect the selected vertex to the one you click next'),
           h('dt', {}, h('kbd', {}, 'Delete')), h('dd', {}, 'Delete the selection')],
         h('dt', {}, h('kbd', {}, '/')), h('dd', {}, 'Search'),
         h('dt', {}, h('kbd', {}, 'f')), h('dd', {}, 'Fit to screen'))));
@@ -355,7 +355,7 @@ function drawNewEdge() {
   if (!element(mode.from) || (mode.to && !element(mode.to))) { mode = null; render(); return; }
   if (!mode.to) {
     root().replaceChildren(h('h2', {}, 'New edge'), h('div', { class: 'ends' }, h('span', { class: 'quiet' }, 'from'), elementLink(mode.from)),
-      h('p', {}, 'Click the vertex it should point to, or find it with search.'), h('div', { class: 'footer' }, h('button', { onclick: cancel }, 'Cancel')));
+      h('p', {}, 'Pick the vertex to connect to, here or with search.'), h('div', { class: 'footer' }, h('button', { onclick: cancel }, 'Cancel')));
     return;
   }
   mode.list = rowList(mode.rows, { kind: 'edge', label: () => mode.label, changed: () => {} });

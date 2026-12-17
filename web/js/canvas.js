@@ -1,7 +1,7 @@
-/* global cytoscape */
+/* global cytoscape, layoutBase */
 import { state, on, shown, styleOf, caption, select, focus, expand, neighbors, showOnly, setPref, emit } from './store.js';
 import * as connect from './connect.js';
-import { declutter } from './declutter.js';
+import { declutter, spread } from './declutter.js';
 import { $, h, toast, plural } from './ui.js';
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -71,6 +71,15 @@ export function start() {
   });
 }
 
+// The layout does at least five rounds for each vertex, no matter what numIter
+// says. With a thousand of them that blocks the page for most of a minute.
+const { initSpringEmbedder } = layoutBase.FDLayout.prototype;
+layoutBase.FDLayout.prototype.initSpringEmbedder = function init(...args) {
+  initSpringEmbedder.apply(this, args);
+  this.maxIterations = layoutBase.FDLayoutConstants.MAX_ITERATIONS;
+};
+const rounds = () => Math.max(100, Math.min(2500, Math.round(6e5 / cy.elements().length)));
+
 const MAX_FIT = 1.5; // a handful of vertices should not fill the screen
 
 export function fit() {
@@ -90,9 +99,10 @@ export function arrange({ keep = false } = {}) {
   if (cy.nodes().empty()) return;
   const before = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
   cy.layout({ name: 'fcose', fit: false, animate: false, randomize: !keep, nodeDimensionsIncludeLabels: true,
-    nodeSeparation: 90, idealEdgeLength: 90, nodeRepulsion: 9000, packComponents: true, quality: 'default',
-    numIter: cy.elements().length > 3000 ? 300 : 2500 }).run();
+    nodeSeparation: 90, idealEdgeLength: 90, nodeRepulsion: 9000, packComponents: true, quality: cy.elements().length > 10000 ? 'draft' : 'default',
+    numIter: rounds() }).run();
   const points = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
+  if (points.size > 300) spread([...points.values()]);
   declutter([...points.values()], cy.edges().map((e) => [points.get(e.source().id()), points.get(e.target().id())]));
   const positions = (n) => points.get(n.id());
   cy.nodes().positions(positions);

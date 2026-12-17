@@ -81,8 +81,10 @@ export function nameOf(key) {
   const el = element(key);
   if (!el) return '(gone)';
   if (isVertex(key)) return caption(el);
-  return `${nameOf(el.from)} –${el.label}→ ${nameOf(el.to)}`;
+  return edgeTitle(nameOf(el.from), el.label, nameOf(el.to));
 }
+
+const edgeTitle = (from, label, to) => `${from} –${label}→ ${to}`;
 
 /* ---- reading ---- */
 
@@ -181,14 +183,19 @@ function pruneSelection() {
 /** Adds vertices that are not loaded yet, for a graph that is only partly here. */
 export async function fetchMore(ids, around) {
   const started = epoch;
-  const snap = await post('subgraph', { ids: [...loadedIds(), ...ids], expand: around });
+  const snap = await post('subgraph', { ids: [...ids, ...loadedIds()], expand: around }); // the first ones are sure to get their edges
   if (started !== epoch) return fetchMore(ids, around);
   lastText = null;
   merge(snap, true);
   return snap.truncated;
 }
 
-export const findRemote = async (text) => (await post('search', { text })).vertices.map(toVertex);
+/** Searches the whole graph. Edges come with a title, since their ends may not be loaded. */
+export async function findRemote(text) {
+  const found = await post('search', { text });
+  const ends = new Map(found.ends.map(toVertex).map((v) => [v.key, caption(v)]));
+  return [...found.vertices.map(toVertex), ...found.edges.map(toEdge).map((e) => ({ ...e, title: edgeTitle(ends.get(e.from), e.label, ends.get(e.to)) }))];
+}
 
 /* ---- local writes: shown at once, without waiting for a refresh ---- */
 
@@ -314,5 +321,5 @@ export const matchingProp = (el, q) => el.props.find((p) => has(show(p.value), q
 
 export function matches(el, q) {
   return el.label.toLowerCase().includes(q) || show(el.id).toLowerCase().includes(q)
-    || el.props.some((p) => show(p.value).toLowerCase().includes(q));
+    || matchingProp(el, q) !== undefined;
 }

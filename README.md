@@ -4,7 +4,7 @@ Browse and edit a live Gremlin graph in the browser. A modern take on graphexp:
 one binary, nothing to install next to it, made for looking at what your
 application wrote to a TinkerPop graph and fixing it.
 
-- **Graph**: search by label, id or any property; focus on a vertex and expand from there
+- **Graph**: search vertices and edges by label, id or any property; focus on a vertex and expand from there
 - **Connect**: select a vertex and drag the small circle next to it to another one
 - **Edit**: create, change and delete vertices, edges and properties, with their exact Gremlin types
 - **Live**: checks for changes every 3 seconds and marks what was added, changed or removed
@@ -51,6 +51,24 @@ COPY --from=graph-traverser /graph-traverser /usr/local/bin/graph-traverser
 ENTRYPOINT ["graph-traverser", "--", "/docker-entrypoint.sh"]
 CMD ["conf/gremlin-server.yaml"]
 ```
+
+## Try it on real data
+
+Airports and their routes, the Northwind shop, and Grateful Dead songs, each in a
+viewer of its own:
+
+```sh
+cd examples/datasets && ./fetch.sh && docker compose up -d
+```
+
+The `.env` settings above work there too, in a `.env` of its own.
+
+| | | Vertices | Edges |
+|---|---|---|---|
+| <http://localhost:8184> | Air routes, small | 47 | 1,390 |
+| <http://localhost:8185> | Air routes, all; more than the viewer loads at once | 3,749 | 57,645 |
+| <http://localhost:8186> | Northwind: orders, products, customers | 1,047 | 4,807 |
+| <http://localhost:8187> | Grateful Dead: songs and who wrote and sang them | 808 | 8,049 |
 
 ## Options
 

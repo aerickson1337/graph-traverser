@@ -1,4 +1,5 @@
-import { state, on, emit, refresh, loadInfo, select, setView, saved, save, matches, matchingProp, caption, styleOf, findRemote, fetchMore } from './store.js';
+import { state, on, emit, refresh, loadInfo, select, setView, saved, save, isVertex, element, nameOf, matches, matchingProp, caption, styleOf, findRemote, fetchMore } from './store.js';
+import { connecting } from './connect.js';
 import { upload } from './api.js';
 import { $, h, toast, dialog, swatch, plural } from './ui.js';
 import { show } from './value.js';
@@ -37,26 +38,51 @@ function views() {
 
 /* ---- search ---- */
 
+const ROOM = 8; // rows that vertices and edges each get when both have plenty
 let hits = [];
+let total = 0;
 let active = 0;
 let turn = 0;
+
+const titleOf = (el) => el.title ?? nameOf(el.key);
+
+/** Lower is better. A label or property name is often shared by hundreds, so those go last. */
+function score(el, q) {
+  const id = show(el.id).toLowerCase();
+  const name = isVertex(el.key) ? caption(el).toLowerCase() : '';
+  if (id === q || name.startsWith(q)) return 0;
+  if (name.includes(q)) return 1;
+  const p = matchingProp(el, q);
+  return (p && show(p.value).toLowerCase().includes(q)) || id.includes(q) ? 2 : 3;
+}
+
+function pickHits(found, q) {
+  const ranked = (list) => list.map((el) => [score(el, q), el]).sort((a, b) => a[0] - b[0]).map(([, el]) => el);
+  const vertices = ranked(found.filter((el) => isVertex(el.key)));
+  const edges = ranked(found.filter((el) => !isVertex(el.key)));
+  total = found.length;
+  hits = [...vertices.slice(0, Math.max(ROOM, 2 * ROOM - edges.length)), ...edges.slice(0, Math.max(ROOM, 2 * ROOM - vertices.length))];
+}
 
 async function search() {
   const q = $('#search').value.trim().toLowerCase();
   const mine = ++turn;
   if (!q) { hits = []; drawHits(false); return; }
-  const score = (v) => (caption(v).toLowerCase().startsWith(q) ? 0 : show(v.id).toLowerCase() === q ? 0 : caption(v).toLowerCase().includes(q) ? 1 : matches(v, q) ? 2 : 3);
-  hits = [...state.vertices.values()].filter((v) => matches(v, q) || matchingProp(v, q)).sort((a, b) => score(a) - score(b)).slice(0, 12);
+  const all = [...state.vertices.values(), ...(connecting.from ? [] : state.edges.values())]; // an edge cannot be the end of one
+  const local = all.filter((el) => matches(el, q));
   active = 0;
+  pickHits(local, q);
   drawHits(true);
-  if (!state.partial) return;
+  if (!state.partial && !state.edgesCut) return;
   await new Promise((r) => { setTimeout(r, 250); });
   if (mine !== turn) return;
   try {
     const more = await findRemote(q);
     if (mine !== turn) return;
-    const known = new Set(hits.map((v) => v.key));
-    hits = [...hits, ...more.filter((v) => !known.has(v.key))].slice(0, 20);
+    const known = new Set(local.map((el) => el.key));
+    const chosen = hits[active]?.key;
+    pickHits([...local, ...more.filter((el) => !known.has(el.key) && (isVertex(el.key) || !connecting.from))], q);
+    active = Math.max(0, hits.findIndex((el) => el.key === chosen));
     drawHits(true);
   } catch (e) { toast(e.message, 'error'); }
 }
@@ -67,24 +93,33 @@ function drawHits(open) {
   list.hidden = !open;
   $('#search').setAttribute('aria-expanded', String(open));
   if (!open) return;
-  list.replaceChildren(...(hits.length ? hits.map((v, i) => {
-    const found = matchingProp(v, q);
-    const why = found && show(found.value) !== caption(v) ? found : null;
-    return h('li', { role: 'option', 'aria-selected': String(i === active), onmousedown: (ev) => { ev.preventDefault(); choose(v); } },
-      swatch(styleOf(v.label)), h('span', { class: 'name' }, caption(v)), h('span', { class: 'quiet' }, v.label), why ? h('span', { class: 'why' }, `${why.key}: ${show(why.value)}`) : '');
-  }) : [h('li', { class: 'quiet' }, 'Nothing matches.')]));
+  list.replaceChildren(...hits.map((el, i) => {
+    const vertex = isVertex(el.key);
+    const found = matchingProp(el, q);
+    const why = found && show(found.value) !== (vertex && caption(el)) ? found : null;
+    return h('li', { role: 'option', 'aria-selected': String(i === active), onmousedown: (ev) => { ev.preventDefault(); choose(el); } },
+      vertex ? swatch(styleOf(el.label)) : h('span', { class: 'wire' }), h('span', { class: 'name' }, titleOf(el)),
+      vertex ? h('span', { class: 'quiet' }, el.label) : '', why ? h('span', { class: 'why' }, `${why.key}: ${show(why.value)}`) : '');
+  }));
+  if (!hits.length) list.append(h('li', { class: 'quiet' }, 'Nothing matches.'));
+  // A search of the whole graph stops early, so then the total is not known.
+  else if (total > hits.length) list.append(h('li', { class: 'quiet' }, state.partial || state.edgesCut ? 'There are more. Type more to narrow it down.' : `${(total - hits.length).toLocaleString('en')} more. Type more to narrow it down.`));
   list.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' });
 }
 
-async function choose(v) {
+async function choose(el) {
   $('#search').value = '';
   $('#search').blur();
-  try { if (!state.vertices.has(v.key)) await fetchMore([v.id]); } catch (e) { toast(e.message, 'error'); return; }
-  if (inspector.takeTarget(v.key)) return;
-  state.hidden.delete(`v:${v.label}`);
+  const vertex = isVertex(el.key);
+  try { if (!element(el.key)) await fetchMore(vertex ? [el.id] : [el.out, el.in]); } catch (e) { toast(e.message, 'error'); return; }
+  if (!element(el.key)) { toast('It was deleted from the graph in the meantime.', 'error'); return; }
+  if (vertex && inspector.takeTarget(el.key)) return;
+  const ends = vertex ? [el.key] : [el.from, el.to];
+  for (const k of ends) state.hidden.delete(`v:${element(k).label}`);
+  if (!vertex) state.hidden.delete(`e:${el.label}`);
   emit('labels');
   if (state.view === 'schema') setView('graph');
-  select([v.key], { reveal: true });
+  select([el.key], { reveal: true });
   emit('visible');
 }
 

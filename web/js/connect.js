@@ -4,8 +4,10 @@ import { state, emit, isVertex } from './store.js';
 import { $ } from './ui.js';
 
 export const connecting = { from: null, done: null, endedAt: 0 };
+// A finger needs a larger circle, and that must not cover the vertex.
+const REACH = matchMedia('(pointer: coarse)').matches ? 24 : 13;
 let cy;
-let drag = null; // {x, y, moved} while the circle is held down
+let drag = null; // {from, x, y, slack} while the circle is held down
 let pointer = null; // where the line ends, relative to the canvas
 let target = null;
 
@@ -21,33 +23,31 @@ export function start(instance) {
     const key = ev.target.id();
     setTimeout(() => done?.(key), 0);
   });
-  $('#view-graph').addEventListener('pointermove', (ev) => {
-    if (!connecting.from) return;
-    const box = $('#canvas').getBoundingClientRect();
-    pointer = { x: ev.clientX - box.left, y: ev.clientY - box.top };
-    if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 6) drag.moved = true;
-    aim(nodeAt(pointer));
-    draw();
-  });
+  // Pressing the circle shows nothing yet: it may become a drag or a click.
   handle.addEventListener('pointerdown', (ev) => {
     if (ev.button) return;
     ev.preventDefault();
-    const from = state.selection[0];
-    if (connecting.from) stopConnect();
     handle.setPointerCapture(ev.pointerId);
-    drag = { x: ev.clientX, y: ev.clientY, moved: false };
-    emit('connect', from);
+    drag = { from: state.selection[0], x: ev.clientX, y: ev.clientY, slack: ev.pointerType === 'touch' ? 12 : 5 };
+  });
+  $('#view-graph').addEventListener('pointermove', (ev) => {
+    if (drag && !connecting.from && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > drag.slack) emit('connect', drag.from);
+    if (!connecting.from) return;
+    const box = $('#canvas').getBoundingClientRect();
+    pointer = { x: ev.clientX - box.left, y: ev.clientY - box.top };
+    aim(nodeAt(pointer));
+    draw();
   });
   handle.addEventListener('pointerup', () => {
     if (!drag) return;
-    const { moved } = drag;
+    const { from } = drag;
     drag = null;
-    // A plain click on the circle does what c does: the next click is the target.
-    if (!moved) { draw(); return; }
-    if (target && target !== connecting.from) connecting.done?.(target);
+    // A click on the circle does what c does: the next click is the target.
+    if (!connecting.from) emit('connect', from);
+    else if (target && target !== connecting.from) connecting.done(target);
     else emit('connect-cancel');
   });
-  handle.addEventListener('pointercancel', () => { if (drag) { drag = null; emit('connect-cancel'); } });
+  handle.addEventListener('pointercancel', () => { drag = null; if (connecting.from) emit('connect-cancel'); });
 }
 
 function nodeAt(p) {
@@ -75,13 +75,11 @@ function draw() {
   const handle = $('#handle');
   handle.hidden = node.empty() || state.info.readOnly || Boolean(connecting.from && !drag);
   $('#connect-note').hidden = !connecting.from;
-  $('#connect-note').textContent = `${drag?.moved ? 'Drop it on' : 'Click'} the vertex the edge should point to. ${drag?.moved ? 'Drop it elsewhere to cancel.' : 'Esc cancels.'}`;
   const line = $('#connect-line');
   line.toggleAttribute('hidden', !connecting.from || !pointer || node.empty());
   if (node.empty()) return;
   const at = node.renderedPosition();
-  const edge = { x: at.x + node.renderedOuterWidth() / 2 + 13, y: at.y };
-  const held = drag?.moved && pointer ? pointer : edge;
+  const held = drag && pointer ? pointer : { x: at.x + node.renderedOuterWidth() / 2 + REACH, y: at.y };
   handle.style.transform = `translate(${held.x}px, ${held.y}px) translate(-50%, -50%)`;
   if (connecting.from && pointer) {
     const l = line.firstElementChild;

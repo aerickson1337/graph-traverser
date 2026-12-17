@@ -164,7 +164,7 @@ func TestEdgesAndDelete(t *testing.T) {
 
 func TestReading(t *testing.T) {
 	db, ctx := testDB(t)
-	script(t, db, "h = g.addV('hub').property('name','Hub One').next(); (1..6).each { g.addV('leaf').property('n', it).addE('to').from(__.V(h.id())).iterate() }")
+	script(t, db, "h = g.addV('hub').property('name','Hub One').next(); (1..6).each { g.addV('leaf').property('n', it).addE('to').from(__.V(h.id())).property('via', 'road ' + it).iterate() }")
 	s := must(db.Load(ctx, 100))(t)
 	if s.Truncated || len(s.Vertices) != 7 || len(s.Edges) != 6 {
 		t.Fatalf("got %d, %d, %v", len(s.Vertices), len(s.Edges), s.Truncated)
@@ -173,16 +173,22 @@ func TestReading(t *testing.T) {
 		t.Errorf("limit ignored: %d", len(s.Vertices))
 	}
 	hits := must(db.Search(ctx, "hub o", 10))(t)
-	if len(hits) != 1 {
-		t.Fatalf("search found %d", len(hits))
+	if len(hits.Vertices) != 1 || len(hits.Edges) != 0 {
+		t.Fatalf("search found %+v", hits)
 	}
-	if n := len(must(db.Search(ctx, "4", 10))(t)); n < 1 {
+	if n := len(must(db.Search(ctx, "4", 10))(t).Vertices); n < 1 {
 		t.Error("search does not look at numbers")
 	}
-	if n := len(must(db.Search(ctx, "NAM", 10))(t)); n != 1 {
+	if n := len(must(db.Search(ctx, "NAM", 10))(t).Vertices); n != 1 {
 		t.Errorf("searching for a property name found %d", n)
 	}
-	s = must(db.Subgraph(ctx, nil, hits[0].ID, 4))(t)
+	if f := must(db.Search(ctx, "Road 3", 10))(t); len(f.Edges) != 1 || len(f.Ends) != 2 || len(f.Vertices) != 0 {
+		t.Errorf("searching for an edge property found %+v", f)
+	}
+	if f := must(db.Search(ctx, "via", 4))(t); len(f.Edges) != 4 || len(f.Ends) != 5 {
+		t.Errorf("searching for the name of an edge property found %+v", f)
+	}
+	s = must(db.Subgraph(ctx, nil, hits.Vertices[0].ID, 4))(t)
 	if !s.Truncated || len(s.Vertices) != 5 || len(s.Edges) != 4 {
 		t.Errorf("expand gave %d, %d, %v", len(s.Vertices), len(s.Edges), s.Truncated)
 	}

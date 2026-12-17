@@ -83,6 +83,10 @@ aside { background: var(--panel); overflow: auto; padding: 12px; }
 #handle { position: absolute; top: 0; left: 0; width: 24px; height: 24px; cursor: crosshair; touch-action: none; }
 #handle::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--panel); border: 2px solid var(--ink); }
 #handle:hover::after { inset: 3px; background: var(--ink); }
+@media (pointer: coarse) {
+  #handle { width: 44px; height: 44px; }
+  #handle::after { inset: 13px; }
+}
 #connect-note { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--panel); border-radius: 5px; padding: 5px 12px; pointer-events: none; white-space: nowrap; }
 .pref { min-height: 26px; }
 #canvas-note { position: absolute; top: 10px; left: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 4px 10px; max-width: calc(100% - 20px); }

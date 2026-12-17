@@ -1,3 +1,4 @@
 /graph-traverser
 node_modules
 .env
+/examples/datasets/data/

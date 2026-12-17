@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countCovered, declutter } from '../web/js/declutter.js';
+import { countCovered, declutter, spread } from '../web/js/declutter.js';
 
 const point = (x, y) => ({ x, y });
 
@@ -40,4 +40,12 @@ test('random sparse graphs end up with few covered edges, and never more than be
     after += is;
   }
   assert.ok(after < before / 10, `${before} became ${after}`);
+});
+
+test('spreading a pile leaves hardly any overlap', () => {
+  const p = Array.from({ length: 400 }, (_, i) => point((i * 7919) % 211, (i * 104729) % 199));
+  spread(p);
+  let close = 0;
+  p.forEach((a, i) => p.slice(i + 1).forEach((b) => { if (Math.hypot(a.x - b.x, a.y - b.y) < 30) close++; }));
+  assert.ok(close < 10, `${close} pairs overlap`);
 });

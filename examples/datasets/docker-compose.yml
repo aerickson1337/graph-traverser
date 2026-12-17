@@ -1,0 +1,42 @@
+# Real graphs to try the viewer on. Run ./fetch.sh first, then: docker compose up -d
+# Nothing is stored: a restart of gremlin-server brings the original data back.
+name: graph-traverser-datasets
+
+x-viewer: &viewer
+  build: ../..
+  image: graph-traverser
+  depends_on: [gremlin-server]
+
+x-environment: &environment
+  GRAPH_TRAVERSER_URL: ws://gremlin-server:8182/gremlin
+  GRAPH_TRAVERSER_ALLOW_HOST: ${GRAPH_TRAVERSER_ALLOW_HOST:-}
+
+services:
+  gremlin-server:
+    image: tinkerpop/gremlin-server:3.7.4
+    environment:
+      JAVA_OPTIONS: -Xms256m -Xmx1g
+    mem_limit: 1500m
+    volumes:
+      - ./load.groovy:/opt/gremlin-server/scripts/empty-sample.groovy:ro
+      - ./data:/datasets:ro
+
+  air-routes-small:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: air_routes_small }
+    ports: ["${GRAPH_TRAVERSER_BIND:-127.0.0.1}:8184:8183"]
+
+  air-routes:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: air_routes }
+    ports: ["${GRAPH_TRAVERSER_BIND:-127.0.0.1}:8185:8183"]
+
+  northwind:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: northwind }
+    ports: ["${GRAPH_TRAVERSER_BIND:-127.0.0.1}:8186:8183"]
+
+  grateful-dead:
+    <<: *viewer
+    environment: { <<: *environment, GRAPH_TRAVERSER_SOURCE: grateful_dead }
+    ports: ["${GRAPH_TRAVERSER_BIND:-127.0.0.1}:8187:8183"]

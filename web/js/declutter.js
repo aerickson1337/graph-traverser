@@ -62,18 +62,30 @@ function pushApart(points) {
   }
 }
 
+/** Gives points that are packed too tightly the room they need, in place. */
+export function spread(points) {
+  const [xs, ys] = [points.map((p) => p.x), points.map((p) => p.y)];
+  const area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+  const scale = Math.sqrt((points.length * APART * APART * 1.6) / Math.max(1, area));
+  if (scale > 1) for (const p of points) { p.x *= scale; p.y *= scale; }
+  const rounds = Math.min(60, Math.ceil(1e8 / points.length ** 2));
+  for (let i = 0; i < rounds; i++) pushApart(points);
+}
+
 /**
  * Moves points, in place, until none covers a link, or as few as it can manage:
  * in a dense graph some always will. Links are pairs of those same points.
  */
 export function declutter(points, links) {
   const real = links.filter(([a, b]) => a !== b);
+  // With more edges than this some always cross a vertex, and more room only makes everything smaller.
+  const hopeful = real.length < 3 * points.length;
   const work = points.length * (real.length + points.length / 2);
-  const rounds = Math.min(240, Math.floor(MAX_WORK / Math.max(1, work)));
+  const rounds = Math.min(240, Math.floor((hopeful ? MAX_WORK : MAX_WORK / 10) / Math.max(1, work)));
   let best = { n: Infinity, at: [] };
   for (let i = 0; i < rounds && best.n > 0; i++) {
     // Stuck? A little more room usually helps.
-    if (i && i % 60 === 0) for (const p of points) { p.x *= 1.15; p.y *= 1.15; }
+    if (hopeful && i && i % 60 === 0) for (const p of points) { p.x *= 1.15; p.y *= 1.15; }
     const at = points.map((p) => [p.x, p.y]);
     const n = pushOffEdges(points, real);
     if (n < best.n) best = { n, at };

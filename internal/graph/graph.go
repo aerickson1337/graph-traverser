@@ -243,10 +243,12 @@ func edgesAmong(g *gremlingo.GraphTraversalSource, vertices []*Vertex, truncated
 }
 
 // Subgraph reads the given vertices and the edges among them. With expand set it
-// also adds that vertex's neighbors, up to limit of them.
+// also adds that vertex's neighbors, up to limit of them. They go first, so that
+// if there are too many edges for all, the ones just asked for are there.
 func (db *DB) Subgraph(ctx context.Context, want []any, expand any, limit int) (*Snapshot, error) {
 	return read(ctx, db, func(g *gremlingo.GraphTraversalSource) (*Snapshot, error) {
-		all, truncated := append([]any{}, want...), false
+		var all []any
+		truncated := false
 		if expand != nil {
 			rows, err := g.V(expand).Both().Dedup().Limit(limit + 1).Id().ToList()
 			if err != nil {
@@ -260,6 +262,7 @@ func (db *DB) Subgraph(ctx context.Context, want []any, expand any, limit int) (
 				all = append(all, r.Data)
 			}
 		}
+		all = append(all, want...)
 		if len(all) == 0 { // g.V() without ids would mean every vertex
 			return snapshot(nil, nil, false), nil
 		}
@@ -271,16 +274,40 @@ func (db *DB) Subgraph(ctx context.Context, want []any, expand any, limit int) (
 	})
 }
 
-// Search finds vertices whose label, id, or any property's name or value contains text.
-func (db *DB) Search(ctx context.Context, text string, limit int) ([]*Vertex, error) {
-	return read(ctx, db, func(g *gremlingo.GraphTraversalSource) ([]*Vertex, error) {
+// Found is what a search turned up. Ends holds the vertices that Edges connect.
+type Found struct {
+	Vertices []*Vertex `json:"vertices"`
+	Edges    []*Edge   `json:"edges"`
+	Ends     []*Vertex `json:"ends"`
+}
+
+// Search finds elements whose label, id, or any property's name or value
+// contains text, up to limit vertices and as many edges.
+func (db *DB) Search(ctx context.Context, text string, limit int) (*Found, error) {
+	return read(ctx, db, func(g *gremlingo.GraphTraversalSource) (*Found, error) {
 		has := gremlingo.TextP.Containing(strings.ToLower(text))
-		return fetchVertices(g.V().Or(
-			anon.Label().ToLower().Is(has),
-			anon.Id().AsString().ToLower().Is(has),
-			anon.Properties().Value().AsString().ToLower().Is(has),
-			anon.Properties().Key().ToLower().Is(has),
-		).Limit(limit))
+		matching := func(t *gremlingo.GraphTraversal) *gremlingo.GraphTraversal {
+			return t.Or(
+				anon.Label().ToLower().Is(has),
+				anon.Id().AsString().ToLower().Is(has),
+				anon.Properties().Value().AsString().ToLower().Is(has),
+				anon.Properties().Key().ToLower().Is(has),
+			).Limit(limit)
+		}
+		out := &Found{Ends: []*Vertex{}}
+		var err error
+		if out.Vertices, err = fetchVertices(matching(g.V())); err != nil {
+			return nil, err
+		}
+		if out.Edges, err = fetchEdges(matching(g.E())); err != nil || len(out.Edges) == 0 {
+			return out, err
+		}
+		ends := make([]any, 0, 2*len(out.Edges))
+		for _, e := range out.Edges {
+			ends = append(ends, e.Out, e.In)
+		}
+		out.Ends, err = fetchVertices(g.V(ends...).Dedup())
+		return out, err
 	})
 }
 

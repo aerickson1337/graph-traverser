@@ -12,7 +12,7 @@
 <header id="top">
   <div id="conn" class="conn" role="status"></div>
   <div class="search">
-    <input id="search" type="search" placeholder="Find a vertex by label, id or any property" aria-label="Find a vertex" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits">
+    <input id="search" type="search" placeholder="Find vertices and edges by label, id or property" aria-label="Find vertices and edges" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits">
     <kbd>/</kbd>
     <ul id="hits" role="listbox" hidden></ul>
   </div>
@@ -37,8 +37,8 @@
     <div id="view-graph" class="view">
       <div id="canvas"></div>
       <svg id="connect-line" aria-hidden="true" hidden><line/></svg>
-      <div id="handle" title="Drag to another vertex to add an edge" hidden></div>
-      <div id="connect-note" role="status" hidden>Click the vertex the edge should point to. Esc cancels.</div>
+      <div id="handle" hidden></div>
+      <div id="connect-note" role="status" hidden>Pick the vertex to connect to</div>
       <div id="canvas-note" hidden></div>
       <div id="canvas-empty" hidden></div>
       <div id="canvas-tools">
