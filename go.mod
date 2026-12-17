@@ -10,7 +10,7 @@ require (
 require (
 	github.com/gorilla/websocket v1.5.3 // indirect
 	github.com/nicksnyder/go-i18n/v2 v2.5.0 // indirect
-	golang.org/x/text v0.21.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 )
 
 ignore ./node_modules
