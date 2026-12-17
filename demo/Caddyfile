@@ -4,7 +4,10 @@
 
 # A path per graph, each with a viewer that thinks it is alone.
 (viewer) {
-	redir /{args[0]} /{args[0]}/
+	# In a handle, because Caddy runs a bare redir before it asks for the login.
+	handle /{args[0]} {
+		redir * /{args[0]}/
+	}
 	handle_path /{args[0]}/* {
 		reverse_proxy {args[0]}:8183
 	}
