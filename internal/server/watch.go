@@ -1,0 +1,203 @@
+package server
+
+import (
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"strconv"
+	"sync"
+	"time"
+)
+
+// How the graph is watched for the browsers that show it.
+const (
+	watchEvery = 3 * time.Second  // between reads, while someone watches
+	watchIdle  = time.Minute      // no one asked for this long: stop reading
+	maxWait    = 30 * time.Second // the longest a request is held for a change
+)
+
+// A read of the graph, as it is sent.
+type reading struct {
+	body []byte
+	etag string
+	err  error
+	at   time.Time
+	seq  uint64 // the write count when the read started
+}
+
+// watcher reads the graph for all the browsers at once: one read every
+// watchEvery, and none when no one has asked for a while. A browser that holds
+// a request open with the ETag it has gets the next reading that differs.
+type watcher struct {
+	load        func(context.Context) (any, error)
+	every, idle time.Duration
+
+	mu      sync.Mutex
+	last    *reading
+	loading *reading      // the read under way, if one is
+	read    chan struct{} // closed after each read, then made again
+	poke    chan struct{}
+	asked   time.Time
+	running bool
+	writes  uint64 // writes of ours that have answered
+}
+
+func newWatcher(load func(context.Context) (any, error)) *watcher {
+	return &watcher{load: load, every: watchEvery, idle: watchIdle, read: make(chan struct{}), poke: make(chan struct{}, 1)}
+}
+
+// wrote is told about each write of ours. The next fresh() waits for a read
+// that started after it, so the writer sees what it wrote.
+func (w *watcher) wrote() {
+	w.mu.Lock()
+	w.writes++
+	w.mu.Unlock()
+	w.wake()
+}
+
+func (w *watcher) wake() {
+	select {
+	case w.poke <- struct{}{}:
+	default:
+	}
+}
+
+// ask notes that someone watches, starts the reads if they had stopped, and
+// returns the latest reading and what closes when the next one is there.
+func (w *watcher) ask(ctx context.Context) (last *reading, read <-chan struct{}, writes uint64) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.asked = time.Now()
+	if !w.running {
+		w.running = true
+		go w.run(context.WithoutCancel(ctx), w.begin()) // the reads go on after this request
+	}
+	return w.last, w.read, w.writes
+}
+
+// begin notes a read that is about to start. w.mu must be held.
+func (w *watcher) begin() *reading {
+	w.loading = &reading{seq: w.writes, at: time.Now()}
+	return w.loading
+}
+
+// soon has a read begin now, unless one that saw every write is under way.
+func (w *watcher) soon() {
+	w.mu.Lock()
+	under := w.loading != nil && w.loading.seq >= w.writes
+	w.mu.Unlock()
+	if !under {
+		w.wake()
+	}
+}
+
+func (w *watcher) run(ctx context.Context, r *reading) {
+	for {
+		v, err := w.load(ctx) // the database gives up by itself
+		if r.err = err; err == nil {
+			r.body, r.etag, r.err = tagged(v)
+		}
+		w.mu.Lock()
+		w.last, w.loading = r, nil
+		close(w.read)
+		w.read = make(chan struct{})
+		if time.Since(w.asked) > w.idle {
+			w.running = false
+			w.mu.Unlock()
+			return
+		}
+		w.mu.Unlock()
+		select {
+		case <-time.After(w.every):
+		case <-w.poke:
+		}
+		w.mu.Lock()
+		r = w.begin()
+		w.mu.Unlock()
+	}
+}
+
+// fresh returns a reading that saw every write of ours, and is less than one
+// interval old or began after the call did (a large graph can take longer to read).
+func (w *watcher) fresh(ctx context.Context) (*reading, error) {
+	called := time.Now()
+	for {
+		last, read, writes := w.ask(ctx)
+		if last != nil && last.seq >= writes && (time.Since(last.at) < w.every || !last.at.Before(called)) {
+			return last, nil
+		}
+		w.soon()
+		select {
+		case <-read:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+// changed returns the first fresh reading whose ETag is not etag, or the
+// latest one once wait has passed.
+func (w *watcher) changed(ctx context.Context, etag string, wait time.Duration) (*reading, error) {
+	if _, err := w.fresh(ctx); err != nil {
+		return nil, err
+	}
+	timeout := time.NewTimer(wait)
+	defer timeout.Stop()
+	for {
+		last, read, writes := w.ask(ctx)
+		if last.seq >= writes && (last.err != nil || last.etag != etag) {
+			return last, nil
+		}
+		select {
+		case <-read:
+		case <-timeout.C:
+			return last, nil
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+}
+
+func tagged(v any) (body []byte, etag string, err error) {
+	var buf bytes.Buffer
+	if encodeErr := json.NewEncoder(&buf).Encode(v); encodeErr != nil {
+		return nil, "", encodeErr
+	}
+	sum := sha256.Sum256(buf.Bytes())
+	return buf.Bytes(), `"` + hex.EncodeToString(sum[:16]) + `"`, nil
+}
+
+// load answers GET /api/graph. With ?wait=seconds and If-None-Match, it holds
+// the request until the graph differs from that, and then answers 304 if it does not.
+func (s *server) load(w http.ResponseWriter, r *http.Request) {
+	var wait time.Duration
+	if q := r.URL.Query().Get("wait"); q != "" {
+		n, err := strconv.Atoi(q)
+		if err != nil || n < 0 {
+			reply(w, nil, bad("wait is a number of seconds"))
+			return
+		}
+		wait = min(time.Duration(n)*time.Second, maxWait)
+	}
+	var got *reading
+	var err error
+	if etag := r.Header.Get("If-None-Match"); wait > 0 && etag != "" {
+		got, err = s.watch.changed(r.Context(), etag, wait)
+	} else {
+		got, err = s.watch.fresh(r.Context())
+	}
+	if err == nil {
+		err = got.err
+	}
+	if err != nil {
+		reply(w, nil, err)
+		return
+	}
+	w.Header().Set("ETag", got.etag)
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-cache")
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(got.body))
+}

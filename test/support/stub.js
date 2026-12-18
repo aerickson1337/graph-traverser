@@ -1,5 +1,6 @@
 // Serves the UI with an in-memory stand-in for the API. It answers in the same
 // form as internal/server, but is only as clever as these tests need it to be.
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
@@ -57,9 +58,29 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
     vertex: add('vertices'),
     edge: add('edges'),
   };
+  const tag = (text) => `"${createHash('sha256').update(text).digest('hex').slice(0, 32)}"`;
+  // Like internal/server: the whole graph comes with an ETag, and a request with
+  // the one it has and ?wait=seconds is held until the graph differs from it.
+  async function watch(req, url) {
+    const until = Date.now() + Number(url.searchParams.get('wait') ?? 0) * 1000;
+    for (;;) {
+      const text = JSON.stringify(api.graph());
+      if (tag(text) !== req.headers['if-none-match']) return text;
+      if (Date.now() >= until || req.destroyed) return null;
+      await new Promise((r) => { setTimeout(r, 100); });
+    }
+  }
   const server = createServer(async (req, res) => {
-    const path = new URL(req.url, 'http://x').pathname;
-    const send = (status, type, body) => { res.writeHead(status, { 'Content-Type': type, 'Content-Security-Policy': CSP }); res.end(body); };
+    const url = new URL(req.url, 'http://x');
+    const path = url.pathname;
+    const send = (status, type, body, more = {}) => { res.writeHead(status, { 'Content-Type': type, 'Content-Security-Policy': CSP, ...more }); res.end(body); };
+    if (path === '/api/graph') {
+      await new Promise((r) => { setTimeout(r, delay('graph', {})); });
+      const text = await watch(req, url);
+      if (text === null) send(304, 'application/json', '');
+      else send(200, 'application/json', text, { ETag: tag(text) });
+      return;
+    }
     if (path.startsWith('/api/')) {
       let text = '';
       for await (const chunk of req) text += chunk;

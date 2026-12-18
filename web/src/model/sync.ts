@@ -2,13 +2,14 @@
 import { element, emit, isVertex, state, toEdge, toVertex, type Placed } from './state.ts';
 import { caption, edgeTitle, nameOf } from './look.ts';
 import { compare, joined, type Loaded } from './diff.ts';
-import { get, getText, post, postText } from '../lib/api.ts';
+import { get, getGraph, post, postText } from '../lib/api.ts';
 import type * as api from '../api.gen.ts';
 import type { Change, Edge, Key, Point, Value, Vertex } from './types.ts';
 
 let epoch = 0; // goes up with each local write, to discard reads that started before it
 
 let lastText: string | null = null;
+let lastTag: string | null = null; // of the whole graph, as the server last sent it
 
 const error = (e: unknown) => { state.error = e instanceof Error ? e : new Error(String(e)); emit('status'); };
 
@@ -22,30 +23,43 @@ export async function loadInfo() {
 
 const loadedIds = () => [...state.vertices.values()].map((v) => v.id);
 
-/** Reads the graph again. quiet does not point out on the canvas what is different. */
-export async function refresh({ quiet = false, full = false } = {}) {
+/**
+ * Reads the graph again. quiet does not point out on the canvas what is
+ * different. wait lets the server hold the request for that many seconds,
+ * until the graph is not as it was; it works for the whole graph only. An
+ * answer that comes when still() is false, such as after auto-refresh was
+ * turned off, is dropped.
+ */
+export async function refresh({ quiet = false, full = false, wait = 0, still = (): boolean => true } = {}) {
   for (;;) {
     const started = epoch;
     const known = state.partial && !full; // a large graph: look only at what is loaded
-    let res: { data: api.Snapshot; text: string };
+    let res: Look;
     try {
-      res = known ? await postText('subgraph', { ids: loadedIds() }) : await getText('graph');
+      res = known ? await postText('subgraph', { ids: loadedIds() }) : await getGraph(full ? null : lastTag, wait);
     } catch (e) {
       error(e);
       return false;
     }
     if (started !== epoch) continue;
+    if (!still()) return true;
     const wasDown = state.error !== null;
     const since = state.history.look(Date.now(), wasDown ? 'no connection' : 'not watching');
     state.error = null;
-    if (res.text !== lastText || full) {
-      take(res.data, { known, quiet: quiet || !state.loaded, since });
-      lastText = res.text;
-    }
+    if (res) keep(res, { known, full, quiet: quiet || !state.loaded, since });
     if (wasDown || !state.info.url) void loadInfo();
     else emit('status');
     return true;
   }
+}
+
+/** What a look at the graph gave: null if it is as it was. A part of the graph has no ETag. */
+type Look = { data: api.Snapshot; text: string; etag?: string | null } | null;
+
+function keep(res: NonNullable<Look>, { full, ...how }: { known: boolean; full: boolean; quiet: boolean; since: number | undefined }) {
+  if (res.text !== lastText || full) take(res.data, how);
+  lastText = res.text;
+  lastTag = res.etag ?? null;
 }
 
 function take(snap: api.Snapshot, { known, quiet, since }: { known: boolean; quiet: boolean; since: number | undefined }) {
@@ -108,7 +122,7 @@ export async function findRemote(query: api.Query): Promise<Hit[]> {
 
 const OURS = { you: true };
 
-function touch() { epoch++; lastText = null; }
+function touch() { epoch++; lastText = null; lastTag = null; }
 
 export function putVertex(v: api.Vertex, at?: Point) {
   touch();

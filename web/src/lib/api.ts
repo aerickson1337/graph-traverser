@@ -4,7 +4,6 @@ import type * as api from '../api.gen.ts';
 /** What GET gives, by path. */
 interface Gets {
   info: api.Info;
-  graph: api.Snapshot;
   schema: api.Schema;
 }
 
@@ -47,12 +46,19 @@ export class ApiError extends Error {
 // The server sends what api.gen.ts says it does.
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the type of the answer is the caller's to name
 async function call<T>(method: string, path: string, body?: BodyInit, json = false): Promise<{ data: T; text: string }> {
-  let res: Response;
+  return read<T>(await send(path, { method, body: body ?? null, headers: json ? { 'Content-Type': 'application/json' } : {} }));
+}
+
+async function send(path: string, init: RequestInit) {
   try {
-    res = await fetch(`api/${path}`, { method, body: body ?? null, headers: json ? { 'Content-Type': 'application/json' } : {} });
+    return await fetch(`api/${path}`, init);
   } catch {
     throw new ApiError('graph-traverser itself is not answering. Is it still running?', 0);
   }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- as with call
+async function read<T>(res: Response): Promise<{ data: T; text: string }> {
   const text = await res.text();
   let data: unknown;
   try { data = JSON.parse(text); } catch { data = { error: text || res.statusText }; }
@@ -60,10 +66,17 @@ async function call<T>(method: string, path: string, body?: BodyInit, json = fal
   return { data: data as T, text };
 }
 
-export const get = async <P extends keyof Gets>(path: P) => (await call<Gets[P]>('GET', path)).data;
+/**
+ * The graph, or null if it is still the one with that ETag. With wait, the
+ * server holds the request for up to that many seconds until it is not.
+ */
+export async function getGraph(etag: string | null, wait = 0) {
+  const res = await send(wait ? `graph?wait=${wait}` : 'graph', { headers: etag ? { 'If-None-Match': etag } : {}, cache: 'no-store' });
+  if (res.status === 304) return null;
+  return { ...(await read<api.Snapshot>(res)), etag: res.headers.get('ETag') };
+}
 
-/** get, and the text of the answer too, to tell whether it changed. */
-export const getText = <P extends keyof Gets>(path: P) => call<Gets[P]>('GET', path);
+export const get = async <P extends keyof Gets>(path: P) => (await call<Gets[P]>('GET', path)).data;
 
 export const post = async <P extends keyof Posts>(path: P, body: Posts[P][0]) => (await call<Posts[P][1]>('POST', path, JSON.stringify(body), true)).data;
 

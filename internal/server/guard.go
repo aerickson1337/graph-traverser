@@ -51,6 +51,36 @@ func (s *server) writes(next http.HandlerFunc) http.HandlerFunc {
 			fail(w, http.StatusForbidden, errors.New("this viewer is read-only"))
 			return
 		}
-		next(w, r)
+		// Readers must see what was written once they can know of it: from the
+		// first byte of the answer.
+		next(&noting{ResponseWriter: w, note: s.watch.wrote}, r)
+		s.watch.wrote()
 	}
 }
+
+// noting calls note before the first byte of an answer goes out.
+type noting struct {
+	http.ResponseWriter
+	note  func()
+	noted bool
+}
+
+func (n *noting) WriteHeader(code int) {
+	n.first()
+	n.ResponseWriter.WriteHeader(code)
+}
+
+func (n *noting) Write(b []byte) (int, error) {
+	n.first()
+	return n.ResponseWriter.Write(b)
+}
+
+func (n *noting) first() {
+	if !n.noted {
+		n.noted = true
+		n.note()
+	}
+}
+
+// Unwrap lets http.ResponseController reach the writer below.
+func (n *noting) Unwrap() http.ResponseWriter { return n.ResponseWriter }

@@ -30,11 +30,6 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 	send(w, http.StatusOK, out)
 }
 
-func (s *server) load(w http.ResponseWriter, r *http.Request) {
-	snap, err := s.db.Load(r.Context(), s.Limit)
-	sendTagged(w, r, snap, err)
-}
-
 func (s *server) schema(w http.ResponseWriter, r *http.Request) {
 	out, err := s.db.Schema(r.Context(), s.Limit)
 	sendTagged(w, r, out, err)

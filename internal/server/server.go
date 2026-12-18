@@ -2,6 +2,7 @@
 package server
 
 import (
+	"context"
 	"io/fs"
 	"net/http"
 
@@ -38,7 +39,8 @@ const (
 
 type server struct {
 	Config
-	db *gremlin.DB
+	db    *gremlin.DB
+	watch *watcher
 }
 
 // New returns the viewer's HTTP handler.
@@ -47,7 +49,8 @@ func New(db *gremlin.DB, cfg Config) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &server{cfg, db}
+	s := &server{Config: cfg, db: db}
+	s.watch = newWatcher(func(ctx context.Context) (any, error) { return db.Load(ctx, cfg.Limit) })
 	mux := http.NewServeMux()
 	mux.Handle("GET /", assets)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })

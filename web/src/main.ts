@@ -17,7 +17,9 @@ import { setPane, startPanes, views } from './top/panes.ts';
 import { startSearch } from './top/search.ts';
 import { status } from './top/status.ts';
 
-const EVERY = 3000; // milliseconds between looks at the graph
+const EVERY = 3000; // milliseconds between looks at a part of the graph, or after a failed one
+const WAIT = 25; // seconds the server may hold a look at the whole graph, until it changes
+const GAP = 1000; // the fewest milliseconds between looks, even while it keeps changing
 
 on('status', status);
 on('view', views);
@@ -95,8 +97,13 @@ addEventListener('keydown', (ev) => {
 status();
 await loadInfo();
 await refresh();
+const pause = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
+// Keep trying while disconnected, even with auto-refresh off.
+const watching = () => !document.hidden && (state.error !== null || auto.checked);
 for (;;) {
-  await new Promise((r) => { setTimeout(r, EVERY); });
-  // Keep trying while disconnected, even with auto-refresh off.
-  if (!document.hidden && (state.error || auto.checked)) await refresh();
+  if (!watching()) { await pause(EVERY); continue; }
+  const hold = !state.partial && !state.error; // the server watches only the whole graph
+  const started = Date.now();
+  const ok = await refresh(hold ? { wait: WAIT, still: watching } : {});
+  await pause(ok && hold ? GAP - (Date.now() - started) : EVERY);
 }

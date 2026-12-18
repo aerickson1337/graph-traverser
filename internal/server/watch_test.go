@@ -1,0 +1,147 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// graphs is a stand-in for the database: a value that tests change, and a count of reads.
+type graphs struct {
+	mu    sync.Mutex
+	value string
+	err   error
+	reads atomic.Int32
+	slow  time.Duration
+}
+
+func (g *graphs) set(v string, err error) {
+	g.mu.Lock()
+	g.value, g.err = v, err
+	g.mu.Unlock()
+}
+
+func (g *graphs) load(context.Context) (any, error) {
+	g.reads.Add(1)
+	time.Sleep(g.slow)
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.value, g.err
+}
+
+func watching(g *graphs, every time.Duration) *watcher {
+	w := newWatcher(g.load)
+	w.every, w.idle = every, 10*every
+	return w
+}
+
+func TestWatcherReadsOnceForAll(t *testing.T) {
+	g := &graphs{value: "a", slow: 20 * time.Millisecond}
+	w := watching(g, time.Hour)
+	var wg sync.WaitGroup
+	for range 20 {
+		wg.Go(func() {
+			if r, err := w.fresh(t.Context()); err != nil || string(r.body) != "\"a\"\n" {
+				t.Errorf("got %v, %v", r, err)
+			}
+		})
+	}
+	wg.Wait()
+	if n := g.reads.Load(); n != 1 {
+		t.Errorf("%d reads for 20 at once", n)
+	}
+}
+
+func TestWatcherSeesOwnWrites(t *testing.T) {
+	g := &graphs{value: "a"}
+	w := watching(g, time.Hour) // so only a write can make it read again
+	first, err := w.fresh(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.set("b", nil)
+	if again, _ := w.fresh(t.Context()); again != first {
+		t.Error("read again without a write")
+	}
+	w.wrote()
+	if after, _ := w.fresh(t.Context()); after == nil || string(after.body) != "\"b\"\n" {
+		t.Errorf("after a write: %v", after)
+	}
+}
+
+func TestWatcherHoldsUntilAChange(t *testing.T) {
+	g := &graphs{value: "a"}
+	w := watching(g, 10*time.Millisecond)
+	first, err := w.fresh(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	start := time.Now()
+	same, err := w.changed(t.Context(), first.etag, 100*time.Millisecond)
+	if err != nil || same.etag != first.etag || time.Since(start) < 100*time.Millisecond {
+		t.Errorf("no change: %v after %v, %v", same, time.Since(start), err)
+	}
+
+	time.AfterFunc(50*time.Millisecond, func() { g.set("b", nil) })
+	start = time.Now()
+	next, err := w.changed(t.Context(), first.etag, time.Minute)
+	if err != nil || string(next.body) != "\"b\"\n" || time.Since(start) > 5*time.Second {
+		t.Errorf("a change: %v after %v, %v", next, time.Since(start), err)
+	}
+
+	if now, _ := w.changed(t.Context(), "\"other\"", time.Minute); now.etag != next.etag {
+		t.Error("another ETag was held")
+	}
+
+	g.set("b", errors.New("down"))
+	if down, _ := w.changed(t.Context(), next.etag, time.Minute); down.err == nil {
+		t.Error("a failed read was held")
+	}
+
+	g.set("b", nil)
+	w.wrote() // so the next reading is a good one
+	if _, err := w.fresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	time.AfterFunc(20*time.Millisecond, cancel)
+	if _, err := w.changed(ctx, next.etag, time.Minute); !errors.Is(err, context.Canceled) {
+		t.Errorf("a request that went away: %v", err)
+	}
+}
+
+func TestWatcherStopsWhenNoOneAsks(t *testing.T) {
+	g := &graphs{value: "a"}
+	w := watching(g, 5*time.Millisecond)
+	if _, err := w.fresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond) // idle after 50ms
+	w.mu.Lock()
+	running := w.running
+	w.mu.Unlock()
+	n := g.reads.Load()
+	time.Sleep(50 * time.Millisecond)
+	if running || g.reads.Load() != n {
+		t.Errorf("still reading: running %v, %d then %d reads", running, n, g.reads.Load())
+	}
+	if _, err := w.fresh(t.Context()); err != nil || g.reads.Load() == n {
+		t.Errorf("did not start again: %v", err)
+	}
+}
+
+func TestWatcherWaitsForASlowGraph(t *testing.T) {
+	g := &graphs{value: "a", slow: 30 * time.Millisecond}
+	w := watching(g, 10*time.Millisecond) // each read takes longer than the interval
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	for range 3 {
+		if _, err := w.fresh(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

@@ -7,7 +7,7 @@ application wrote to a TinkerPop graph and fixing it.
 - **Graph**: search vertices and edges by label, id or any property; focus on a vertex and expand from there
 - **Connect**: select a vertex and drag the small circle next to it to another one
 - **Edit**: create, change and delete vertices, edges and properties, with their exact Gremlin types
-- **Live**: checks for changes every 3 seconds, marks what was added, changed or removed, and keeps a **history** with the old and new values
+- **Live**: shows changes as they happen (within 3 seconds, and at once for its own; one read of the graph serves every open browser), marks what was added, changed or removed, and keeps a **history** with the old and new values
 - **Table**, **Schema** (with a warning when one property has mixed types) and a **Gremlin console**
 - **Export and import** as GraphSON 3, the format of TinkerPop's own `g.io()`
 - **Test data**: export a schema, and fill a graph with made-up elements that fit one
