@@ -53,7 +53,12 @@ button.entry.on { background: var(--on); }
 .past li { display: grid !important; grid-template-columns: auto 1ch minmax(0, 1fr); gap: 8px !important; align-items: baseline; }
 .past .does { font: 12px/1.5 var(--mono); overflow-wrap: anywhere; }
 
-.ask { display: flex; gap: 8px; padding: 4px 0 8px; flex: none; }
+.ask { position: relative; display: flex; gap: 8px; padding: 4px 0 8px; flex: none; }
+#complete { position: absolute; z-index: 20; width: 340px; max-height: 220px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / 18%); font: 12px/1.4 var(--mono); }
+#complete li { display: grid; grid-template-columns: 16px auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 2px 8px; cursor: pointer; }
+#complete li.on { background: var(--on); }
+#complete .kind { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; font-size: 10px; text-transform: uppercase; color: var(--dim); border: 1px solid var(--line); }
+#complete .detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); text-align: right; }
 .ask textarea { flex: 1; font: 12.5px/1.5 var(--mono); resize: none; }
 .ask .side { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; }
 .ask #run { width: 100%; }

@@ -4,6 +4,7 @@ import { fetchMore, refresh } from '../model/sync.ts';
 import { select, showOnly } from '../model/scope.ts';
 import { post } from '../lib/api.ts';
 import { $, h, messageOf, oops, plural } from '../lib/dom.ts';
+import { suggestions } from './suggest.ts';
 import { keyOf, plain, show } from '../lib/value.ts';
 import type { ScriptResult } from '../api.gen.ts';
 import type { Value, VKey } from '../model/types.ts';
@@ -24,16 +25,19 @@ export function buildConsole() {
   if (built) return;
   built = true;
   const query = h('textarea', { id: 'query', rows: 3, spellcheck: 'false', 'aria-label': 'Gremlin query', placeholder: 'g.V().limit(20)', onkeydown: (ev) => {
+    if (suggested(ev)) return;
     if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); void run(); }
     const atStart = query.selectionStart === 0 && query.selectionEnd === 0;
     const atEnd = query.selectionStart === query.value.length;
     if (ev.key === 'ArrowUp' && atStart && at > 0) { ev.preventDefault(); at--; query.value = history[at] ?? ''; query.setSelectionRange(0, 0); }
     if (ev.key === 'ArrowDown' && atEnd && at < history.length) { ev.preventDefault(); at++; query.value = history[at] ?? ''; }
   } });
+  const ask = h('div', { class: 'ask' }, query, h('div', { class: 'side' }, h('button', { id: 'run', class: 'primary', onclick: run, title: 'Ctrl+Enter' }, 'Run'), h('kbd', {}, 'Ctrl ⏎')));
+  const suggested = suggestions(query, ask);
   $('#console').append(
     h('div', { class: 'dock-head' }, h('strong', {}, 'Console'), h('div', { class: 'tools' }, h('select', { id: 'examples', 'aria-label': 'Earlier queries and examples', onfocus: offer, onchange: (ev) => { query.value = ev.currentTarget.value; ev.currentTarget.value = ''; query.focus(); } }))),
-    h('div', { class: 'ask' }, query, h('div', { class: 'side' }, h('button', { id: 'run', class: 'primary', onclick: run, title: 'Ctrl+Enter' }, 'Run'), h('kbd', {}, 'Ctrl ⏎'))),
-    h('div', { id: 'results', 'aria-live': 'polite' }, h('p', { class: 'quiet' }, 'Ctrl+Enter runs the query. ↑ at the start of the box brings back earlier ones.',
+    ask,
+    h('div', { id: 'results', 'aria-live': 'polite' }, h('p', { class: 'quiet' }, 'Ctrl+Enter runs the query. Ctrl+Space suggests steps, labels and keys. ↑ at the start of the box brings back earlier ones.',
       state.info.console === 'traversals' && ' This viewer runs traversals only, no other Groovy.')));
   offer();
 }
