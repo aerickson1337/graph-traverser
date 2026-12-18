@@ -41,23 +41,41 @@ func (db *DB) textKeys() []any {
 }
 
 // findUnreadable reports whether there are keys that were not known before.
+//
+// A value that the driver cannot read breaks its connection: the driver fails
+// whatever else waits on it and closes it, from a goroutine of its own. The next
+// key's query can then meet the closing connection. So what was found is kept,
+// and the search goes on over a fresh connection a few times.
 func (db *DB) findUnreadable(ctx context.Context) bool {
 	before := db.textKeys()
-	found, err := write(ctx, db, func(s *session) ([]any, error) {
-		found := slices.Clone(before)
-		for _, all := range []func() *gremlingo.GraphTraversal{
-			func() *gremlingo.GraphTraversal { return s.g.V().Properties() },
-			func() *gremlingo.GraphTraversal { return s.g.E().Properties() },
-			func() *gremlingo.GraphTraversal { return s.g.V().Properties().Properties() },
-		} {
-			more, err := s.unreadableKeys(all, found)
-			if err != nil {
-				return nil, err
+	found := slices.Clone(before)
+	var err error
+	for range unreadableRetries {
+		var got []any
+		got, err = write(ctx, db, func(s *session) ([]any, error) {
+			keys := slices.Clone(found)
+			for _, all := range []func() *gremlingo.GraphTraversal{
+				func() *gremlingo.GraphTraversal { return s.g.V().Properties() },
+				func() *gremlingo.GraphTraversal { return s.g.E().Properties() },
+				func() *gremlingo.GraphTraversal { return s.g.V().Properties().Properties() },
+			} {
+				more, probeErr := s.unreadableKeys(all, keys)
+				keys = append(keys, more...)
+				if probeErr != nil {
+					return keys, probeErr
+				}
 			}
-			found = append(found, more...)
+			return keys, nil
+		})
+		if got != nil {
+			found = got
 		}
-		return found, nil
-	})
+		// Only reads were made, so any failure but the end of ctx can be tried again:
+		// how the driver words a connection it has just closed varies.
+		if err == nil || ctx.Err() != nil {
+			break
+		}
+	}
 	if err != nil || len(found) == len(before) {
 		return false
 	}
@@ -67,7 +85,12 @@ func (db *DB) findUnreadable(ctx context.Context) bool {
 	return true
 }
 
-// unreadableKeys tries every key but the known ones on its own.
+// unreadableRetries is how many connections findUnreadable may go through: one
+// for each value the driver cannot read is plenty in practice.
+const unreadableRetries = 4
+
+// unreadableKeys tries every key but the known ones on its own. On an error it
+// returns what it found until then, too.
 func (s *session) unreadableKeys(all func() *gremlingo.GraphTraversal, known []any) (found []any, err error) {
 	keys, err := all().Key().Dedup().ToList()
 	if err != nil {
@@ -78,12 +101,12 @@ func (s *session) unreadableKeys(all func() *gremlingo.GraphTraversal, known []a
 			continue
 		}
 		if err := s.step(); err != nil {
-			return nil, err
+			return found, err
 		}
 		if _, err := all().HasKey(k.Data).Value().ToList(); isUnreadable(err) {
 			found = append(found, k.Data)
 		} else if err != nil {
-			return nil, err
+			return found, err
 		}
 	}
 	return found, nil
