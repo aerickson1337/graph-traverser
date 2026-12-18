@@ -1,0 +1,69 @@
+# A pushed tag v* becomes a draft release on Gitea with `make release`'s files: a
+# binary for each platform and SHA256SUMS. Publish the draft in Gitea's Releases page
+# once it looks right. A pull request that changes how releases are built builds them
+# too, without releasing anything.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths:
+      - .gitea/workflows/release.yml
+      - scripts/release.sh
+      - Makefile
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0} # the tags and main, below
+
+      - uses: actions/setup-go@v7
+        with: {go-version: '1.27.5', cache: false}
+
+      - name: Restore the Go caches
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-release-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-release-${{ hashFiles('go.sum') }}-
+            go-check-${{ hashFiles('go.sum') }}-
+
+      # Only what main's CI has passed: a tag on any other commit is refused.
+      - name: Check the tag is on main
+        if: github.event_name == 'push'
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+
+      - name: Build
+        run: make release VERSION=${{ github.event_name == 'push' && github.ref_name || 'v0.0.0-pr' }}
+
+      - name: Make the draft release
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ secrets.GITEA_TOKEN }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          prev=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          notes=$(git log --no-merges --format='- %s' ${prev:+"$prev.."}"$TAG")
+          id=$(jq -n --arg tag "$TAG" --arg body "$notes" \
+                 '{tag_name: $tag, name: $tag, body: $body, draft: true, prerelease: ($tag | test("-"))}' |
+               curl -fsS -X POST -H "Authorization: token $TOKEN" -H 'Content-Type: application/json' \
+                 --data @- "$API/releases" | jq -r .id)
+          for f in .build/release/*; do
+            curl -fsS -X POST -H "Authorization: token $TOKEN" \
+              -F "attachment=@$f" "$API/releases/$id/assets?name=$(basename "$f")" >/dev/null
+            echo "uploaded $(basename "$f")"
+          done
+          echo "Draft release $TAG: ${{ github.server_url }}/${{ github.repository }}/releases"

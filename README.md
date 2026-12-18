@@ -37,12 +37,16 @@ GRAPH_TRAVERSER_BIND=0.0.0.0                  # IPv4 only, on purpose
 GRAPH_TRAVERSER_ALLOW_HOST=box.example.lan    # only to use a name with a dot in it
 ```
 
-As a plain binary:
+As a plain binary, from a release (Linux, macOS and Windows, amd64 and arm64; the UI
+and the licenses are inside the one file), or with Go:
 
 ```sh
 go install github.com/aerickson1337/graph-traverser@latest   # or: go build .
 graph-traverser -url ws://localhost:8182/gremlin
 ```
+
+Each release has a `SHA256SUMS`; `sha256sum -c --ignore-missing SHA256SUMS` checks a
+download. The same commit and Go version build the same bytes (`make release`).
 
 In the same container as Gremlin Server: see `examples/all-in-one/Dockerfile`.
 Everything after `--` is a command that the viewer starts, and stops with:
@@ -200,6 +204,11 @@ committed, so `go build` and `go install` need no Node; after a change to the UI
 `make web` and commit what it builds. `make check` fails if `web/dist` is not what the
 sources build to. The types of what the API sends are generated from the Go types into
 `web/src/api.gen.ts`, and `make check` fails if they differ, too.
+
+To release: tag a commit on main (`git tag v0.1.0 && git push origin v0.1.0`). The
+release workflow builds the files with `make release` and makes a draft release on
+Gitea; publish it there once it looks right. A tag with a `-` in it, like `v0.2.0-rc.1`,
+is marked as a pre-release.
 
 ### Licenses
 

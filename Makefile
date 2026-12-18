@@ -9,7 +9,7 @@ VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || ech
 # Caps memory on a host that has the `capped` wrapper, and does nothing elsewhere.
 CAPPED        := $(if $(shell command -v capped),CAP=3G capped)
 
-.PHONY: build web web-check api image check lint lint-fix test test-ui test-live test-e2e dev hooks licenses
+.PHONY: build web web-check api image release check lint lint-fix test test-ui test-live test-e2e dev hooks licenses
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o graph-traverser .
@@ -27,6 +27,10 @@ web-check: node_modules
 # After a change to what the API sends: the TypeScript types of it, in web/src/api.gen.ts.
 api:
 	go test ./internal/server -run TestAPITypes -update
+
+# The release files, into .build/release: a binary for each platform, and SHA256SUMS.
+release:
+	scripts/release.sh $(VERSION)
 
 image:
 	docker build --build-arg VERSION=$(VERSION) -t graph-traverser .
