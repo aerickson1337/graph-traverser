@@ -194,5 +194,22 @@ that is installed, or the one at `CHROME_PATH`; a failed one leaves a trace in
 | `test/unit`, `test/ui`, `test/e2e` | JavaScript tests, from small to whole |
 
 The UI in `web/` is plain JavaScript modules with no build step; rebuild the
-binary to pick up a change. `web/vendor` holds Cytoscape.js and its fCoSE layout
-(MIT), and the typefaces Space Grotesk and JetBrains Mono (OFL). See `LICENSES.txt`.
+binary to pick up a change.
+
+### Licenses
+
+graph-traverser is MIT. Everything built into it is MIT, BSD or Apache 2.0, apart from
+the two typefaces (SIL Open Font License, which lets them be bundled with any program).
+`graph-traverser licenses` prints all their licenses and notices, which must come with
+every copy of the binary or the image. The image adds only Alpine's list of CA
+certificates (Mozilla's, MPL 2.0).
+
+- `web/vendor` holds Cytoscape.js and its fCoSE layout, and the typefaces Space Grotesk
+  and JetBrains Mono, as published. `scripts/vendor.sh` says where each file came from
+  and downloads it again; `make check` fails if one of them changes.
+  Their licenses are in `web/vendor/LICENSES.txt`.
+- `web/vendor/GO-LICENSES.txt` holds those of the Go modules. After a change to
+  `go.mod`, run `make licenses`; `make check` fails until then.
+- The example datasets are downloaded, not part of the repository: air routes (Apache
+  2.0), Northwind (MIT, Microsoft), and the two that ship with Gremlin Server (Apache
+  2.0). `examples/datasets/fetch.sh` puts their licenses in `data/licenses`.

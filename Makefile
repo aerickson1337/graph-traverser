@@ -7,7 +7,7 @@ VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || ech
 # Caps memory on a host that has the `capped` wrapper, and does nothing elsewhere.
 CAPPED        := $(if $(shell command -v capped),CAP=3G capped)
 
-.PHONY: build image check lint lint-fix test test-ui test-live test-e2e dev hooks
+.PHONY: build image check lint lint-fix test test-ui test-live test-e2e dev hooks licenses
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o graph-traverser .
@@ -16,6 +16,12 @@ image:
 	docker build --build-arg VERSION=$(VERSION) -t graph-traverser .
 
 check: lint test
+	scripts/vendor.sh check
+	scripts/go-licenses.sh check
+
+# After a change to go.mod: the licenses of the Go modules, which the binary carries.
+licenses:
+	scripts/go-licenses.sh
 
 lint: node_modules
 	$(CAPPED) $(GOLANGCI_LINT) run ./...

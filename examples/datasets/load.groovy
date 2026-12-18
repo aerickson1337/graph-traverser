@@ -29,27 +29,48 @@ def once = { name, fill ->
 
 def fromFile = { path -> return { graph -> traversal().withEmbedded(graph).io(path).read().iterate() } }
 
-// Enough CSV for these files: quoted fields, with "" for a quote inside one.
-def csv = { name ->
-  def rows = [], row = [], field = new StringBuilder(), quoted = false
-  def text = new File("/datasets/northwind/${name}.csv").getText('UTF-8').replace('\r', '')
-  if (!text.endsWith('\n')) text += '\n'
-  for (int i = 0; i < text.length(); i++) {
-    char c = text.charAt(i)
-    if (quoted) {
-      if (c != '"' as char) field.append(c)
-      else if (i + 1 < text.length() && text.charAt(i + 1) == '"' as char) { field.append(c); i++ }
-      else quoted = false
-    } else if (c == '"' as char) quoted = true
-    else if (c == ',' as char || c == '\n' as char) {
-      row << field.toString(); field.setLength(0)
-      if (c == '\n' as char) { rows << row; row = [] }
-    } else field.append(c)
+// Enough of Microsoft's script for SQL Server to read its rows: INSERT statements with
+// numbers, NULL, 'text' (N'text' too, with '' for a quote) and pictures as 0x....
+// Every value comes back as text, or null. Names start in lower case: CategoryID is categoryID.
+def unnamed = [
+  'Customers': ['CustomerID', 'CompanyName', 'ContactName', 'ContactTitle', 'Address', 'City', 'Region', 'PostalCode', 'Country', 'Phone', 'Fax'],
+  'Order Details': ['OrderID', 'ProductID', 'UnitPrice', 'Quantity', 'Discount'],
+]
+def rows = [:]
+def table = { name ->
+  if (rows.isEmpty()) {
+    def s = new File('/datasets/northwind.sql').getText('UTF-8')
+    def at = s =~ /(?m)^INSERT\s+(?:INTO\s+)?"([^"]+)"\s*(?:\(([^)]*)\))?\s*VALUES\s*\(/
+    while (at.find()) {
+      def columns = at.group(2) ? at.group(2).split(',').collect { it.trim().replace('"', '') } : unnamed[at.group(1)]
+      def values = []
+      int i = at.end()
+      while (true) {
+        while (Character.isWhitespace(s.charAt(i))) i++
+        if (s.charAt(i) == 'N' as char && s.charAt(i + 1) == "'" as char) i++
+        if (s.charAt(i) == "'" as char) {
+          def text = new StringBuilder()
+          for (i++; ; i++) {
+            if (s.charAt(i) != "'" as char) text.append(s.charAt(i))
+            else if (s.charAt(i + 1) == "'" as char) { text.append("'"); i++ }
+            else { i++; break }
+          }
+          values << text.toString()
+        } else {
+          int end = i
+          while (s.charAt(end) != ',' as char && s.charAt(end) != ')' as char) end++
+          def word = s.substring(i, end).trim()
+          values << (word == 'NULL' || word.startsWith('0x') ? null : word)
+          i = end
+        }
+        while (Character.isWhitespace(s.charAt(i))) i++
+        if (s.charAt(i++) == ')' as char) break
+      }
+      if (columns.size() != values.size()) throw new IllegalStateException("${at.group(1)}: ${values.size()} values for ${columns.size()} columns")
+      rows.computeIfAbsent(at.group(1)) { [] } << [columns.collect { it[0].toLowerCase() + it.substring(1) }, values].transpose().collectEntries { it }
+    }
   }
-  def head = rows.remove(0)
-  // A few values have a comma but no quotes. What follows it starts with a space.
-  rows.each { r -> for (int i = 1; r.size() > head.size() && i < r.size(); i++) if (r[i].startsWith(' ')) { r[i - 1] += ',' + r[i]; r.remove(i--) } }
-  rows.findAll { it.size() >= head.size() }.collect { r -> [head, r].transpose().collectEntries { it } }
+  rows[name] ?: []
 }
 
 def northwind = { graph ->
@@ -57,43 +78,48 @@ def northwind = { graph ->
   // Ids and links are left out, since edges say the same; so are the embedded pictures.
   def skip = ['picture', 'photo', 'photoPath', 'homePage', 'reportsTo', 'shipVia'] as Set
   def typed = { key, v ->
-    if (key in ['unitPrice', 'freight', 'discount']) return v as BigDecimal
+    if (key in ['unitPrice', 'freight']) return (v as BigDecimal).setScale(2) // money
+    if (key == 'discount') return v as BigDecimal
     if (key in ['unitsInStock', 'unitsOnOrder', 'reorderLevel', 'quantity']) return v as Integer
     if (key == 'discontinued') return v == '1'
-    if (key.endsWith('Date')) return java.sql.Timestamp.valueOf(v) as Date
+    if (key.endsWith('Date')) {
+      def format = new java.text.SimpleDateFormat('M/d/yyyy')
+      format.timeZone = TimeZone.getTimeZone('UTC')
+      return format.parse(v)
+    }
     v
   }
   def fill = { element, row ->
-    row.each { k, v -> if (!k.endsWith('ID') && !skip.contains(k) && v && v != 'NULL') element.property(k, typed(k, v)) }
+    row.each { k, v -> if (!k.endsWith('ID') && !skip.contains(k) && v) element.property(k, typed(k, v)) }
     element
   }
-  def load = { label, file, id -> csv(file).each { r ->
+  def load = { label, file, id -> table(file).each { r ->
     def v = fill(graph.addVertex(T.label, label), r)
     if (label == 'employee') v.property('name', "${r.firstName} ${r.lastName}".toString())
     else if (label == 'order') v.property('name', "order ${r.orderID}".toString())
     else if (r["${label}Name"] || r.companyName) v.property('name', r["${label}Name"] ?: r.companyName)
     known[[label, r[id]]] = v
   } }
-  load('category', 'categories', 'categoryID')
-  load('supplier', 'suppliers', 'supplierID')
-  load('product', 'products', 'productID')
-  load('customer', 'customers', 'customerID')
-  load('employee', 'employees', 'employeeID')
-  load('shipper', 'shippers', 'shipperID')
-  load('order', 'orders', 'orderID')
+  load('category', 'Categories', 'categoryID')
+  load('supplier', 'Suppliers', 'supplierID')
+  load('product', 'Products', 'productID')
+  load('customer', 'Customers', 'customerID')
+  load('employee', 'Employees', 'employeeID')
+  load('shipper', 'Shippers', 'shipperID')
+  load('order', 'Orders', 'orderID')
   def link = { a, name, b -> a && b ? a.addEdge(name, b) : null }
-  csv('products').each { r ->
+  table('Products').each { r ->
     link(known[['product', r.productID]], 'in_category', known[['category', r.categoryID]])
     link(known[['supplier', r.supplierID]], 'supplies', known[['product', r.productID]])
   }
-  csv('employees').each { r -> link(known[['employee', r.employeeID]], 'reports_to', known[['employee', r.reportsTo]]) }
-  csv('orders').each { r ->
+  table('Employees').each { r -> link(known[['employee', r.employeeID]], 'reports_to', known[['employee', r.reportsTo]]) }
+  table('Orders').each { r ->
     def order = known[['order', r.orderID]]
     link(known[['customer', r.customerID]], 'placed', order)
     link(known[['employee', r.employeeID]], 'handled', order)
     link(order, 'shipped_by', known[['shipper', r.shipVia]])
   }
-  csv('order-details').each { r ->
+  table('Order Details').each { r ->
     def line = link(known[['order', r.orderID]], 'contains', known[['product', r.productID]])
     if (line) fill(line, r)
   }

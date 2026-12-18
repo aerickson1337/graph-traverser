@@ -7,6 +7,9 @@ ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /graph-traverser .
 
 FROM scratch
+# The binary, with its licenses inside (`graph-traverser licenses`), and Alpine's
+# certificate list (Mozilla's, MPL 2.0) for wss:// servers.
+LABEL org.opencontainers.image.licenses="MIT"
 COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
 COPY --from=build /graph-traverser /graph-traverser
 USER 65532:65532

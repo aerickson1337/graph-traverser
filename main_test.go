@@ -1,6 +1,8 @@
 package main
 
 import (
+	"runtime/debug"
+	"strings"
 	"testing"
 
 	"github.com/aerickson1337/graph-traverser/internal/server"
@@ -37,6 +39,31 @@ func TestGremlinURL(t *testing.T) {
 		got, err := gremlinURL(in, false)
 		if got != want || (err != nil) != (want == "") {
 			t.Errorf("%q: got %q, %v", in, got, err)
+		}
+	}
+}
+
+// Every module built into the binary must have its license in what `licenses` prints.
+func TestLicenses(t *testing.T) {
+	if _, err := parseOptions([]string{"licenses"}); err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := licenses(&out); err != nil {
+		t.Fatal(err)
+	}
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Skip("no build info")
+	}
+	for _, want := range []string{"Copyright (c) 2026 aerickson1337", "The Go standard library", "Apache TinkerPop", "The Cytoscape Consortium", "SIL Open Font License"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("no %q", want)
+		}
+	}
+	for _, m := range info.Deps {
+		if !strings.Contains(out.String(), "== "+m.Path+" ") {
+			t.Errorf("no license for %s", m.Path)
 		}
 	}
 }

@@ -20,8 +20,10 @@ with Compose and about 2 GB of memory.
    ```
 
 Then open `https://` and your domain. Caddy gets the certificate by itself. The datasets
-are downloaded while building and are part of the image, so keep that image private:
-Northwind comes without a license.
+are downloaded while building and are part of the image, with their licenses in
+`/datasets/licenses`. The image of the database is built on TinkerPop's, which also
+holds programs under the GPL (from Alpine and the JDK): fine to run, but if you give
+the image to someone, the GPL's terms come with it.
 
 | | |
 |---|---|

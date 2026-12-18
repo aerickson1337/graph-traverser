@@ -19,6 +19,7 @@ const usage = `graph-traverser: browse and edit a Gremlin graph in the browser.
   graph-traverser [flags]                  connect to a Gremlin server
   graph-traverser [flags] -- command ...   also start the server, and stop with it
   graph-traverser healthcheck              exit 0 if a local viewer answers
+  graph-traverser licenses                 the licenses of the code built into it
 
 Every flag can also be set by an environment variable: -read-only is
 GRAPH_TRAVERSER_READ_ONLY. The password has no flag, because other users can see
@@ -66,7 +67,7 @@ func parseOptions(args []string) (*options, error) {
 	}
 	opt.command = fl.Args()
 	embedded := slices.Contains(args, "--")
-	if len(opt.command) > 0 && !embedded && opt.command[0] != "healthcheck" {
+	if len(opt.command) > 0 && !embedded && !slices.Contains([]string{"healthcheck", "licenses"}, opt.command[0]) {
 		return nil, fmt.Errorf("unexpected argument %q (put -- before a command to run)", opt.command[0])
 	}
 	if opt.server.Limit < 1 {
