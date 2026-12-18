@@ -1,7 +1,7 @@
 import { TEAMS, expect, test } from '../support/e2e.js';
 
 const table = (app) => ({
-  which: app.page.locator('#view-table select'),
+  which: (label) => app.page.locator('#view-table .table-labels button', { hasText: label }).click(),
   filter: app.page.locator('#table-filter'),
   row: (text) => app.page.locator('#view-table tbody tr', { hasText: text }),
   sort: (key) => app.page.locator('#view-table th').getByRole('button', { name: key }).click(),
@@ -35,8 +35,8 @@ test('edges in the table, and from there to the graph', async ({ app, main, grem
   await app.open(main.address);
   await app.view('table');
   const t = table(app);
-  await t.which.selectOption({ label: 'knows (2)' });
-  expect((await t.column('from')).sort()).toEqual(['Ada', 'Ben']);
+  await t.which('knows');
+  expect((await t.column('from')).map((x) => x.split(' → ')[0]).sort()).toEqual(['Ada', 'Ben']);
   await t.row('chess club').click();
   await app.button('View in graph').click();
   await app.settled();

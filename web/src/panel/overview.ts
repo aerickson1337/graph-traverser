@@ -35,7 +35,7 @@ function draftList() {
 export function drawMany(sel: Key[]) {
   const vertices = sel.filter(isVertex);
   pane().replaceChildren(h('h2', {}, countText(vertices.length, sel.length - vertices.length)),
-    h('div', { class: 'row' },
+    h('div', { class: 'row actions' },
       h('button', { disabled: !vertices.length, onclick: () => { setView('graph'); showOnly(vertices); } }, state.view === 'graph' ? 'Show only these' : 'View in graph'),
       state.view === 'graph' && h('button', { disabled: !vertices.length, onclick: () => hide(vertices) }, 'Hide'),
       h('button', { onclick: () => copyJSON(sel.flatMap((k) => element(k) ?? [])) }, 'Copy as JSON'),

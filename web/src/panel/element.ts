@@ -57,7 +57,7 @@ function actions(el: Element) {
   const v = isVertex(el.key) ? el.key : null;
   const onGraph = state.view === 'graph' ? v : null;
   const edit = !state.info.readOnly;
-  return h('div', { class: 'row' },
+  return h('div', { class: 'row actions' },
     h('button', { title: v ? 'Show only this vertex and its neighbors' : 'Show only this edge and its ends', onclick: () => focus(el.key) }, state.view === 'graph' ? 'Focus' : 'View in graph'),
     onGraph && (state.partial || state.visible) && h('button', { onclick: () => widen(onGraph) }, 'Expand'),
     onGraph && h('button', { onclick: () => hide([onGraph]) }, 'Hide'),

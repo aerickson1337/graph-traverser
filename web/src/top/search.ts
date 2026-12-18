@@ -3,7 +3,8 @@ import { element, emit, isVertex, setView, state } from '../model/state.ts';
 import { fetchMore, findRemote, type Hit } from '../model/sync.ts';
 import { endsOf, select } from '../model/scope.ts';
 import { caption, nameOf, styleOf } from '../model/look.ts';
-import { findLoaded, keep, searches, showFound } from '../model/find.ts';
+import { findLoaded, gather, keep, searches, showFound } from '../model/find.ts';
+import { filterBy } from '../views/table.ts';
 import { isEmpty, matchingProp, parse } from '../model/query.ts';
 import { $, h, oops, swatch, toast } from '../lib/dom.ts';
 import { show } from '../lib/value.ts';
@@ -101,8 +102,9 @@ function drawHits(open: boolean) {
 function footer() {
   const text = box().value.trim();
   const act = (run: () => void) => (ev: Event) => { ev.preventDefault(); box().value = ''; box().blur(); run(); };
-  const all = () => { showFound(text).catch(oops); };
-  return h('li', { class: 'for-all' }, h('button', { tabIndex: -1, onmousedown: act(all) }, 'Show all in the graph', h('kbd', {}, 'Shift ⏎')),
+  const inTable = state.view === 'table';
+  const all = () => { (inTable ? gather(text).then(() => { filterBy(text); }) : showFound(text)).catch(oops); };
+  return h('li', { class: 'for-all' }, h('button', { tabIndex: -1, onmousedown: act(all) }, inTable ? 'List all in the table' : 'Show all in the graph', h('kbd', {}, 'Shift ⏎')),
     !searches.includes(text) && h('button', { tabIndex: -1, onmousedown: act(() => { keep(text); toast('Saved in the pane on the left'); }) }, 'Save this search'));
 }
 

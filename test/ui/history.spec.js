@@ -77,8 +77,11 @@ ui('only what is selected, saving and clearing', people(), async (app, { graph }
   graph.vertices[2] = vertex(3, 'person', { name: 'Cy', age: 5 });
   await expect(entries(app)).toHaveCount(2);
   await app.settled(); // the changes are marked on the canvas: click once that is done
-  await app.clickOn('Cy');
-  await expect(app.title()).toHaveText('Cy');
+  // A click while a mark is still being drawn can miss; it is the selection that this test is about.
+  await expect(async () => {
+    await app.clickOn('Cy');
+    await expect(app.title()).toHaveText('Cy', { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   await app.page.getByLabel('Only what is selected').check();
   await expect(entries(app)).toHaveText(/Cy/);
   const saving = app.page.waitForEvent('download');

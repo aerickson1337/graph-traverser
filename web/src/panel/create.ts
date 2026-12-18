@@ -42,10 +42,10 @@ export function leave() {
   stopConnect();
 }
 
-export function newVertex({ at, copy }: { at?: Point; copy?: Element } = {}) {
+export function newVertex({ at, copy, label: asked }: { at?: Point; copy?: Element; label?: string } = {}) {
   if (state.info.readOnly) return;
   stopConnect();
-  const label = copy?.label ?? countLabels(state.vertices)[0]?.[0] ?? '';
+  const label = copy?.label ?? asked ?? countLabels(state.vertices)[0]?.[0] ?? '';
   mode = { kind: 'vertex', at, label, id: '', idType: 'string', rows: copy ? copyRows(copy) : suggest('vertex', label) };
   if (state.selection.length) { state.selection = []; emit('selection'); } else emit('panel');
   focusLabel();

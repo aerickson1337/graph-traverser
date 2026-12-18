@@ -29,7 +29,8 @@ export function findLoaded(query: Query): Element[] {
 }
 
 /** Shows only what fits on the graph, and the ends of edges that do. Returns how many elements fit. */
-export async function showFound(typed: string) {
+/** Everything that matches, loading what was not loaded yet. */
+export async function gather(typed: string) {
   const query = parse(typed);
   let found = findLoaded(query);
   if (state.partial || state.edgesCut) {
@@ -37,6 +38,11 @@ export async function showFound(typed: string) {
     if (more.length) await fetchMore(more.flatMap((el) => ('out' in el ? [el.out, el.in] : [el.id])));
     found = [...found, ...more.flatMap((el) => element(el.key) ?? [])];
   }
+  return found;
+}
+
+export async function showFound(typed: string) {
+  const found = await gather(typed);
   if (!found.length) return 0;
   for (const el of found) state.hidden.delete(`${isVertex(el.key) ? 'v' : 'e'}:${el.label}`);
   const ends = new Set(found.flatMap((el) => endsOf(el.key)));

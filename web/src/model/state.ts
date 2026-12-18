@@ -57,7 +57,7 @@ export interface Events {
   panel: undefined; // the pane on the right should be drawn again
   form: undefined; // a form is open in it
   busy: string | null; // what the canvas is busy with
-  'new-vertex': { at?: Point; copy?: Element } | undefined;
+  'new-vertex': { at?: Point; copy?: Element; label?: string } | undefined;
   connect: VKey; // start an edge from this vertex
   'connect-cancel': undefined;
   connected: undefined; // drawing an edge ended

@@ -175,17 +175,20 @@ ui('each view has its own panes, and they can be told apart', people(), async (a
   const open = async () => [await app.sidebar.isVisible(), await app.panel.isVisible()];
   const rail = app.page.locator('#left-rail');
   expect(await open()).toEqual([true, true]);
-  await app.view('table');
-  expect(await open()).toEqual([false, true]);
-  await expect(rail, 'a folded pane says what it is').toContainText('Labels and layout');
   await rail.click();
-  expect(await open()).toEqual([true, true]);
+  await expect(rail, 'a folded pane says what it is').toContainText('Labels and layout');
+  expect(await open()).toEqual([false, true]);
+  await app.view('table');
+  expect(await open(), 'the table lists its own labels, and has properties only for a row').toEqual([false, false]);
+  await expect(rail).toBeHidden();
+  await app.page.locator('#view-table tbody tr', { hasText: 'Ben' }).click();
+  expect(await open()).toEqual([false, true]);
+  await app.page.locator('#right-rail').click();
+  expect(await open(), 'its rail closes it, and lets go of the row').toEqual([false, false]);
   await app.view('schema');
   expect(await open()).toEqual([false, false]);
-  await expect(rail).toBeHidden();
   await app.page.reload();
-  await app.view('table');
-  expect(await open(), 'remembered').toEqual([true, true]);
+  expect(await open(), 'remembered').toEqual([false, true]);
 });
 
 ui('an id that is used again shows what it is now', people(), async (app, server) => {
