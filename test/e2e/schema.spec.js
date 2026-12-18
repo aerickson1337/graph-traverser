@@ -57,14 +57,14 @@ test('a schema file with a mistake says what it is', async ({ app, main, gremlin
   await expect(app.dialog.getByRole('button', { name: 'Generate' })).toBeDisabled();
 });
 
-test('the map can be dragged larger and fitted', async ({ app, main, gremlin }) => {
+test('the map can be made wider and fitted', async ({ app, main, gremlin }) => {
   await gremlin(TEAMS);
   await app.open(main.address);
   await app.view('schema');
   const map = app.page.locator('#schema-map');
   await expect(map.getByRole('button', { name: 'Fit' })).toBeVisible();
-  const before = (await map.boundingBox()).height;
+  const before = (await map.boundingBox()).width;
   await app.page.locator('#schema-split').focus();
-  await app.page.keyboard.press('ArrowUp');
-  expect((await map.boundingBox()).height).toBeLessThan(before - 10);
+  await app.page.keyboard.press('ArrowRight');
+  expect((await map.boundingBox()).width).toBeGreaterThan(before + 10);
 });

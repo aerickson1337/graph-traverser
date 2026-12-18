@@ -14,6 +14,20 @@ export const vertex = (id, label, o = {}) => ({ id: typed(id), label, props: pro
 export const edge = (id, out, label, to, o = {}) => ({ id: typed(id), label, out: typed(out), in: typed(to), props: props(o) });
 const key = (id) => `${id.t}:${id.v}`;
 
+const tally = (list, keyOf) => [...list.reduce((m, x) => m.set(keyOf(x), [...(m.get(keyOf(x)) ?? []), x]), new Map())];
+
+/** What internal/server's schema says: labels by count, with their properties and types, and how labels connect. */
+function schemaOf({ vertices, edges }) {
+  const labels = (list) => tally(list, (el) => el.label).map(([label, els]) => ({ label, count: els.length, seen: els.length,
+    props: tally(els.flatMap((el) => el.props), (p) => p.key).map(([k, ps]) => ({ key: k, on: ps.length,
+      types: Object.fromEntries(tally(ps, (p) => p.value.t).map(([t, n]) => [t, n.length])) })) }))
+    .sort((a, b) => b.count - a.count);
+  const labelOf = new Map(vertices.map((v) => [key(v.id), v.label]));
+  const connections = tally(edges, (e) => `${labelOf.get(key(e.out))}\n${e.label}\n${labelOf.get(key(e.in))}`)
+    .map(([k, es]) => { const [from, label, to] = k.split('\n'); return { from, edge: label, to, count: es.length }; });
+  return { vertices: labels(vertices), edges: labels(edges), connections, sampled: false };
+}
+
 /** delay is called with each request's path and body, and says how many milliseconds to hold it up. */
 export async function serve({ vertices, edges, limit = 2000, delay = () => 0, info = {} }) {
   const graph = { vertices: [...vertices], edges: [...edges] };
@@ -39,7 +53,7 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
       const found = graph.edges.filter(matching(text)).slice(0, 50);
       return { vertices: graph.vertices.filter(matching(text)).slice(0, 50), edges: found, ends: some(found.flatMap((e) => [e.out, e.in])).vertices };
     },
-    schema: () => ({ vertices: [{ label: 'person', count: 2, seen: 2, props: [] }], edges: [], connections: [], sampled: false }),
+    schema: () => schemaOf(graph),
     vertex: add('vertices'),
     edge: add('edges'),
   };

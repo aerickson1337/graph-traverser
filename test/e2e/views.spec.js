@@ -48,12 +48,17 @@ test('the schema counts everything, and points out mixed types', async ({ app, m
   await gremlin("g.V().has('name', 'Cy').property('age', 'old').iterate()");
   await app.open(main.address);
   await app.view('schema');
-  const lists = app.page.locator('#schema-lists');
-  await expect(lists).toContainText('2 vertex labels');
-  await expect(lists.locator('tr', { hasText: 'mixed types' })).toContainText(/age.*int \(2\), string \(1\)/);
-  await expect(lists.locator('tr', { hasText: 'joined' })).toContainText('on 1 of 3');
-  await expect(lists.locator('.connections tr', { hasText: 'member_of' })).toContainText(/person.*team.*2/);
-  await lists.getByRole('button', { name: 'team' }).click();
+  const pane = app.page.locator('#schema-pane');
+  await expect(pane).toContainText('2 vertex labels');
+  await expect(pane.locator('.connections tr', { hasText: 'member_of' })).toContainText(/person.*team.*2/);
+  const person = pane.getByRole('button', { name: /^person / });
+  await expect(person.locator('.warn'), 'the list points out a label with mixed types').toBeVisible();
+  await person.click();
+  await expect(pane.locator('tr', { hasText: 'mixed types' })).toContainText(/age.*int \(2\), string \(1\)/);
+  await expect(pane.locator('tr', { hasText: 'joined' })).toContainText('on 1 of 3');
+  await pane.getByRole('button', { name: 'All labels' }).click();
+  await pane.getByRole('button', { name: /^team / }).click();
+  await pane.getByRole('button', { name: 'Open in table' }).click();
   await expect(app.page.locator('#view-table tbody tr')).toHaveCount(1);
 });
 
