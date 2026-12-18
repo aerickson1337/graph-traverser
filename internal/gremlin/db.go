@@ -33,6 +33,8 @@ type DB struct {
 	foundAt    time.Time
 
 	txMu sync.Mutex // the driver's session bookkeeping is not safe for concurrent use
+
+	beforeSave func() // for tests: runs between reading an element and saving an edit of it
 }
 
 // New returns a DB. It does not connect.

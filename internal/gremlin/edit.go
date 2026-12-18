@@ -70,37 +70,38 @@ func one[T any](list []*T, err error) (*T, error) {
 }
 
 // UpdateVertex applies an edit in a single traversal, which graphs with
-// transactions commit or reject as a whole.
+// transactions commit or reject as a whole. The traversal writes only if the
+// properties it changes still hold what was read. On a graph without
+// transactions, such as a plain TinkerGraph, another write can still slip in
+// between that test and the write, but no longer between two requests.
 func (db *DB) UpdateVertex(ctx context.Context, c *graph.Change) (*graph.Vertex, error) {
-	get := func(s *session) (*graph.Vertex, error) { return one(s.vertices(s.g.V(c.ID))) }
-	current, err := read(ctx, db, get)
-	if err != nil {
-		return nil, err
-	}
-	keys, err := c.Check(current.Props, current)
-	if err != nil || len(keys) == 0 {
-		return current, err
-	}
-	err = run(ctx, db, func(s *session) error {
-		t := s.g.V(c.ID)
-		now, want := graph.ByKey(current.Props), graph.ByKey(c.Want)
-		var adds []graph.Prop
-		for _, k := range keys {
-			drop, add := graph.Plan(now[k], want[k])
-			for _, p := range drop {
-				t = t.SideEffect(anon.Properties(k).HasId(p.ID).Drop())
+	return edit(ctx, db, c, editing[graph.Vertex]{
+		get:   func(s *session) (*graph.Vertex, error) { return one(s.vertices(s.g.V(c.ID))) },
+		props: func(v *graph.Vertex) []graph.Prop { return v.Props },
+		save: func(s *session, current *graph.Vertex, keys []string) (bool, error) {
+			t := s.g.V(c.ID)
+			now, want := graph.ByKey(current.Props), graph.ByKey(c.Want)
+			for _, k := range keys {
+				// A value that is written again gets a new id, so the ids say whether
+				// the values are still the ones that were read.
+				t = t.Where(anon.Properties(k).Count().Is(int64(len(now[k]))))
+				for _, p := range now[k] {
+					t = t.Where(anon.Properties(k).HasId(p.ID))
+				}
 			}
-			adds = append(adds, add...)
-		}
-		for _, p := range adds {
-			t = setVertexProp(t, p, len(now[p.Key]) > 1 || len(want[p.Key]) > 1)
-		}
-		return <-t.Iterate()
-	})
-	if err != nil {
-		return nil, err
-	}
-	return read(ctx, db, get)
+			var adds []graph.Prop
+			for _, k := range keys {
+				drop, add := graph.Plan(now[k], want[k])
+				for _, p := range drop {
+					t = t.SideEffect(anon.Properties(k).HasId(p.ID).Drop())
+				}
+				adds = append(adds, add...)
+			}
+			for _, p := range adds {
+				t = setVertexProp(t, p, len(now[p.Key]) > 1 || len(want[p.Key]) > 1)
+			}
+			return saved(t)
+		}})
 }
 
 // UpdateEdge is UpdateVertex for edges, whose properties hold one value each.
@@ -109,30 +110,81 @@ func (db *DB) UpdateEdge(ctx context.Context, c *graph.Change) (*graph.Edge, err
 	if len(want) < len(c.Want) {
 		return nil, errors.New("an edge can hold only one value per property name")
 	}
-	get := func(s *session) (*graph.Edge, error) { return one(s.edges(s.g.E(c.ID))) }
-	current, err := read(ctx, db, get)
-	if err != nil {
-		return nil, err
-	}
-	keys, err := c.Check(current.Props, current)
-	if err != nil || len(keys) == 0 {
-		return current, err
-	}
-	err = run(ctx, db, func(s *session) error {
-		t := s.g.E(c.ID)
-		for _, k := range keys {
-			if list := want[k]; len(list) == 0 {
-				t = t.SideEffect(anon.Properties(k).Drop())
-			} else {
-				t = t.Property(k, list[0].Value)
+	return edit(ctx, db, c, editing[graph.Edge]{
+		get:   func(s *session) (*graph.Edge, error) { return one(s.edges(s.g.E(c.ID))) },
+		props: func(e *graph.Edge) []graph.Prop { return e.Props },
+		save: func(s *session, current *graph.Edge, keys []string) (bool, error) {
+			t := s.g.E(c.ID)
+			now := graph.ByKey(current.Props)
+			for _, k := range keys {
+				switch list := now[k]; {
+				case len(list) == 0:
+					t = t.HasNot(k)
+				case isOpaque(list[0].Value):
+					t = t.Has(k) // a value we could not read cannot be sent back to compare
+				default:
+					t = t.Has(k, list[0].Value)
+				}
 			}
+			for _, k := range keys {
+				if list := want[k]; len(list) == 0 {
+					t = t.SideEffect(anon.Properties(k).Drop())
+				} else {
+					t = t.Property(k, list[0].Value)
+				}
+			}
+			return saved(t)
+		}})
+}
+
+// editTries bounds how often an edit is tried again when the element changes
+// between reading it and writing to it.
+const editTries = 3
+
+// editing says how to read an element of type T and save an edit of it.
+type editing[T any] struct {
+	get   func(*session) (*T, error)
+	props func(*T) []graph.Prop
+	save  func(s *session, current *T, keys []string) (bool, error) // false: what was read has changed
+}
+
+// edit reads an element, checks the change against it and saves it. The save
+// writes only if the keys it changes still hold what was read; otherwise
+// somebody saved in between, and the change is checked again against what they
+// wrote, which usually ends in a conflict.
+func edit[T any](ctx context.Context, db *DB, c *graph.Change, e editing[T]) (*T, error) {
+	for range editTries {
+		current, err := read(ctx, db, e.get)
+		if err != nil {
+			return nil, err
 		}
-		return <-t.Iterate()
-	})
-	if err != nil {
-		return nil, err
+		keys, err := c.Check(e.props(current), current)
+		if err != nil || len(keys) == 0 {
+			return current, err
+		}
+		if db.beforeSave != nil {
+			db.beforeSave()
+		}
+		ok, err := write(ctx, db, func(s *session) (bool, error) { return e.save(s, current, keys) })
+		if err != nil {
+			return nil, err
+		}
+		if ok {
+			return read(ctx, db, e.get)
+		}
 	}
-	return read(ctx, db, get)
+	return nil, ErrBusy
+}
+
+// saved runs a guarded write and reports whether its guards let it through.
+func saved(t *gremlingo.GraphTraversal) (bool, error) {
+	ids, err := t.Id().ToList()
+	return len(ids) > 0, err
+}
+
+func isOpaque(v any) bool {
+	_, ok := v.(graph.Opaque)
+	return ok
 }
 
 // CountEdges returns how many edges would go with these vertices.

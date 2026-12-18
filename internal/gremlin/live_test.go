@@ -251,3 +251,64 @@ func TestTraversalsAreNoScripts(t *testing.T) {
 		}
 	}
 }
+
+// Somebody saves between our read and our write. The write must notice, not
+// save over them or leave both values behind.
+func TestEditRace(t *testing.T) {
+	db, ctx := testDB(t)
+	v := must(db.CreateVertex(ctx, &graph.Vertex{Label: "p", Props: []graph.Prop{
+		{Key: "age", Value: int64(5)}, {Key: "tag", Value: "a"}, {Key: "tag", Value: "b"},
+	}}))(t)
+	meanwhile := func(q string) {
+		db.beforeSave = func() {
+			db.beforeSave = nil
+			script(t, db, q)
+		}
+	}
+
+	meanwhile("g.V().property(single,'age',6L)")
+	change := &graph.Change{ID: v.ID, Base: v.Props, Want: []graph.Prop{{Key: "age", Value: int64(7)}, v.Props[1], v.Props[2]}}
+	var c *graph.Conflict
+	if _, err := db.UpdateVertex(ctx, change); !errors.As(err, &c) || !slices.Equal(c.Keys, []string{"age"}) {
+		t.Fatalf("wanted a conflict on age, got %v", err)
+	}
+
+	v = must(db.UpdateVertex(ctx, &graph.Change{ID: v.ID, Base: v.Props, Want: v.Props}))(t)
+	meanwhile("g.V().properties('tag').hasValue('b').drop()")
+	want := []graph.Prop{v.Props[0], v.Props[1], v.Props[2], {Key: "tag", Value: "c"}}
+	if _, err := db.UpdateVertex(ctx, &graph.Change{ID: v.ID, Base: v.Props, Want: want}); !errors.As(err, &c) {
+		t.Fatalf("wanted a conflict on tag, got %v", err)
+	}
+	if tags := find(must(db.Load(ctx, 10))(t).Vertices[0].Props, "tag"); !slices.Equal(tags, []any{"a"}) {
+		t.Errorf("tags %v", tags)
+	}
+
+	cur := must(db.Load(ctx, 10))(t).Vertices[0]
+	meanwhile("g.V().property(single,'age',6L)")
+	got := must(db.UpdateVertex(ctx, &graph.Change{ID: v.ID, Base: cur.Props, Want: append(slices.Clone(cur.Props), graph.Prop{Key: "new", Value: "x"})}))(t)
+	if find(got.Props, "new")[0] != "x" {
+		t.Errorf("a write to another key blocked the save: %+v", got.Props)
+	}
+
+	// The same value written again meanwhile is no conflict: the edit is checked again and saved.
+	cur = got
+	age := slices.IndexFunc(cur.Props, func(p graph.Prop) bool { return p.Key == "age" })
+	meanwhile("g.V().property(single,'age',6L)")
+	same := slices.Clone(cur.Props)
+	same[age].Value = int64(8)
+	got = must(db.UpdateVertex(ctx, &graph.Change{ID: v.ID, Base: cur.Props, Want: same}))(t)
+	if find(got.Props, "age")[0] != int64(8) {
+		t.Errorf("the edit was not saved after the same value was written meanwhile: %+v", got.Props)
+	}
+
+	b := must(db.CreateVertex(ctx, &graph.Vertex{Label: "p"}))(t)
+	e := must(db.CreateEdge(ctx, &graph.Edge{Label: "knows", Out: v.ID, In: b.ID, Props: []graph.Prop{{Key: "w", Value: int32(1)}}}))(t)
+	meanwhile("g.E().property('w',2)")
+	if _, err := db.UpdateEdge(ctx, &graph.Change{ID: e.ID, Base: e.Props, Want: []graph.Prop{{Key: "w", Value: int32(3)}}}); !errors.As(err, &c) {
+		t.Fatalf("wanted a conflict on the edge, got %v", err)
+	}
+	meanwhile("g.E().properties('w').drop()")
+	if _, err := db.UpdateEdge(ctx, &graph.Change{ID: e.ID, Base: e.Props, Want: []graph.Prop{{Key: "w", Value: int32(3)}}}); !errors.As(err, &c) {
+		t.Fatalf("wanted a conflict on the edge, got %v", err)
+	}
+}
