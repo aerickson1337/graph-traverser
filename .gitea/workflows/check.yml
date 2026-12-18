@@ -1,0 +1,108 @@
+# Everything `make check` checks, and the browser and live tests, on the homelab's
+# Gitea runners (docs: homelab docs/services/ci.md). One job: the runners have four
+# slots for every repo, and these steps share their setup. Jobs have no Docker, so
+# the image is not built here: `make image` locally.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      # A throwaway graph: the live and e2e tests empty it.
+      gremlin:
+        image: tinkerpop/gremlin-server:3.7.4
+        env:
+          JAVA_OPTIONS: -Xms128m -Xmx512m
+        options: --memory 1g
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      # The versions baked into the job image, so nothing is downloaded.
+      - uses: actions/setup-go@v7
+        with: {go-version: '1.27.5', cache: false} # the steps below cache instead
+      - uses: actions/setup-node@v7
+        with: {node-version: '24.22.0', cache: npm, cache-dependency-path: package-lock.json}
+
+      - name: Restore the Go caches
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/go/bin
+          key: go-${{ github.job }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-${{ github.job }}-${{ hashFiles('go.sum') }}-
+            go-${{ github.job }}-
+
+      - name: Install golangci-lint, unless the cached one is the pinned version
+        run: |
+          golangci-lint version 2>/dev/null | grep -q ' 2\.14\.0 ' ||
+            go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
+
+      - run: npm ci --no-fund --no-audit
+
+      # Linting, types, unit tests, web/dist up to date, the Go modules' licenses.
+      - run: make check
+
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/@playwright/test'].version")" >> "$GITHUB_OUTPUT"
+      - name: Restore Chromium
+        id: playwright-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.playwright.outputs.version }}
+      # The image has Chromium's system packages, so no --with-deps.
+      - name: Install Chromium
+        run: |
+          npx playwright install chromium
+          echo "CHROME_PATH=$(node -p "require('playwright-core').chromium.executablePath()")" >> "$GITHUB_ENV"
+
+      - run: make test-ui
+
+      - name: Wait for Gremlin Server
+        run: |
+          for i in $(seq 60); do (exec 3<>/dev/tcp/gremlin/8182) 2>/dev/null && exit 0; sleep 2; done
+          echo "Gremlin Server did not start" >&2; exit 1
+      - run: make test-live
+        env: {GRAPH_TRAVERSER_TEST_URL: 'ws://gremlin:8182/gremlin'}
+      - run: make test-e2e
+        env: {GRAPH_TRAVERSER_TEST_URL: 'ws://gremlin:8182/gremlin'}
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        continue-on-error: true
+        with:
+          name: test-results
+          path: |
+            test-results
+            playwright-report
+
+      - name: Save the Go caches (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+            ~/go/bin
+          key: go-${{ github.job }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+      - name: Save Chromium (main only, once per version)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ steps.playwright.outputs.version }}
