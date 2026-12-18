@@ -44,7 +44,7 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
     return made;
   };
   const api = {
-    info: () => ({ connected: true, limit, neighbors: 200, readOnly: false, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', console: 'groovy', source: 'g', ...info }),
+    info: () => ({ connected: true, limit, neighbors: 200, readOnly: false, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', console: 'groovy', source: 'g', ...info }),
     graph: () => some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit),
     subgraph: ({ ids = [], expand }) => {
       const near = expand ? graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]) : [];

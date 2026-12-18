@@ -20,7 +20,7 @@
 #history-now { flex: 1; min-width: 0; overflow: hidden; }
 #history-counts { display: flex; gap: 12px; white-space: nowrap; color: var(--dim); font-size: 12.5px; }
 #history-counts .sign { display: inline; }
-.entry { display: grid; grid-template-columns: 8.5ch 1ch minmax(80px, 22ch) minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; font: 12px/1.4 var(--mono); }
+.entry { display: grid; grid-template-columns: 11.5ch 1ch minmax(80px, 22ch) minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; font: 12px/1.4 var(--mono); }
 .open #history-now { visibility: hidden; } /* the list shows it */
 #history-now .entry { display: flex; white-space: nowrap; }
 #history-now .entry > * { flex: none; }

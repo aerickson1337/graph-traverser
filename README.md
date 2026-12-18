@@ -143,6 +143,7 @@ Each flag also has an environment variable: `-read-only` is `GRAPH_TRAVERSER_REA
 | `-read-only` | off | Refuse every change. Also turns the console off, since a script can change anything |
 | `-console` | `groovy` | What the console runs. `traversals` is Gremlin and no other code, and `off` is nothing |
 | `-limit` | `2000` | Most vertices to load at once. Above it, use search and Expand |
+| `-caption` | the label | What to write under vertices: property keys to try in order, and `label=key` for one label, as in `name,code` or `airport=code,name`. `(id)` and `(label)` work as keys. Each user can still choose per label in the sidebar |
 | `-source` | `g` | Traversal source |
 | `-username` | | With `GRAPH_TRAVERSER_PASSWORD` |
 | `-skip-tls-verify` | off | For self-signed `wss://` certificates |

@@ -18,7 +18,10 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 	}
 	out := Info{
 		URL: shown, Source: s.Source, ReadOnly: s.ReadOnly, Console: s.Console,
-		Limit: s.Limit, Neighbors: neighborRows, Version: s.Version, Connected: true,
+		Limit: s.Limit, Neighbors: neighborRows, Version: s.Version, Connected: true, Caption: s.Caption,
+	}
+	if out.Caption.Keys == nil {
+		out.Caption = Caption{Keys: []string{}, ByLabel: map[string]string{}}
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()

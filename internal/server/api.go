@@ -12,16 +12,17 @@ import (
 
 // Info describes the viewer and the graph it shows.
 type Info struct {
-	URL          string `json:"url"` // without its login
-	Source       string `json:"source"`
-	ReadOnly     bool   `json:"readOnly"`
-	Console      string `json:"console" ts:"'groovy' | 'traversals' | 'off'"`
-	Limit        int    `json:"limit"`     // most vertices loaded at once
-	Neighbors    int    `json:"neighbors"` // most neighbors added at once
-	Version      string `json:"version"`
-	Connected    bool   `json:"connected"`
-	Transactions bool   `json:"transactions"`
-	Error        string `json:"error,omitempty"` // why it is not connected
+	URL          string  `json:"url"` // without its login
+	Source       string  `json:"source"`
+	ReadOnly     bool    `json:"readOnly"`
+	Console      string  `json:"console" ts:"'groovy' | 'traversals' | 'off'"`
+	Caption      Caption `json:"caption"`   // what to write under vertices, by default
+	Limit        int     `json:"limit"`     // most vertices loaded at once
+	Neighbors    int     `json:"neighbors"` // most neighbors added at once
+	Version      string  `json:"version"`
+	Connected    bool    `json:"connected"`
+	Transactions bool    `json:"transactions"`
+	Error        string  `json:"error,omitempty"` // why it is not connected
 }
 
 // NewElement is a vertex or edge to create. Out and In are for edges, and a

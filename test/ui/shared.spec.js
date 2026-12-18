@@ -15,3 +15,9 @@ ui('a console for traversals only says so, and the corner names the graph', { ..
   await expect(app.page.locator('#results')).toContainText('traversals only');
   await expect(app.page.locator('#conn')).toContainText('northwind');
 });
+
+ui('without -caption, a vertex shows its label', { ...people(), info: { caption: { keys: [], byLabel: {} } } }, async (app) => {
+  expect(await app.names()).toEqual(['person', 'person', 'person', 'team']);
+  await app.page.getByLabel('Caption for person').selectOption('name');
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Cy', 'team']);
+});

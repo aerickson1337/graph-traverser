@@ -8,6 +8,16 @@ export interface Added {
 }
 
 /**
+ * Caption is what the UI writes under each vertex, by default: the value of the
+ * first of Keys that it has, or for the labels in ByLabel that key, and else its
+ * label. Without any, every vertex shows its label.
+ */
+export interface Caption {
+  keys: string[];
+  byLabel: Record<string, string>;
+}
+
+/**
  * ConflictFailure is the answer to an edit of properties that changed since
  * the editor read them: which ones, and the element as it is now.
  */
@@ -91,6 +101,8 @@ export interface Info {
   source: string;
   readOnly: boolean;
   console: 'groovy' | 'traversals' | 'off';
+  /** what to write under vertices, by default */
+  caption: Caption;
   /** most vertices loaded at once */
   limit: number;
   /** most neighbors added at once */

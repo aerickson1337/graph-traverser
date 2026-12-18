@@ -86,3 +86,14 @@ func TestNoInlinedAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestCaptionOption(t *testing.T) {
+	t.Setenv("GRAPH_TRAVERSER_CAPTION", "airport=code,name")
+	opt, err := parseOptions(nil)
+	if err != nil || opt.server.Caption.ByLabel["airport"] != "code" || len(opt.server.Caption.Keys) != 1 {
+		t.Fatalf("from the environment: %+v, %v", opt, err)
+	}
+	if _, err := parseOptions([]string{"-caption", "airport="}); err == nil {
+		t.Error("airport= gave no error")
+	}
+}

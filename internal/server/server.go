@@ -19,6 +19,9 @@ type Config struct {
 	Limit        int    // most vertices to load at once
 	AllowedHosts []string
 	Version      string
+	// Caption says what to write under vertices; see ParseCaption. Each user can
+	// still choose their own per label in the UI.
+	Caption Caption
 }
 
 // What the console runs.

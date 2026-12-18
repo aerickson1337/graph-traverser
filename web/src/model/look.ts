@@ -1,5 +1,5 @@
 // The color, shape and caption that elements get.
-import { element, isVertex, save, saved } from './state.ts';
+import { element, isVertex, save, saved, state } from './state.ts';
 import { show } from '../lib/value.ts';
 import type { Shape } from '../lib/dom.ts';
 import type { Key, Value } from './types.ts';
@@ -25,26 +25,24 @@ export function styleOf(label: string): { color: string; shape: Shape } {
 }
 
 /**
- * The property to write under each vertex of a label, or '(label)' or '(id)'.
- * Missing means the first of NAMES it has, and else its label.
+ * The property each user chose to write under each vertex of a label, or
+ * '(label)' or '(id)'. Missing means what the viewer was started with
+ * (-caption), and else the label.
  */
 export const captions = saved<Record<string, string>>('captions', {});
-
-// Only keys that are a name in any graph: in a real one, key, code or email can
-// be anything, and a label says more than a value picked at random.
-const NAMES = ['name', 'title', 'display_name', 'displayName'];
 
 const shortId = (id: Value) => { const s = show(id); return s.length > 12 ? `${s.slice(0, 8)}…` : s; };
 
 export function caption(v: { id: Value; label: string; props: { key: string; value: Value }[] }) {
-  const wanted = captions[v.label];
-  if (wanted === '(id)') return shortId(v.id);
-  if (wanted === '(label)') return v.label;
-  for (const k of wanted ? [wanted] : NAMES) {
+  const { keys, byLabel } = state.info.caption;
+  const wanted = captions[v.label] ?? byLabel[v.label];
+  for (const k of wanted ? [wanted] : keys) {
+    if (k === '(id)') return shortId(v.id);
+    if (k === '(label)') return v.label;
     const p = v.props.find((x) => x.key === k && x.value.v !== '');
     if (p) { const s = show(p.value); return s.length > 28 ? `${s.slice(0, 27)}…` : s; }
   }
-  return wanted ? shortId(v.id) : v.label;
+  return v.label;
 }
 
 export function nameOf(key: Key): string {

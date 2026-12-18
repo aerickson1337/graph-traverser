@@ -17,7 +17,7 @@ const freePort = () => new Promise((resolve) => {
 /** Starts a viewer and returns its address and a way to stop it. */
 async function viewer(url, ...flags) {
   const port = await freePort();
-  const child = spawn(BINARY, ['-url', url, '-listen', `127.0.0.1:${port}`, '-allow-host', 'gt.test', ...flags], { stdio: 'ignore' });
+  const child = spawn(BINARY, ['-url', url, '-listen', `127.0.0.1:${port}`, '-allow-host', 'gt.test', '-caption', 'name', ...flags], { stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
     try { if ((await fetch(`http://127.0.0.1:${port}/healthz`)).ok) break; } catch { /* not up yet */ }
     await new Promise((r) => { setTimeout(r, 50); });

@@ -49,23 +49,27 @@ test('a match by value wins over one by name', () => {
   assert.equal(matches(v, parse('zzz')), false);
 });
 
-test('captions fall back to the label, and can be chosen', () => {
+test('captions are the label, unless the viewer was started with keys, or the user chose one', () => {
   const [ada, old] = [...state.vertices.values()];
   assert.ok(ada && old);
-  assert.deepEqual([caption(ada), caption(old)], ['Ada', 'person']);
+  assert.deepEqual([caption(ada), caption(old)], ['person', 'person']);
   assert.equal(nameOf(old.key), 'person 2'); // in a list, which one
-  captions['person'] = 'age';
-  assert.deepEqual([caption(ada), caption(old)], ['41', 'old']);
+  state.info.caption = { keys: ['code', 'name'], byLabel: {} };
+  assert.deepEqual([caption(ada), caption(old)], ['Ada', 'person'], 'the first key each has, else the label');
+  state.info.caption = { keys: ['name'], byLabel: { person: 'age' } };
+  assert.deepEqual([caption(ada), caption(old)], ['41', 'old'], 'one label its own key');
   captions['person'] = '(id)';
-  assert.deepEqual([caption(ada), caption(old)], ['1', '2']);
+  assert.deepEqual([caption(ada), caption(old)], ['1', '2'], "the user's choice wins");
   captions['person'] = '(label)';
   assert.deepEqual([caption(ada), caption(old)], ['person', 'person']);
   delete captions['person'];
+  state.info.caption = { keys: [], byLabel: {} };
 });
 
-test('only a real name is picked by itself, not a key or code', () => {
-  assert.equal(caption({ id: { t: 'int', v: '7' }, label: 'airport', props: [{ key: 'code', value: { t: 'string', v: 'AUS' } }] }), 'airport');
-  assert.equal(caption({ id: { t: 'int', v: '7' }, label: 'film', props: [{ key: 'title', value: { t: 'string', v: 'Heat' } }] }), 'Heat');
+test('a key the vertex does not have falls back to its label', () => {
+  captions['person'] = 'nickname';
+  assert.equal(caption({ id: { t: 'int', v: '7' }, label: 'person', props: [] }), 'person');
+  delete captions['person'];
 });
 
 test('large whole numbers sort right', () => {
