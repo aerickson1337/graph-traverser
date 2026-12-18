@@ -42,10 +42,14 @@ type server struct {
 }
 
 // New returns the viewer's HTTP handler.
-func New(db *gremlin.DB, cfg Config) http.Handler {
+func New(db *gremlin.DB, cfg Config) (http.Handler, error) {
+	assets, err := newStatic(cfg.Assets)
+	if err != nil {
+		return nil, err
+	}
 	s := &server{cfg, db}
 	mux := http.NewServeMux()
-	mux.Handle("GET /", http.FileServerFS(cfg.Assets))
+	mux.Handle("GET /", assets)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
 	mux.HandleFunc("GET /api/info", s.info)
 	mux.HandleFunc("GET /api/graph", s.load)
@@ -64,5 +68,5 @@ func New(db *gremlin.DB, cfg Config) http.Handler {
 	mux.HandleFunc("POST /api/generate", s.writes(answer(s.generate)))
 	// The console counts as a write: there is no telling what a script will do.
 	mux.HandleFunc("POST /api/console", s.writes(answer(s.console)))
-	return s.guard(http.NewCrossOriginProtection().Handler(mux))
+	return s.guard(http.NewCrossOriginProtection().Handler(mux)), nil
 }

@@ -14,8 +14,17 @@ import (
 func handler(cfg Config) http.Handler {
 	cfg.Assets = fstest.MapFS{"index.html": {Data: []byte("hi")}}
 	cfg.Limit = 10
-	// Nothing listens on this port, so a request that gets through answers 503.
-	return New(gremlin.New(gremlin.Config{URL: "ws://127.0.0.1:1/gremlin", TraversalSource: "g", Timeout: time.Second}), cfg)
+	return newHandler(cfg)
+}
+
+// newHandler is the viewer with cfg's assets. Nothing listens on its database's
+// port, so a request that gets through to it answers 503.
+func newHandler(cfg Config) http.Handler {
+	h, err := New(gremlin.New(gremlin.Config{URL: "ws://127.0.0.1:1/gremlin", TraversalSource: "g", Timeout: time.Second}), cfg)
+	if err != nil {
+		panic(err)
+	}
+	return h
 }
 
 // do sends a GET, or a POST if there is a body.

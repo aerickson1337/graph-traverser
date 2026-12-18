@@ -20,11 +20,15 @@ import (
 func serve(ctx context.Context, opt *options) error {
 	db := gremlin.New(opt.db)
 	defer db.Close()
+	handler, err := server.New(db, opt.server)
+	if err != nil {
+		return err
+	}
 	ln, err := new(net.ListenConfig).Listen(ctx, "tcp", opt.listen)
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: server.New(db, opt.server)}
+	srv := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: handler}
 	done := make(chan error, 2)
 	if len(opt.command) > 0 {
 		if startErr := start(ctx, opt.command, done); startErr != nil {
