@@ -11,13 +11,17 @@ export class History {
   start: number | null = null;
   last: number | null = null; // when the graph was last looked at
 
-  /** Notes that the graph was read at this time. Returns when the time before it, that nobody saw, began. */
-  look(at: number, why: string): number | undefined {
+  /**
+   * Notes that the graph was read at this time, by a request sent at sent: one
+   * the server held until something changed saw all the time it was held.
+   * Returns when the time before it, that nobody saw, began.
+   */
+  look(at: number, why: string, sent = at): number | undefined {
     this.start ??= at;
     const from = this.last;
     this.last = at;
-    if (from === null || at - from <= BLIND) return undefined;
-    this.gaps.push({ from, to: at, why });
+    if (from === null || sent - from <= BLIND) return undefined;
+    this.gaps.push({ from, to: sent, why });
     return from;
   }
 
@@ -40,6 +44,23 @@ export class History {
   }
 
   clear(now: number) { Object.assign(this, { batches: [], gaps: [], start: now }); }
+}
+
+/**
+ * Joins the gaps that are less than one column apart, which would otherwise be
+ * drawn on top of each other: a tab hidden now and then makes many short ones.
+ */
+export function merged(gaps: readonly Gap[], close: number): (Gap & { n: number })[] {
+  const out: (Gap & { n: number })[] = [];
+  for (const g of gaps) {
+    const prev = out.at(-1);
+    if (prev && g.from - prev.to < close) {
+      prev.to = Math.max(prev.to, g.to);
+      prev.n++;
+      if (prev.why !== g.why) prev.why = 'not watching'; // some of it with no connection: the title says when
+    } else out.push({ ...g, n: 1 });
+  }
+  return out;
 }
 
 export type Bin = Record<What, number> & { i: number; batch: Batch };

@@ -51,7 +51,7 @@ ui('time that nobody looked is marked, and what is found after it is not given a
   graph.vertices.push(vertex(5, 'person', { name: 'Eve' }));
   await app.page.waitForTimeout(11_000);
   await app.page.locator('#refresh').click();
-  await expect(app.page.locator('#timeline .gap')).toHaveText('not watching');
+  await expect(app.page.locator('#timeline .gap')).toHaveAttribute('title', /: not watching\. /); // too narrow to say it on the strip
   await expect(entries(app)).toHaveText(/by \d\d:\d\d:\d\d.*Eve/);
 });
 

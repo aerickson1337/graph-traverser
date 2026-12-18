@@ -1,7 +1,7 @@
 // The strip that shows when something changed: added and changed stand on the
 // line, removed hangs below it, and stripes mark when nobody was looking.
 import { state } from '../model/state.ts';
-import { bins } from '../model/history.ts';
+import { bins, merged } from '../model/history.ts';
 import { $, clock, h } from '../lib/dom.ts';
 import type { Batch, What } from '../model/types.ts';
 import type { Bin } from '../model/history.ts';
@@ -13,6 +13,8 @@ const WIDE = 10; // pixels for each column
 const tall = (n: number, most: number) => (n ? Math.min(most, 4 + 4 * Math.log2(n + 1)) : 0);
 
 const why = () => (state.error ? 'no connection' : 'not watching');
+
+const SAYS = 100; // pixels a gap needs to say why: narrower ones are only striped
 
 /** What part of the history to show: the last minutes, or since the page was opened. */
 export function span(minutes: number) {
@@ -39,8 +41,11 @@ export function drawTimeline(minutes: number, chosen: Batch | undefined) {
       bar('changed', up - added, DOWN + 1), bar('added', added, DOWN + 1 + up - added), bar('removed', tall(b.removed, DOWN), DOWN - tall(b.removed, DOWN)));
     return Object.assign(tick, { batch: b.batch }) as Tick;
   });
-  const gaps = state.history.gapsUntil(Date.now(), why()).filter((g) => g.to > from).map((g) => h('span', { class: 'gap', style: `left:${at(g.from)}%;width:${at(g.to) - at(g.from)}%`,
-    title: `${clock(g.from)} to ${clock(g.to)}: ${g.why}. Changes from then show up at the end of it.` }, h('span', {}, g.why)));
+  const gaps = merged(state.history.gapsUntil(Date.now(), why()).filter((g) => g.to > from), (to - from) / columns).map((g) => {
+    const wide = (box.clientWidth * (at(g.to) - at(g.from))) / 100 >= SAYS;
+    return h('span', { class: 'gap', style: `left:${at(g.from)}%;width:${at(g.to) - at(g.from)}%`,
+      title: `${clock(g.from)} to ${clock(g.to)}: ${g.why}${g.n > 1 ? `, ${g.n} times` : ''}. Changes from then show up at the end of it.` }, wide && h('span', {}, g.why));
+  });
   const { start } = state.history;
   box.replaceChildren(h('span', { class: 'line' }), ...gaps,
     start !== null && start > from ? h('span', { class: 'start', style: `left:${at(start)}%`, title: `The history starts at ${clock(start)}, when this page was opened or the history was cleared` }) : '', ...ticks);

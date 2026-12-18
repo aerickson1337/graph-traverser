@@ -35,6 +35,7 @@ export async function refresh({ quiet = false, full = false, wait = 0, still = (
     const started = epoch;
     const known = state.partial && !full; // a large graph: look only at what is loaded
     let res: Look;
+    const sent = Date.now();
     try {
       res = known ? await postText('subgraph', { ids: loadedIds() }) : await getGraph(full ? null : lastTag, wait);
     } catch (e) {
@@ -44,7 +45,8 @@ export async function refresh({ quiet = false, full = false, wait = 0, still = (
     if (started !== epoch) continue;
     if (!still()) return true;
     const wasDown = state.error !== null;
-    const since = state.history.look(Date.now(), wasDown ? 'no connection' : 'not watching');
+    // A request that the server held was watched by it all along: only the time before it was sent can have gone unseen.
+    const since = state.history.look(Date.now(), wasDown ? 'no connection' : 'not watching', sent);
     state.error = null;
     if (res) keep(res, { known, full, quiet: quiet || !state.loaded, since });
     if (wasDown || !state.info.url) void loadInfo();

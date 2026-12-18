@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'vitest';
-import { BLIND, History, MOST, bins } from '../../web/src/model/history.ts';
+import { BLIND, History, MOST, bins, merged } from '../../web/src/model/history.ts';
 import { compare, describe } from '../../web/src/model/diff.ts';
 import type { Element, Prop } from '../../web/src/model/types.ts';
 import { change, edge, graph, prop, vertex } from './fixtures.ts';
@@ -74,4 +74,19 @@ test('a removed vertex counts the edges that went with it', () => {
   const before = graph([vertex('a'), vertex('b')], [edge('x', 'a', 'b'), edge('loop', 'a', 'a')]);
   const { vertices, edges } = compare(before, graph([vertex('b')]));
   assert.deepEqual([vertices.map(describe), edges], [['removed, with 2 edges'], []]);
+});
+
+test('a request the server held for a long time is no gap: it was watching', () => {
+  const h = new History();
+  h.look(1000, 'not watching');
+  assert.equal(h.look(1000 + 25_000, 'not watching', 1000 + 500), undefined, 'held for 25 s, sent at once');
+  assert.deepEqual(h.gaps, []);
+  assert.equal(h.look(60_000, 'not watching', 26_000 + BLIND + 1), 26_000, 'sent long after the last answer');
+  assert.deepEqual(h.gaps, [{ from: 26_000, to: 26_000 + BLIND + 1, why: 'not watching' }]);
+});
+
+test('gaps close together are drawn as one, which says how many it is', () => {
+  const gaps = [{ from: 0, to: 20, why: 'not watching' }, { from: 25, to: 40, why: 'not watching' }, { from: 44, to: 60, why: 'no connection' }, { from: 200, to: 230, why: 'no connection' }];
+  assert.deepEqual(merged(gaps, 10), [{ from: 0, to: 60, why: 'not watching', n: 3 }, { from: 200, to: 230, why: 'no connection', n: 1 }]);
+  assert.equal(gaps[0]?.to, 20, 'the history itself is left as it was');
 });
