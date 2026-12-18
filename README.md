@@ -12,21 +12,48 @@ application wrote to a TinkerPop graph and fixing it.
 - **Export and import** as GraphSON 3, the format of TinkerPop's own `g.io()`
 - **Test data**: export a schema, and fill a graph with made-up elements that fit one
 
-## Run it
+## Install
 
-Next to a Gremlin Server, with Docker Compose (see `docker-compose.yml`):
+### A binary (Linux, macOS, Windows)
+
+Download the file for your system from the
+[latest release](https://github.com/aerickson1337/graph-traverser/releases/latest).
+There is one file per system, and it has the UI inside. On Linux or macOS:
+
+```sh
+VERSION=v0.1.0 OS=linux ARCH=amd64   # or OS=darwin; ARCH=arm64
+base=https://github.com/aerickson1337/graph-traverser/releases/download/$VERSION
+curl -fLO "$base/graph-traverser_${VERSION}_${OS}_${ARCH}.tar.gz" -O "$base/SHA256SUMS"
+sha256sum -c --ignore-missing SHA256SUMS   # macOS: shasum -a 256 -c --ignore-missing SHA256SUMS
+tar -xzf "graph-traverser_${VERSION}_${OS}_${ARCH}.tar.gz"
+./graph-traverser_${VERSION}_${OS}_${ARCH}/graph-traverser -url ws://localhost:8182/gremlin
+```
+
+On Windows, download `graph-traverser_<version>_windows_amd64.exe` (or `_arm64`) and
+run it with `-url`. Then open <http://localhost:8183>. The viewer waits for the
+database, and reconnects when it restarts. See [Options](#options) for the rest.
+
+### Docker
+
+The image is `ghcr.io/aerickson1337/graph-traverser`, for linux/amd64 and arm64. It is
+tagged `latest`, `0.1` and `0.1.0`. Against a Gremlin Server on the same machine:
+
+```sh
+docker run --rm -p 127.0.0.1:8183:8183 --add-host=host.docker.internal:host-gateway \
+  -e GRAPH_TRAVERSER_URL=ws://host.docker.internal:8182/gremlin \
+  ghcr.io/aerickson1337/graph-traverser
+```
+
+Next to a Gremlin Server, with Docker Compose (as in `docker-compose.yml`):
 
 ```yaml
   graph-traverser:
-    image: ghcr.io/aerickson1337/graph-traverser   # or: docker build -t graph-traverser .
+    image: ghcr.io/aerickson1337/graph-traverser
     environment:
       GRAPH_TRAVERSER_URL: ws://gremlin-server:8182/gremlin
     ports:
       - "127.0.0.1:8183:8183"
 ```
-
-Then open <http://localhost:8183>. The viewer waits for the database, and
-reconnects when it restarts.
 
 To open it to your LAN, put this in a `.env` file next to `docker-compose.yml`
 and run `docker compose up -d` again. Everyone on the network can then edit the
@@ -37,26 +64,24 @@ GRAPH_TRAVERSER_BIND=0.0.0.0                  # IPv4 only, on purpose
 GRAPH_TRAVERSER_ALLOW_HOST=box.example.lan    # only to use a name with a dot in it
 ```
 
-As a plain binary, from a [release](https://github.com/aerickson1337/graph-traverser/releases)
-(Linux, macOS and Windows, amd64 and arm64; the UI and the licenses are inside the
-one file), or with Go:
+### Other ways
 
-```sh
-go install github.com/aerickson1337/graph-traverser@latest   # or: go build .
-graph-traverser -url ws://localhost:8182/gremlin
-```
+- **With Go:** `go install github.com/aerickson1337/graph-traverser@latest`. No Node
+  is needed, because the built UI is committed.
+- **From source:** `go build .`, or `make build` to stamp the version. The
+  [Develop](#develop) section covers changing the UI.
+- **In the same container as Gremlin Server:** see
+  [examples/all-in-one/Dockerfile](examples/all-in-one/Dockerfile). Everything after
+  `--` is a command that the viewer starts and stops with it:
 
-Each release has a `SHA256SUMS`; `sha256sum -c --ignore-missing SHA256SUMS` checks a
-download. The same commit and Go version build the same bytes (`make release`).
+  ```dockerfile
+  COPY --from=ghcr.io/aerickson1337/graph-traverser /graph-traverser /usr/local/bin/graph-traverser
+  ENTRYPOINT ["graph-traverser", "--", "/docker-entrypoint.sh"]
+  CMD ["conf/gremlin-server.yaml"]
+  ```
 
-In the same container as Gremlin Server: see `examples/all-in-one/Dockerfile`.
-Everything after `--` is a command that the viewer starts, and stops with:
-
-```dockerfile
-COPY --from=graph-traverser /graph-traverser /usr/local/bin/graph-traverser
-ENTRYPOINT ["graph-traverser", "--", "/docker-entrypoint.sh"]
-CMD ["conf/gremlin-server.yaml"]
-```
+Releases are reproducible: the same commit and Go version build the same bytes
+(`make release`), so a download can be checked against the source.
 
 ## Try it on real data
 
