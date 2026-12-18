@@ -1,3 +1,7 @@
+/* Served from here, so the viewer looks the same without internet access. */
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
 /* Strong color belongs to vertex labels. The interface has one accent, for the
    main button of a place, and three colors that always mean added, changed and removed. */
 :root {
@@ -5,8 +9,8 @@
   --canvas: #eaeef5; --grid: #dfe5ef; --panel: #fff; --raised: #eaeff7; --line: #d5dce8; --field: #aab6c9; --on: #d6e0f1;
   --ink: #0f1b2f; --dim: #51607a; --wire: #8f9db4; --accent: #ffb454; --accent-ink: #231402;
   --added: #0a7a45; --changed: #1561b8; --danger: #bf2a20; --danger-ink: #fff; --warn: #8a5a00; --notice: #fdf1d8; --shadow: 0 8px 28px rgb(15 27 47 / .18);
-  --sans: "Space Grotesk", system-ui, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: "Space Grotesk Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono Variable", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 :root[data-theme=dark] {
   color-scheme: dark;

@@ -65,7 +65,7 @@ func send(w http.ResponseWriter, code int, v any) {
 }
 
 func fail(w http.ResponseWriter, code int, err error) {
-	send(w, code, map[string]any{"error": err.Error()})
+	send(w, code, Failure{err.Error()})
 }
 
 // reply sends v, or the right status for err.
@@ -80,7 +80,7 @@ func reply(w http.ResponseWriter, v any, err error) {
 	case errors.Is(err, errConsoleOff):
 		fail(w, http.StatusForbidden, err)
 	case errors.As(err, &conflict):
-		send(w, http.StatusConflict, map[string]any{"error": err.Error(), "keys": conflict.Keys, "current": conflict.Current})
+		send(w, http.StatusConflict, ConflictFailure{Failure{err.Error()}, conflict.Keys, conflict.Current})
 	case errors.Is(err, gremlin.ErrNotFound):
 		fail(w, http.StatusNotFound, err)
 	case errors.Is(err, gremlin.ErrUnavailable):

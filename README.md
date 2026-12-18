@@ -167,8 +167,10 @@ dates, which lie in the last two years. A file can also be written by hand; coun
 ## Develop
 
 ```sh
-make check       # linting and unit tests, Go and JavaScript; no server needed
+make check       # linting, types and unit tests, Go and TypeScript; no server needed
 make hooks       # run `make check` before every commit
+make web         # build the UI into web/dist, which the binary embeds
+make api         # after a change to what the API sends: web/src/api.gen.ts
 make test-ui     # the UI in Chrome, against a stand-in for the server
 make dev         # serve web/ on :5183 with live reload, using the viewer on :8183
 
@@ -189,12 +191,15 @@ that is installed, or the one at `CHROME_PATH`; a failed one leaves a trace in
 | `internal/gremlin` | Reads and changes a graph on a Gremlin Server |
 | `internal/graphson`, `internal/sample` | Files, and made-up data for a schema |
 | `internal/server` | The JSON API and who may use it |
-| `web/js/model` | What the browser knows, and what changed |
-| `web/js/graph`, `panel`, `dock`, `views`, `top` | The canvas, the pane on the right, the panels at the bottom, the other views, the top bar |
-| `test/unit`, `test/ui`, `test/e2e` | JavaScript tests, from small to whole |
+| `web/src/model` | What the browser knows, and what changed |
+| `web/src/graph`, `panel`, `dock`, `views`, `top` | The canvas, the pane on the right, the panels at the bottom, the other views, the top bar |
+| `test/unit`, `test/ui`, `test/e2e` | Browser tests, from small to whole |
 
-The UI in `web/` is plain JavaScript modules with no build step; rebuild the
-binary to pick up a change.
+The UI in `web/src` is TypeScript, which Vite builds into `web/dist`. `web/dist` is
+committed, so `go build` and `go install` need no Node; after a change to the UI, run
+`make web` and commit what it builds. `make check` fails if `web/dist` is not what the
+sources build to. The types of what the API sends are generated from the Go types into
+`web/src/api.gen.ts`, and `make check` fails if they differ, too.
 
 ### Licenses
 
@@ -204,12 +209,11 @@ the two typefaces (SIL Open Font License, which lets them be bundled with any pr
 every copy of the binary or the image. The image adds only Alpine's list of CA
 certificates (Mozilla's, MPL 2.0).
 
-- `web/vendor` holds Cytoscape.js and its fCoSE layout, and the typefaces Space Grotesk
-  and JetBrains Mono, as published. `scripts/vendor.sh` says where each file came from
-  and downloads it again; `make check` fails if one of them changes.
-  Their licenses are in `web/vendor/LICENSES.txt`.
-- `web/vendor/GO-LICENSES.txt` holds those of the Go modules. After a change to
-  `go.mod`, run `make licenses`; `make check` fails until then.
+- Cytoscape.js and its fCoSE layout, and the typefaces Space Grotesk and JetBrains Mono,
+  come from npm, at the exact versions in `package.json`. The build writes their
+  licenses, and those of what they depend on, to `web/dist/licenses.txt`.
+- `licenses/go.txt` holds those of the Go modules. After a change to `go.mod`, run
+  `make licenses`; `make check` fails until then.
 - The example datasets are downloaded, not part of the repository: air routes (Apache
   2.0), Northwind (MIT, Microsoft), and the two that ship with Gremlin Server (Apache
   2.0). `examples/datasets/fetch.sh` puts their licenses in `data/licenses`.

@@ -1,4 +1,5 @@
-// Viewers for others to use: with less of a console, and several at one address.
+// Viewers for others to use, with less of a console. That settings stay apart for
+// several at one address is in test/unit/model.test.ts.
 import { expect, people, ui } from '../support/ui.js';
 
 ui('a viewer without a console offers none, but still lets you edit', { ...people(), info: { console: 'off' } }, async (app) => {
@@ -13,17 +14,4 @@ ui('a console for traversals only says so, and the corner names the graph', { ..
   await app.page.keyboard.press('`');
   await expect(app.page.locator('#results')).toContainText('traversals only');
   await expect(app.page.locator('#conn')).toContainText('northwind');
-});
-
-ui('viewers below different paths keep their settings apart', people(), async (app) => {
-  const keys = () => app.page.evaluate(async () => {
-    const { save, saved } = await import('/js/model/state.js');
-    save('probe', location.pathname);
-    history.replaceState(null, '', '/northwind/');
-    const elsewhere = saved('probe', 'nothing');
-    save('probe', location.pathname);
-    history.replaceState(null, '', '/');
-    return [elsewhere, saved('probe', 'nothing')];
-  });
-  expect(await keys()).toEqual(['nothing', '/']);
 });

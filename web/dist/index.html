@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>graph-traverser</title>
+<link rel="icon" href="./icon.svg">
+<script src="./theme.js"></script>
+  <script type="module" crossorigin src="./assets/index-Ck7QZOg-.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Drb-XdbF.css">
+</head>
+<body>
+<header id="top">
+  <div class="card">
+    <div id="conn" class="conn" role="status"></div>
+    <label class="switch" title="Check the graph for changes every 3 seconds"><input id="auto" type="checkbox"><span>Live</span></label>
+    <button id="refresh" title="Refresh now (r)" aria-label="Refresh">↻</button>
+  </div>
+  <div class="card search">
+    <input id="search" type="search" placeholder="Find by label, id or property, or use label:person age:&gt;30" aria-label="Find vertices and edges" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="hits">
+    <kbd>/</kbd>
+    <ul id="hits" role="listbox" hidden></ul>
+  </div>
+  <div class="card">
+    <nav id="tabs" aria-label="Views">
+      <button data-view="graph">Graph</button>
+      <button data-view="table">Table</button>
+      <button data-view="schema">Schema</button>
+    </nav>
+    <div class="actions">
+      <button id="console-toggle" title="Gremlin console (`)" aria-expanded="false">Console</button>
+      <button id="import" title="Load a GraphSON file">Import</button>
+      <button id="export" title="Download the whole graph as GraphSON">Export</button>
+      <button id="theme" title="Switch between light and dark" aria-label="Switch theme">◐</button>
+    </div>
+  </div>
+</header>
+<div id="banner" role="alert" hidden></div>
+<main>
+  <aside id="left" aria-label="Labels"></aside>
+  <button id="left-rail" class="rail" aria-controls="left"></button>
+  <section id="center">
+    <div id="view-graph" class="view">
+      <div id="canvas" class="blank"></div>
+      <div id="busy" role="status"><span class="spinner" aria-hidden="true"></span><span id="busy-text">Loading the graph…</span></div>
+      <svg id="connect-line" aria-hidden="true" hidden><line/></svg>
+      <div id="handle" hidden></div>
+      <div id="connect-note" role="status" hidden>Pick the vertex to connect to</div>
+      <div id="canvas-empty" hidden></div>
+      <div id="canvas-top">
+        <div id="canvas-tools" role="toolbar" aria-label="Graph">
+          <button id="expand" title="Add the neighbors of the selected vertex">Expand <kbd>e</kbd></button>
+          <button id="connect" title="Draw an edge from the selected vertex">Connect <kbd>c</kbd></button>
+          <button id="relayout" title="Arrange the graph again">Arrange <kbd>a</kbd></button>
+          <button id="fit" title="Fit to screen">Fit <kbd>f</kbd></button>
+        </div>
+        <div id="canvas-note" hidden></div>
+      </div>
+    </div>
+    <div id="view-table" class="view" hidden></div>
+    <div id="view-schema" class="view" hidden></div>
+  </section>
+  <div id="dock">
+    <section id="history" class="card" aria-label="History"></section>
+    <section id="console" class="card" aria-label="Gremlin console" hidden></section>
+  </div>
+  <button id="right-rail" class="rail" aria-controls="right"></button>
+  <aside id="right" aria-label="Inspector"></aside>
+</main>
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dialog"></dialog>
+</body>
+</html>

@@ -1,0 +1,44 @@
+// The panel when nothing, or more than one thing, is selected.
+import { element, emit, isVertex, setView, state } from '../model/state.ts';
+import { hide, select, showOnly } from '../model/scope.ts';
+import { nameOf } from '../model/look.ts';
+import { h } from '../lib/dom.ts';
+import { copyJSON, countText, elementLink, pane } from './parts.ts';
+import { remove } from './remove.ts';
+import type { Key } from '../model/types.ts';
+
+export function drawNothing() {
+  const ro = state.info.readOnly;
+  pane().replaceChildren(
+    ro ? '' : h('button', { class: 'primary wide', onclick: () => emit('new-vertex') }, 'New vertex'),
+    draftList(),
+    h('div', { class: 'help' },
+      h('p', {}, 'Select a vertex or edge to see its properties.'),
+      h('dl', {},
+        h('dt', {}, 'Double-click a vertex'), h('dd', {}, 'Show it with its neighbors, then expand further'),
+        !ro && [h('dt', {}, 'Double-click the canvas'), h('dd', {}, 'Add a vertex there')],
+        !ro && [h('dt', {}, 'Drag the circle next to a selected vertex'), h('dd', {}, 'Draw an edge to another vertex. Clicking the circle and then the other vertex works too.')],
+        h('dt', {}, 'Shift and drag'), h('dd', {}, 'Select several'),
+        h('dt', {}, h('kbd', {}, 'e')), h('dd', {}, 'Add the neighbors of the selected vertex'),
+        !ro && [h('dt', {}, h('kbd', {}, 'n')), h('dd', {}, 'New vertex'), h('dt', {}, h('kbd', {}, 'c')), h('dd', {}, 'Connect the selected vertex to the one you click next'),
+          h('dt', {}, h('kbd', {}, 'Delete')), h('dd', {}, 'Delete the selection')],
+        h('dt', {}, h('kbd', {}, '/')), h('dd', {}, 'Search. ', h('code', {}, 'status:packed'), ' looks in one property. ', h('code', {}, 'age:>30'), ' and ', h('code', {}, 'age:<30'), ' compare, ', h('code', {}, 'name:=Ada'), ' is the exact value, and ', h('code', {}, 'email:'), ' is any value.'),
+        state.info.console !== 'off' && [h('dt', {}, h('kbd', {}, '`')), h('dd', {}, 'Gremlin console')])));
+}
+
+function draftList() {
+  if (!state.drafts.size) return '';
+  return h('div', { class: 'notice' }, h('strong', {}, 'Unsaved edits'),
+    [...state.drafts.keys()].map((k) => h('button', { class: 'link', onclick: () => select([k], { reveal: true }) }, nameOf(k))));
+}
+
+export function drawMany(sel: Key[]) {
+  const vertices = sel.filter(isVertex);
+  pane().replaceChildren(h('h2', {}, countText(vertices.length, sel.length - vertices.length)),
+    h('div', { class: 'row' },
+      h('button', { disabled: !vertices.length, onclick: () => { setView('graph'); showOnly(vertices); } }, state.view === 'graph' ? 'Show only these' : 'View in graph'),
+      state.view === 'graph' && h('button', { disabled: !vertices.length, onclick: () => hide(vertices) }, 'Hide'),
+      h('button', { onclick: () => copyJSON(sel.flatMap((k) => element(k) ?? [])) }, 'Copy as JSON'),
+      !state.info.readOnly && h('button', { class: 'danger', onclick: () => remove(sel) }, 'Delete')),
+    h('ul', { class: 'plain' }, sel.slice(0, 100).map((k) => h('li', {}, elementLink(k)))));
+}

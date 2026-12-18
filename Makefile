@@ -7,16 +7,29 @@ VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || ech
 # Caps memory on a host that has the `capped` wrapper, and does nothing elsewhere.
 CAPPED        := $(if $(shell command -v capped),CAP=3G capped)
 
-.PHONY: build image check lint lint-fix test test-ui test-live test-e2e dev hooks licenses
+.PHONY: build web web-check api image check lint lint-fix test test-ui test-live test-e2e dev hooks licenses
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o graph-traverser .
 
+# The browser UI, into web/dist, which is committed and which the binary embeds.
+web: node_modules
+	npm run --silent build
+
+# Fails if web/dist is not what the sources build to.
+web-check: node_modules
+	rm -rf .build/dist
+	npx vite build --outDir ../.build/dist --emptyOutDir --logLevel warn
+	diff -r .build/dist web/dist >/dev/null || { echo "web/dist is out of date: run make web" >&2; exit 1; }
+
+# After a change to what the API sends: the TypeScript types of it, in web/src/api.gen.ts.
+api:
+	go test ./internal/server -run TestAPITypes -update
+
 image:
 	docker build --build-arg VERSION=$(VERSION) -t graph-traverser .
 
-check: lint test
-	scripts/vendor.sh check
+check: lint test web-check
 	scripts/go-licenses.sh check
 
 # After a change to go.mod: the licenses of the Go modules, which the binary carries.
@@ -25,6 +38,7 @@ licenses:
 
 lint: node_modules
 	$(CAPPED) $(GOLANGCI_LINT) run ./...
+	npm run --silent typecheck
 	npm run --silent lint
 
 lint-fix: node_modules
@@ -36,7 +50,7 @@ test:
 	npm test --silent
 
 # The UI in the Chrome that is installed, against a stand-in for the server.
-test-ui: node_modules
+test-ui: web
 	$(CAPPED) npm run --silent test:ui
 
 # These EMPTY the graph at GRAPH_TRAVERSER_TEST_URL. Point it at a throwaway server.
@@ -47,7 +61,7 @@ test-live:
 	$(CAPPED) go test -count=1 -p 2 ./...
 
 # What a person does, from the browser to the database and back.
-test-e2e: node_modules
+test-e2e: web
 	$(NEEDS_SERVER)
 	go build -o .build/graph-traverser .
 	$(CAPPED) npm run --silent test:e2e

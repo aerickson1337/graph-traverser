@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Writes the licenses and notices of the Go modules linked into the binary, which
-# their licenses require to come with every copy of it. It goes into web/vendor, so
-# it is embedded in the binary and printed by `graph-traverser licenses`.
-#   scripts/go-licenses.sh          write web/vendor/GO-LICENSES.txt
+# their licenses require to come with every copy of it. The binary embeds the file
+# and prints it with `graph-traverser licenses`.
+#   scripts/go-licenses.sh          write licenses/go.txt
 #   scripts/go-licenses.sh check    fail if that file is out of date
 set -euo pipefail
 cd "$(dirname "$0")/.."
-out=web/vendor/GO-LICENSES.txt
+out=licenses/go.txt
 
 write() {
   echo "The Go modules built into graph-traverser, with their licenses and notices."

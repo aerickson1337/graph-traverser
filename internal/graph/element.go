@@ -31,17 +31,34 @@ type Edge struct {
 	Props   []Prop
 }
 
-type jsonProp struct {
+// PropJSON is a property as JSON, sent and read.
+type PropJSON struct {
 	ID    *Value     `json:"id,omitempty"`
 	Key   string     `json:"key"`
 	Value Value      `json:"value"`
-	Meta  []jsonProp `json:"meta,omitempty"`
+	Meta  []PropJSON `json:"meta,omitempty"`
 }
 
-func encodeProps(in []Prop) []jsonProp {
-	out := make([]jsonProp, len(in))
+// VertexJSON is a vertex as JSON.
+type VertexJSON struct {
+	ID    Value      `json:"id"`
+	Label string     `json:"label"`
+	Props []PropJSON `json:"props"`
+}
+
+// EdgeJSON is an edge as JSON.
+type EdgeJSON struct {
+	ID    Value      `json:"id"`
+	Label string     `json:"label"`
+	Out   Value      `json:"out"`
+	In    Value      `json:"in"`
+	Props []PropJSON `json:"props"`
+}
+
+func encodeProps(in []Prop) []PropJSON {
+	out := make([]PropJSON, len(in))
 	for i, p := range in {
-		out[i] = jsonProp{Key: p.Key, Value: Encode(p.Value), Meta: encodeProps(p.Meta)}
+		out[i] = PropJSON{Key: p.Key, Value: Encode(p.Value), Meta: encodeProps(p.Meta)}
 		if p.ID != nil {
 			id := Encode(p.ID)
 			out[i].ID = &id
@@ -79,15 +96,12 @@ func (p *Prop) UnmarshalJSON(b []byte) error {
 
 // MarshalJSON implements json.Marshaler.
 func (v *Vertex) MarshalJSON() ([]byte, error) {
-	return json.Marshal(map[string]any{"id": Encode(v.ID), "label": v.Label, "props": encodeProps(v.Props)})
+	return json.Marshal(VertexJSON{Encode(v.ID), v.Label, encodeProps(v.Props)})
 }
 
 // MarshalJSON implements json.Marshaler.
 func (e *Edge) MarshalJSON() ([]byte, error) {
-	return json.Marshal(map[string]any{
-		"id": Encode(e.ID), "label": e.Label,
-		"out": Encode(e.Out), "in": Encode(e.In), "props": encodeProps(e.Props),
-	})
+	return json.Marshal(EdgeJSON{Encode(e.ID), e.Label, Encode(e.Out), Encode(e.In), encodeProps(e.Props)})
 }
 
 // SortProps puts properties in order of their key. Values of one key stay as they are.

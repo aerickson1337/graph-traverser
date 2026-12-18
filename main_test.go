@@ -56,7 +56,7 @@ func TestLicenses(t *testing.T) {
 	if !ok {
 		t.Skip("no build info")
 	}
-	for _, want := range []string{"Copyright (c) 2026 aerickson1337", "The Go standard library", "Apache TinkerPop", "The Cytoscape Consortium", "SIL Open Font License"} {
+	for _, want := range []string{"Copyright (c) 2026 aerickson1337", "The Go standard library", "Apache TinkerPop", "== cytoscape 3", "== cytoscape-fcose ", "== @fontsource-variable/space-grotesk ", "SIL Open Font License"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("no %q", want)
 		}

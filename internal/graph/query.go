@@ -16,7 +16,7 @@ type Query struct {
 // Term is what one property, or "label" or "id", has to be like.
 type Term struct {
 	Key   string `json:"key"`
-	Op    string `json:"op"` // see the Op constants
+	Op    string `json:"op" ts:"':' | ':=' | ':>' | ':<'"` // one of the Op constants
 	Value string `json:"value"`
 }
 

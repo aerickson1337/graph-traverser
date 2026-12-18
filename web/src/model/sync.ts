@@ -1,0 +1,147 @@
+// Keeps the state in step with the graph: reads, and the results of our own writes.
+import { element, emit, isVertex, state, toEdge, toVertex, type Placed } from './state.ts';
+import { caption, edgeTitle, nameOf } from './look.ts';
+import { compare, joined, type Loaded } from './diff.ts';
+import { get, getText, post, postText } from '../lib/api.ts';
+import type * as api from '../api.gen.ts';
+import type { Change, Edge, Key, Point, Value, Vertex } from './types.ts';
+
+let epoch = 0; // goes up with each local write, to discard reads that started before it
+
+let lastText: string | null = null;
+
+const error = (e: unknown) => { state.error = e instanceof Error ? e : new Error(String(e)); emit('status'); };
+
+export async function loadInfo() {
+  try {
+    state.info = await get('info');
+    state.error = state.info.connected ? null : new Error(state.info.error);
+  } catch (e) { error(e); return; }
+  emit('status');
+}
+
+const loadedIds = () => [...state.vertices.values()].map((v) => v.id);
+
+/** Reads the graph again. quiet does not point out on the canvas what is different. */
+export async function refresh({ quiet = false, full = false } = {}) {
+  for (;;) {
+    const started = epoch;
+    const known = state.partial && !full; // a large graph: look only at what is loaded
+    let res: { data: api.Snapshot; text: string };
+    try {
+      res = known ? await postText('subgraph', { ids: loadedIds() }) : await getText('graph');
+    } catch (e) {
+      error(e);
+      return false;
+    }
+    if (started !== epoch) continue;
+    const wasDown = state.error !== null;
+    const since = state.history.look(Date.now(), wasDown ? 'no connection' : 'not watching');
+    state.error = null;
+    if (res.text !== lastText || full) {
+      take(res.data, { known, quiet: quiet || !state.loaded, since });
+      lastText = res.text;
+    }
+    if (wasDown || !state.info.url) void loadInfo();
+    else emit('status');
+    return true;
+  }
+}
+
+function take(snap: api.Snapshot, { known, quiet, since }: { known: boolean; quiet: boolean; since: number | undefined }) {
+  const other = state.partial && !known; // another part of a large graph, so a difference says nothing
+  if (!known) state.partial = snap.truncated;
+  merge(snap, { quiet, since, record: state.loaded && !other && (!quiet || state.working), cut: !known && state.partial });
+}
+
+const byKey = <E extends { key: Key }>(list: E[]) => new Map(list.map((el) => [el.key as E['key'], el]));
+
+interface Merging { quiet?: boolean; record?: boolean; since?: number | undefined; cut?: boolean }
+
+function merge(snap: api.Snapshot, { quiet = true, record = false, since, cut = false }: Merging = {}) {
+  const next: Loaded = { vertices: byKey(snap.vertices.map(toVertex)), edges: byKey(snap.edges.map(toEdge)) };
+  const found = compare(state, next);
+  // Which edges make the cut can differ each time, so a difference says nothing.
+  const changes = [...found.vertices, ...(snap.edgesCut || state.edgesCut ? [] : found.edges)]
+    .filter((c) => !cut || c.what !== 'removed'); // what is missing may only not have fit
+  for (const c of changes) if (c.what === 'removed') c.name = nameOf(c.key); // while it is still known
+  // New vertices join a narrowed view only if something in it connects to them.
+  if (state.visible) state.visible = joined(state.visible, state, next);
+  Object.assign(state, next, { edgesCut: snap.edgesCut, loaded: true });
+  if (record) note(changes, { you: state.working, since });
+  pruneSelection();
+  emit('data', quiet ? [] : changes);
+}
+
+/** Puts changes in the history, with the names they have now. */
+function note(changes: Change[], how: { you: boolean; since?: number | undefined }) {
+  if (!changes.length) return;
+  state.history.add(Date.now(), changes.map((c) => ({ ...c, name: c.name ?? nameOf(c.key) })), how);
+  emit('history');
+}
+
+function pruneSelection() {
+  const left = state.selection.filter((k) => element(k));
+  if (left.length !== state.selection.length) { state.selection = left; emit('selection'); }
+}
+
+/** Adds vertices that are not loaded yet, for a graph that is only partly here. Returns whether not all neighbors came. */
+export async function fetchMore(ids: Value[], around?: Value): Promise<boolean> {
+  const started = epoch;
+  const snap = await post('subgraph', { ids: [...ids, ...loadedIds()], ...(around && { expand: around }) }); // the first ones are sure to get their edges
+  if (started !== epoch) return fetchMore(ids, around);
+  touch(); // a refresh that is under way did not ask for these, and would drop them
+  merge(snap);
+  return snap.truncated;
+}
+
+/** An element that was found. Edges have a title, since their ends may not be loaded. */
+export type Hit = Vertex | (Edge & { title?: string });
+
+/** Searches the whole graph. */
+export async function findRemote(query: api.Query): Promise<Hit[]> {
+  const found = await post('search', query);
+  const ends = new Map(found.ends.map(toVertex).map((v) => [v.key, caption(v)]));
+  const title = (e: Edge) => edgeTitle(ends.get(e.from) ?? '?', e.label, ends.get(e.to) ?? '?');
+  return [...found.vertices.map(toVertex), ...found.edges.map(toEdge).map((e) => ({ ...e, title: title(e) }))];
+}
+
+const OURS = { you: true };
+
+function touch() { epoch++; lastText = null; }
+
+export function putVertex(v: api.Vertex, at?: Point) {
+  touch();
+  const x = toVertex(v);
+  const before = state.vertices.get(x.key);
+  state.vertices = new Map(state.vertices).set(x.key, x);
+  state.visible?.add(x.key);
+  note([before ? { what: 'changed', key: x.key, label: x.label, before, after: x } : { what: 'added', key: x.key, label: x.label, after: x }], OURS);
+  const placed: Placed[] = at ? [{ what: 'placed', key: x.key, at }] : [];
+  emit('data', placed);
+  return x.key;
+}
+
+export function putEdge(e: api.Edge) {
+  touch();
+  const x = toEdge(e);
+  const before = state.edges.get(x.key);
+  state.edges = new Map(state.edges).set(x.key, x);
+  note([before ? { what: 'changed', key: x.key, label: x.label, before, after: x } : { what: 'added', key: x.key, label: x.label, after: x }], OURS);
+  emit('data', []);
+  return x.key;
+}
+
+export function dropElements(keys: Key[]) {
+  touch();
+  const gone = new Set<Key>(keys);
+  const next: Loaded = { vertices: new Map([...state.vertices].filter(([k]) => !gone.has(k))),
+    edges: new Map([...state.edges].filter(([k, e]) => !gone.has(k) && !gone.has(e.from) && !gone.has(e.to))) };
+  const found = compare(state, next);
+  const changes = [...found.vertices, ...found.edges].map((c) => ({ ...c, name: nameOf(c.key) }));
+  Object.assign(state, next);
+  note(changes, OURS);
+  for (const k of keys) { state.drafts.delete(k); if (isVertex(k)) state.visible?.delete(k); }
+  pruneSelection();
+  emit('data', []);
+}

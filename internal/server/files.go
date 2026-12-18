@@ -3,7 +3,6 @@ package server
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"maps"
 	"net/http"
 	"slices"
@@ -36,8 +35,8 @@ func (s *server) export(w http.ResponseWriter, r *http.Request) {
 			total += n
 		}
 		names := slices.Sorted(maps.Keys(left))
-		send(w, http.StatusUnprocessableEntity, map[string]any{
-			"error": "values of types that the file has no form for, in " + strings.Join(names, ", "), "left": names, "count": total,
+		send(w, http.StatusUnprocessableEntity, ExportFailure{
+			Failure{"values of types that the file has no form for, in " + strings.Join(names, ", ")}, names, total,
 		})
 		return
 	}
@@ -52,7 +51,7 @@ func (s *server) export(w http.ResponseWriter, r *http.Request) {
 
 // added says how much went into the graph.
 func added(in *graph.Elements, err error) (any, error) {
-	return map[string]int{"vertices": len(in.Vertices), "edges": len(in.Edges)}, err
+	return Added{len(in.Vertices), len(in.Edges)}, err
 }
 
 func (s *server) importFile(w http.ResponseWriter, r *http.Request) {
@@ -92,13 +91,7 @@ func (s *server) readSchema(w http.ResponseWriter, r *http.Request) {
 }
 
 // generate fills the graph with test data for a schema file, or for its own schema.
-func (s *server) generate(ctx context.Context, in *struct {
-	Schema   json.RawMessage `json:"schema"`
-	Vertices int             `json:"vertices"`
-	Seed     uint64          `json:"seed"`
-	Mark     bool            `json:"mark"`
-},
-) (any, error) {
+func (s *server) generate(ctx context.Context, in *GenerateRequest) (any, error) {
 	var schema *graph.Schema
 	var err error
 	if len(in.Schema) > 0 {

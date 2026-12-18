@@ -16,26 +16,28 @@ import (
 	"syscall"
 )
 
-//go:embed web
+// The browser UI, as `make web` builds it.
+//
+//go:embed all:web/dist
 var web embed.FS
 
-//go:embed LICENSE
-var license string
+var (
+	//go:embed LICENSE
+	license string
+	//go:embed licenses/go.txt
+	goLicenses string
+)
 
 var version = "dev"
 
 // licenses prints this program's license, then those of the code built into it, which
 // they require to come with every copy.
 func licenses(w io.Writer) error {
-	texts := []string{"graph-traverser\n\n" + license}
-	for _, name := range []string{"web/vendor/GO-LICENSES.txt", "web/vendor/LICENSES.txt"} {
-		text, err := fs.ReadFile(web, name)
-		if err != nil {
-			return err
-		}
-		texts = append(texts, string(text))
+	ui, err := fs.ReadFile(web, "web/dist/licenses.txt")
+	if err != nil {
+		return err
 	}
-	_, err := io.WriteString(w, strings.Join(texts, "\n\n"))
+	_, err = io.WriteString(w, strings.Join([]string{"graph-traverser\n\n" + license, goLicenses, string(ui)}, "\n\n"))
 	return err
 }
 
@@ -66,7 +68,7 @@ func run(args []string) error {
 	if len(opt.command) == 1 && opt.command[0] == "licenses" {
 		return licenses(os.Stdout)
 	}
-	if opt.server.Assets, err = fs.Sub(web, "web"); err != nil {
+	if opt.server.Assets, err = fs.Sub(web, "web/dist"); err != nil {
 		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

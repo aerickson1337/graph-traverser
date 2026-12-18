@@ -1,0 +1,112 @@
+// What the browser knows, and how parts of the page hear that it changed.
+import type * as api from '../api.gen.ts';
+import type { ApiError } from '../lib/api.ts';
+import { keyOf } from '../lib/value.ts';
+import { History } from './history.ts';
+import type { Change, Draft, EKey, Edge, Element, Entry, Key, Point, Prefs, VKey, Vertex, View } from './types.ts';
+
+// Viewers of different graphs may share an address, each below a path of its own.
+const stored = (k: string) => `gt.${location.pathname.replace(/^\/(index\.html)?$/, '')}${k}`;
+
+export function saved<T>(k: string, fallback: T): T {
+  try { return (JSON.parse(localStorage.getItem(stored(k)) ?? 'null') as T | null) ?? fallback; } catch { return fallback; }
+}
+
+export const save = (k: string, v: unknown) => localStorage.setItem(stored(k), JSON.stringify(v));
+
+const DEFAULTS: Prefs = { autoArrange: false, hideUnconnected: false, labels: 'auto' };
+
+export const state = {
+  info: { url: '', source: 'g', readOnly: false, console: 'off', limit: 0, neighbors: 0, version: '', connected: false, transactions: false } as api.Info,
+  vertices: new Map<VKey, Vertex>(),
+  edges: new Map<EKey, Edge>(),
+  loaded: false,
+  edgesCut: false, // there are too many edges to load them all
+  partial: false, // the graph is larger than the limit, so only a part is here
+  visible: null as Set<VKey> | null, // the vertices on the canvas, or null for all
+  hidden: new Set<string>(), // labels switched off, as "v:person" or "e:knows"
+  selection: [] as Key[], // vertices and edges mixed
+  view: 'graph' as View,
+  error: null as Error | ApiError | null,
+  prefs: { ...DEFAULTS, ...saved<Partial<Prefs>>('prefs', {}) },
+  history: new History(),
+  working: false, // while an import or the like of ours is under way
+  drafts: new Map<Key, Draft>(), // unsaved forms
+};
+
+/** A new vertex at a place on the canvas. */
+export interface Placed {
+  what: 'placed';
+  key: VKey;
+  at: Point;
+}
+
+/** What each event says, besides that it happened. */
+export interface Events {
+  status: undefined; // the connection, or what is known about the server
+  data: (Change | Placed)[]; // the loaded graph changed, with what to point out
+  visible: { refit?: boolean; slow?: boolean } | undefined; // what is on the canvas
+  selection: { reveal?: boolean } | undefined;
+  labels: undefined; // labels were switched on or off
+  captions: undefined;
+  searches: undefined;
+  history: undefined;
+  view: undefined;
+  theme: undefined;
+  dock: undefined;
+  panel: undefined; // the pane on the right should be drawn again
+  form: undefined; // a form is open in it
+  busy: string | null; // what the canvas is busy with
+  'new-vertex': { at?: Point; copy?: Element } | undefined;
+  connect: VKey; // start an edge from this vertex
+  'connect-cancel': undefined;
+  connected: undefined; // drawing an edge ended
+  gone: Entry; // look back at an element that was removed
+}
+
+export type Event = keyof Events;
+
+type Listener<K extends Event> = (detail: Events[K], what: K) => void;
+
+const listeners = new Map<Event, Set<Listener<never>>>();
+
+/** Calls fn whenever one of these happens. */
+export function on<K extends Event>(what: K | K[], fn: Listener<K>) {
+  for (const w of [what].flat() as K[]) {
+    const set = listeners.get(w) ?? new Set();
+    listeners.set(w, set.add(fn));
+  }
+}
+
+/** Tells the listeners. Events that say nothing more take no detail. */
+export function emit<K extends Event>(what: K, ...[detail]: undefined extends Events[K] ? [Events[K]?] : [Events[K]]) {
+  for (const fn of listeners.get(what) ?? []) (fn as Listener<K>)(detail as Events[K], what);
+}
+
+export const vKey = (id: api.Value): VKey => `v:${keyOf(id)}`;
+
+export const eKey = (id: api.Value): EKey => `e:${keyOf(id)}`;
+
+export const isVertex = (key: Key): key is VKey => key.startsWith('v:');
+
+export const isEdge = (el: Element): el is Edge => !isVertex(el.key);
+
+export function element(key: VKey): Vertex | undefined;
+export function element(key: EKey): Edge | undefined;
+export function element(key: Key): Element | undefined;
+export function element(key: Key): Element | undefined {
+  return isVertex(key) ? state.vertices.get(key) : state.edges.get(key);
+}
+
+export const toVertex = (v: api.Vertex): Vertex => ({ ...v, key: vKey(v.id) });
+
+export const toEdge = (e: api.Edge): Edge => ({ ...e, key: eKey(e.id), from: vKey(e.out), to: vKey(e.in) });
+
+export function setPref<K extends keyof Prefs>(name: K, value: Prefs[K]) {
+  state.prefs[name] = value;
+  save('prefs', state.prefs);
+  emit('labels');
+  emit('visible');
+}
+
+export function setView(view: View) { state.view = view; emit('view'); }

@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { test as base, expect } from '@playwright/test';
-import { plain } from '../../web/js/lib/value.js';
+import { plain } from '../../web/src/lib/value.ts';
 import { App } from './app.js';
 
 export { expect };

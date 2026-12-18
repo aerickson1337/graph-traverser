@@ -10,22 +10,14 @@ import (
 
 var errConsoleOff = errors.New("the console of this viewer is off")
 
-type element struct {
-	ID    id           `json:"id"`
-	Label string       `json:"label"`
-	Out   id           `json:"out"`
-	In    id           `json:"in"`
-	Props []graph.Prop `json:"props"`
-}
-
-func (s *server) createVertex(ctx context.Context, in *element) (any, error) {
+func (s *server) createVertex(ctx context.Context, in *NewElement) (any, error) {
 	if in.Label = strings.TrimSpace(in.Label); in.Label == "" {
 		return nil, bad("a vertex needs a label")
 	}
 	return s.db.CreateVertex(ctx, &graph.Vertex{ID: in.ID.value, Label: in.Label, Props: in.Props})
 }
 
-func (s *server) createEdge(ctx context.Context, in *element) (any, error) {
+func (s *server) createEdge(ctx context.Context, in *NewElement) (any, error) {
 	if in.Label = strings.TrimSpace(in.Label); in.Label == "" {
 		return nil, bad("an edge needs a label")
 	}
@@ -36,14 +28,7 @@ func (s *server) createEdge(ctx context.Context, in *element) (any, error) {
 	return s.db.CreateEdge(ctx, &graph.Edge{ID: in.ID.value, Label: in.Label, Out: ends[0], In: ends[1], Props: in.Props})
 }
 
-func (s *server) update(ctx context.Context, in *struct {
-	Kind  string       `json:"kind"`
-	ID    id           `json:"id"`
-	Base  []graph.Prop `json:"base"`
-	Want  []graph.Prop `json:"want"`
-	Force bool         `json:"force"`
-},
-) (any, error) {
+func (s *server) update(ctx context.Context, in *UpdateRequest) (any, error) {
 	ids, err := given(in.ID)
 	if err != nil {
 		return nil, err
@@ -58,21 +43,16 @@ func (s *server) update(ctx context.Context, in *struct {
 	return nil, bad("kind must be vertex or edge")
 }
 
-type deletion struct {
-	Vertices []id `json:"vertices"`
-	Edges    []id `json:"edges"`
-}
-
-func (s *server) previewDelete(ctx context.Context, in *deletion) (any, error) {
+func (s *server) previewDelete(ctx context.Context, in *Deletion) (any, error) {
 	vertices, err := given(in.Vertices...)
 	if err != nil {
 		return nil, err
 	}
 	n, err := s.db.CountEdges(ctx, vertices)
-	return map[string]int64{"edges": n}, err
+	return DeletePreview{n}, err
 }
 
-func (s *server) delete(ctx context.Context, in *deletion) (any, error) {
+func (s *server) delete(ctx context.Context, in *Deletion) (any, error) {
 	vertices, err := given(in.Vertices...)
 	if err != nil {
 		return nil, err
@@ -84,10 +64,7 @@ func (s *server) delete(ctx context.Context, in *deletion) (any, error) {
 	return struct{}{}, s.db.Delete(ctx, vertices, edges)
 }
 
-func (s *server) console(ctx context.Context, in *struct {
-	Query string `json:"query"`
-},
-) (any, error) {
+func (s *server) console(ctx context.Context, in *ConsoleRequest) (any, error) {
 	if s.Console == ConsoleOff {
 		return nil, errConsoleOff
 	}

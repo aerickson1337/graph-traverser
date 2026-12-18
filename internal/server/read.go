@@ -16,14 +16,17 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 		u.User, u.RawQuery = nil, ""
 		shown = u.String()
 	}
-	out := map[string]any{"url": shown, "readOnly": s.ReadOnly, "console": s.Console, "source": s.Source, "limit": s.Limit, "neighbors": neighborRows, "version": s.Version, "connected": true}
+	out := Info{
+		URL: shown, Source: s.Source, ReadOnly: s.ReadOnly, Console: s.Console,
+		Limit: s.Limit, Neighbors: neighborRows, Version: s.Version, Connected: true,
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
 	tx, err := s.db.Transactions(ctx)
 	if err != nil {
-		out["connected"], out["error"] = false, err.Error()
+		out.Connected, out.Error = false, err.Error()
 	}
-	out["transactions"] = tx
+	out.Transactions = tx
 	send(w, http.StatusOK, out)
 }
 
@@ -37,11 +40,7 @@ func (s *server) schema(w http.ResponseWriter, r *http.Request) {
 	sendTagged(w, r, out, err)
 }
 
-func (s *server) subgraph(ctx context.Context, in *struct {
-	IDs    []id `json:"ids"`
-	Expand id   `json:"expand"`
-},
-) (any, error) {
+func (s *server) subgraph(ctx context.Context, in *SubgraphRequest) (any, error) {
 	ids, err := given(in.IDs...)
 	if err != nil {
 		return nil, err
