@@ -20,7 +20,8 @@ export async function generate(fromFile: boolean) {
     const vertices = h('input', { type: 'number', name: 'vertices', required: true, step: 1 });
     const seed = h('input', { type: 'number', name: 'seed', min: 0, step: 1, required: true, value: String(Math.floor(Math.random() * 10000)) });
     const mark = h('input', { type: 'checkbox', checked: true });
-    const picker = h('input', { type: 'file', accept: '.json', 'aria-label': 'Schema file' });
+    // With a file type besides the extension, Firefox on Windows was slower less often to hand over the file.
+    const picker = h('input', { type: 'file', accept: '.json,application/json', 'aria-label': 'Schema file' });
     const about = h('p', { class: 'quiet', role: 'status' });
     const go = h('button', { class: 'primary', disabled: true }, 'Generate');
     const sums = () => {

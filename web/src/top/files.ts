@@ -9,7 +9,7 @@ import type * as api from '../api.gen.ts';
 
 export async function importFile() {
   const choice = await dialog<{ file: File; replace: boolean; fresh: boolean }>((close) => {
-    const file = h('input', { type: 'file', accept: '.json,.graphson,.ndjson', required: true });
+    const file = h('input', { type: 'file', accept: '.json,.graphson,.ndjson,application/json', required: true });
     const replace = h('input', { type: 'checkbox' });
     const fresh = h('input', { type: 'checkbox' });
     return h('form', { onsubmit: (ev) => {
