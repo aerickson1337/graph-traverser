@@ -1,6 +1,6 @@
 // What the canvas says about itself: how much is showing, or why nothing is.
 import { setPref, state } from '../model/state.ts';
-import { showOnly } from '../model/scope.ts';
+import { canGoBack, goBack, showOnly } from '../model/scope.ts';
 import { $, h, plural } from '../lib/dom.ts';
 
 export function note(count: number, unconnected: number) {
@@ -8,7 +8,10 @@ export function note(count: number, unconnected: number) {
   const parts: (Node | string)[] = [];
   if (state.visible) {
     parts.push(`Showing ${count.toLocaleString('en')} of ${plural(state.vertices.size, 'loaded vertex', 'loaded vertices')}. `,
+      ...(canGoBack() ? [h('button', { class: 'link', title: 'Show what was shown before', onclick: goBack }, 'Back'), ' '] : []),
       h('button', { class: 'link', onclick: () => showOnly(null) }, 'Show all'));
+  } else if (canGoBack()) {
+    parts.push(h('button', { class: 'link', title: 'Show what was shown before', onclick: goBack }, 'Back'));
   } else if (state.partial) {
     parts.push(`This graph is larger than the limit of ${state.info.limit.toLocaleString('en')}, so only part of it is loaded. Search looks at all of it.`);
   }

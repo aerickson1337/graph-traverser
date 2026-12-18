@@ -1,5 +1,5 @@
 // Going further into the graph from one element.
-import { isVertex, state } from '../model/state.ts';
+import { state } from '../model/state.ts';
 import { expand, explore } from '../model/scope.ts';
 import { oops, toast } from '../lib/dom.ts';
 import type { Key, VKey } from '../model/types.ts';
@@ -15,5 +15,5 @@ export const focus = reach<Key>(explore);
 /** Adds the neighbors of a vertex to what is shown. */
 export const widen = reach<VKey>(expand);
 
-/** Shows more of the graph around a vertex: only it and its neighbors, or with a narrowed view its neighbors too. */
-export const goInto = (key: Key) => (state.visible && isVertex(key) ? widen(key) : focus(key));
+/** A double click: only it and its neighbors, however much was shown. Expand adds to what is shown. */
+export const goInto = (key: Key) => focus(key);

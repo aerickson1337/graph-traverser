@@ -15,7 +15,7 @@ export function drawNothing() {
     h('div', { class: 'help' },
       h('p', {}, 'Select a vertex or edge to see its properties.'),
       h('dl', {},
-        h('dt', {}, 'Double-click a vertex'), h('dd', {}, 'Show it with its neighbors, then expand further'),
+        h('dt', {}, 'Double-click a vertex'), h('dd', {}, 'Show only it and its neighbors. Back, above the graph, goes back.'),
         !ro && [h('dt', {}, 'Double-click the canvas'), h('dd', {}, 'Add a vertex there')],
         !ro && [h('dt', {}, 'Drag the circle next to a selected vertex'), h('dd', {}, 'Draw an edge to another vertex. Clicking the circle and then the other vertex works too.')],
         h('dt', {}, 'Shift and drag'), h('dd', {}, 'Select several'),

@@ -29,7 +29,27 @@ export function neighbors(key: VKey) {
   return out;
 }
 
-export function showOnly(keys: Iterable<VKey> | null) { state.visible = keys === null ? null : new Set(keys); emit('visible', { refit: true }); }
+// What was shown before each change of what is shown, newest last, for Back.
+const earlier: (Set<VKey> | null)[] = [];
+
+function remember() {
+  earlier.push(state.visible && new Set(state.visible));
+  if (earlier.length > 50) earlier.shift();
+}
+
+const put = (keys: Iterable<VKey> | null) => { state.visible = keys === null ? null : new Set(keys); emit('visible', { refit: true }); };
+
+/** Shows only these vertices, or all with null. Back returns to what was shown before. */
+export function showOnly(keys: Iterable<VKey> | null) { remember(); put(keys); }
+
+export const canGoBack = () => earlier.length > 0;
+
+/** Shows again what was shown before the last change, without what has gone from the graph since. */
+export function goBack() {
+  if (!earlier.length) return;
+  const was = earlier.pop() ?? null;
+  put(was && [...was].filter((k) => state.vertices.has(k)));
+}
 
 /** Adds the neighbors of a vertex. Returns whether not all of them came. */
 export async function expand(key: VKey) {
@@ -47,14 +67,15 @@ export async function expand(key: VKey) {
 export async function explore(key: Key) {
   const el = element(key);
   setView('graph');
+  remember();
   let cut = false;
   if (isVertex(key) && state.partial && el) {
     state.visible = new Set([key]); // before asking, so the rest is not drawn just to go again
     emit('busy', 'Loading neighbors…');
-    try { cut = await fetchMore([], el.id); } catch (e) { showOnly([key, ...neighbors(key)]); throw e; }
+    try { cut = await fetchMore([], el.id); } catch (e) { put([key, ...neighbors(key)]); throw e; }
   }
-  if (!element(key)) { showOnly(null); return false; }
-  showOnly(isVertex(key) ? [key, ...neighbors(key)] : endsOf(key));
+  if (!element(key)) { put(null); return false; }
+  put(isVertex(key) ? [key, ...neighbors(key)] : endsOf(key));
   select([key]);
   return cut;
 }

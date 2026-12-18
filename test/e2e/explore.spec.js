@@ -19,11 +19,15 @@ test('narrow to the neighbors, expand further, and go back', async ({ app, main,
   await app.open(main.address);
   await app.doubleClickOn('Cy');
   expect(await app.names()).toEqual(['Ben', 'Cy']);
-  await app.doubleClickOn('Ben');
-  expect(await app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
+  await app.clickOn('Ben');
+  await app.page.keyboard.press('e');
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
   await app.page.locator('#canvas-note').getByRole('button', { name: 'Show all' }).click();
   await app.settled();
-  await expect(app.page.locator('#canvas-note')).toBeHidden();
+  await expect(app.page.locator('#canvas-note'), 'all is shown, and Back returns to the part').toHaveText('Back');
+  await app.page.locator('#canvas-note').getByRole('button', { name: 'Back' }).click();
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
+  await expect(app.page.locator('#canvas-note')).toContainText('Showing 4 of 4');
 });
 
 test('switch labels off and on', async ({ app, main, gremlin }) => {
