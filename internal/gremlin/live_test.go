@@ -3,6 +3,7 @@ package gremlin
 import (
 	"context"
 	"errors"
+	"math"
 	"os"
 	"slices"
 	"strings"
@@ -259,7 +260,16 @@ func TestEditRace(t *testing.T) {
 	v := must(db.CreateVertex(ctx, &graph.Vertex{Label: "p", Props: []graph.Prop{
 		{Key: "age", Value: int64(5)}, {Key: "tag", Value: "a"}, {Key: "tag", Value: "b"},
 	}}))(t)
+	// Each case must reach the save, or what it tests did not happen.
+	happened := func() {
+		t.Helper()
+		if db.beforeSave != nil {
+			t.Fatal("the edit ended before the save, so nothing changed meanwhile")
+		}
+	}
 	meanwhile := func(q string) {
+		t.Helper()
+		happened() // the case before
 		db.beforeSave = func() {
 			db.beforeSave = nil
 			script(t, db, q)
@@ -307,8 +317,21 @@ func TestEditRace(t *testing.T) {
 	if _, err := db.UpdateEdge(ctx, &graph.Change{ID: e.ID, Base: e.Props, Want: []graph.Prop{{Key: "w", Value: int32(3)}}}); !errors.As(err, &c) {
 		t.Fatalf("wanted a conflict on the edge, got %v", err)
 	}
+	now, ok := c.Current.(*graph.Edge)
+	if !ok {
+		t.Fatalf("the conflict holds %T", c.Current)
+	}
+	e = must(db.UpdateEdge(ctx, &graph.Change{ID: e.ID, Base: now.Props, Want: []graph.Prop{{Key: "w", Value: int32(4)}}}))(t)
 	meanwhile("g.E().properties('w').drop()")
 	if _, err := db.UpdateEdge(ctx, &graph.Change{ID: e.ID, Base: e.Props, Want: []graph.Prop{{Key: "w", Value: int32(3)}}}); !errors.As(err, &c) {
 		t.Fatalf("wanted a conflict on the edge, got %v", err)
+	}
+	happened()
+
+	// NaN equals nothing, not even itself, so it cannot be compared: it must still be editable.
+	nan := must(db.CreateEdge(ctx, &graph.Edge{Label: "knows", Out: v.ID, In: b.ID, Props: []graph.Prop{{Key: "w", Value: math.NaN()}, {Key: "f", Value: float32(math.NaN())}}}))(t)
+	got2 := must(db.UpdateEdge(ctx, &graph.Change{ID: nan.ID, Base: nan.Props, Want: []graph.Prop{{Key: "w", Value: "x"}}}))(t)
+	if len(got2.Props) != 1 || got2.Props[0].Value != "x" {
+		t.Errorf("an edge with NaN: %+v", got2.Props)
 	}
 }

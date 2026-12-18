@@ -216,9 +216,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-== cytoscape 3.35.1: LICENSE
+== cytoscape-fcose 2.2.0: LICENSE
 
-Copyright (c) 2016-2026, The Cytoscape Consortium.
+Copyright (c) 2018 - present, iVis-at-Bilkent.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the “Software”), to deal in
@@ -238,9 +238,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-== cytoscape-fcose 2.2.0: LICENSE
+== cytoscape 3.35.1: LICENSE
 
-Copyright (c) 2018 - present, iVis-at-Bilkent.
+Copyright (c) 2016-2026, The Cytoscape Consortium.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of
 this software and associated documentation files (the “Software”), to deal in

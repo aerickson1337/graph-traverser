@@ -94,3 +94,26 @@ func TestStatic(t *testing.T) {
 		}
 	})
 }
+
+func TestAcceptsGzip(t *testing.T) {
+	for header, want := range map[string]bool{
+		"":                  false,
+		"gzip":              true,
+		"br, GZIP":          true,
+		"gzip;q=0":          false,
+		"gzip; q=0.0":       false,
+		"gzip;q=0.5":        true,
+		"x-gzip":            true,
+		"*":                 true,
+		"*;q=0":             false,
+		"gzip;q=0, *":       false,
+		"identity, deflate": false,
+		"gzip;q=nonsense":   false,
+	} {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.Header.Set("Accept-Encoding", header)
+		if got := acceptsGzip(r); got != want {
+			t.Errorf("%q: %v", header, got)
+		}
+	}
+}

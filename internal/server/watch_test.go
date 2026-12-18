@@ -3,6 +3,8 @@ package server
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -16,6 +18,7 @@ type graphs struct {
 	err   error
 	reads atomic.Int32
 	slow  time.Duration
+	panic bool
 }
 
 func (g *graphs) set(v string, err error) {
@@ -29,6 +32,9 @@ func (g *graphs) load(context.Context) (any, error) {
 	time.Sleep(g.slow)
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	if g.panic {
+		panic("the driver broke")
+	}
 	return g.value, g.err
 }
 
@@ -142,6 +148,126 @@ func TestWatcherWaitsForASlowGraph(t *testing.T) {
 	for range 3 {
 		if _, err := w.fresh(ctx); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+func TestWatcherCountsFreshFromTheEndOfARead(t *testing.T) {
+	g := &graphs{value: "a", slow: 90 * time.Millisecond}
+	w := watching(g, 100*time.Millisecond) // a read takes most of the interval
+	if _, err := w.fresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(20 * time.Millisecond)
+	start := time.Now()
+	if _, err := w.fresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if n := g.reads.Load(); n != 1 || time.Since(start) > 50*time.Millisecond {
+		t.Errorf("%d reads, %v: a reading that just finished is fresh", n, time.Since(start))
+	}
+}
+
+func TestETagMatches(t *testing.T) {
+	for header, want := range map[string]bool{
+		`"x"`:       true,
+		`W/"x"`:     true,
+		`"a", "x"`:  true,
+		`"a",W/"x"`: true,
+		`*`:         true,
+		`"y"`:       false,
+		`"a", "b"`:  false,
+		``:          false,
+	} {
+		if got := etagMatches(header, `"x"`); got != want {
+			t.Errorf("%q: %v", header, got)
+		}
+	}
+}
+
+func TestWatcherHoldsWeakAndListedETags(t *testing.T) {
+	g := &graphs{value: "a"}
+	w := watching(g, 10*time.Millisecond)
+	r, err := w.fresh(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, header := range []string{"W/" + r.etag, `"other", ` + r.etag} {
+		start := time.Now()
+		if got, err := w.changed(t.Context(), header, 60*time.Millisecond); err != nil || got.etag != r.etag || time.Since(start) < 60*time.Millisecond {
+			t.Errorf("%s: answered after %v", header, time.Since(start))
+		}
+	}
+}
+
+func TestWatcherLetsGoAtShutdown(t *testing.T) {
+	g := &graphs{value: "a"}
+	w := watching(g, 10*time.Millisecond)
+	r, err := w.fresh(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(30*time.Millisecond, w.letGo)
+	start := time.Now()
+	if got, err := w.changed(t.Context(), r.etag, time.Minute); err != nil || got.etag != r.etag || time.Since(start) > 5*time.Second {
+		t.Errorf("held for %v: %v", time.Since(start), err)
+	}
+	w.letGo() // twice is fine
+	start = time.Now()
+	if _, err := w.changed(t.Context(), r.etag, time.Minute); err != nil || time.Since(start) > time.Second {
+		t.Errorf("held after shutdown for %v", time.Since(start))
+	}
+}
+
+func TestWatcherHoldsNoLongerThanWaitForASlowGraph(t *testing.T) {
+	g := &graphs{value: "a"}
+	w := watching(g, time.Hour)
+	r, err := w.fresh(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	g.slow = 500 * time.Millisecond
+	w.wrote()                                                      // so a new read is needed, which takes long
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second) // fail, not hang
+	defer cancel()
+	start := time.Now()
+	got, err := w.changed(ctx, r.etag, 50*time.Millisecond)
+	if err != nil || got != r || time.Since(start) > 300*time.Millisecond {
+		t.Errorf("answered %v after %v, %v", got, time.Since(start), err)
+	}
+}
+
+func TestWatcherSurvivesAPanic(t *testing.T) {
+	g := &graphs{value: "a", panic: true}
+	w := watching(g, time.Hour)
+	r, err := w.fresh(t.Context())
+	if err != nil || r.err == nil {
+		t.Fatalf("a panic in a read: %v, %v", r, err)
+	}
+	g.mu.Lock()
+	g.panic = false
+	g.mu.Unlock()
+	w.wrote()
+	if r, err = w.fresh(t.Context()); err != nil || r.err != nil {
+		t.Errorf("after a panic: %v, %v", r, err)
+	}
+}
+
+func TestNotingCountsAWriteOnce(t *testing.T) {
+	for name, answer := range map[string]func(http.ResponseWriter){
+		"header and body": func(w http.ResponseWriter) {
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte("{}"))
+			_, _ = w.Write([]byte("\n"))
+		},
+		"refused": func(w http.ResponseWriter) { w.WriteHeader(http.StatusConflict) },
+		"nothing": func(http.ResponseWriter) {},
+	} {
+		s := &server{watch: newWatcher(nil)}
+		h := s.writes(func(w http.ResponseWriter, _ *http.Request) { answer(w) })
+		h(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil))
+		if got := s.watch.writes; got != 1 {
+			t.Errorf("%s: %d writes noted", name, got)
 		}
 	}
 }

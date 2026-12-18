@@ -3,6 +3,7 @@ package gremlin
 import (
 	"context"
 	"errors"
+	"math"
 
 	gremlingo "github.com/apache/tinkerpop/gremlin-go/v3/driver"
 
@@ -120,8 +121,8 @@ func (db *DB) UpdateEdge(ctx context.Context, c *graph.Change) (*graph.Edge, err
 				switch list := now[k]; {
 				case len(list) == 0:
 					t = t.HasNot(k)
-				case isOpaque(list[0].Value):
-					t = t.Has(k) // a value we could not read cannot be sent back to compare
+				case !checkable(list[0].Value):
+					t = t.Has(k) // so only that it is still there
 				default:
 					t = t.Has(k, list[0].Value)
 				}
@@ -182,9 +183,18 @@ func saved(t *gremlingo.GraphTraversal) (bool, error) {
 	return len(ids) > 0, err
 }
 
-func isOpaque(v any) bool {
-	_, ok := v.(graph.Opaque)
-	return ok
+// checkable reports whether Gremlin can tell that a property still holds v. A
+// value we could not read cannot be sent back to compare, and NaN equals nothing.
+func checkable(v any) bool {
+	switch v := v.(type) {
+	case graph.Opaque:
+		return false
+	case float64:
+		return !math.IsNaN(v)
+	case float32:
+		return !math.IsNaN(float64(v))
+	}
+	return true
 }
 
 // CountEdges returns how many edges would go with these vertices.

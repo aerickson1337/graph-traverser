@@ -43,8 +43,18 @@ type server struct {
 	watch *watcher
 }
 
+// Viewer is the viewer's HTTP handler.
+type Viewer struct {
+	http.Handler
+	watch *watcher
+}
+
+// LetGo answers the requests that wait for a change in the graph at once, and
+// holds no more: for http.Server.RegisterOnShutdown, which does not end requests.
+func (v *Viewer) LetGo() { v.watch.letGo() }
+
 // New returns the viewer's HTTP handler.
-func New(db *gremlin.DB, cfg Config) (http.Handler, error) {
+func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	assets, err := newStatic(cfg.Assets)
 	if err != nil {
 		return nil, err
@@ -71,5 +81,5 @@ func New(db *gremlin.DB, cfg Config) (http.Handler, error) {
 	mux.HandleFunc("POST /api/generate", s.writes(answer(s.generate)))
 	// The console counts as a write: there is no telling what a script will do.
 	mux.HandleFunc("POST /api/console", s.writes(answer(s.console)))
-	return s.guard(http.NewCrossOriginProtection().Handler(mux)), nil
+	return &Viewer{s.guard(http.NewCrossOriginProtection().Handler(mux)), s.watch}, nil
 }

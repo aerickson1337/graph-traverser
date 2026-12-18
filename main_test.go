@@ -1,6 +1,7 @@
 package main
 
 import (
+	"io/fs"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -65,5 +66,23 @@ func TestLicenses(t *testing.T) {
 		if !strings.Contains(out.String(), "== "+m.Path+" ") {
 			t.Errorf("no license for %s", m.Path)
 		}
+	}
+}
+
+// The page's CSP (internal/server/guard.go) allows no data: URLs, so the build must
+// not inline anything, such as a small font, into the CSS.
+func TestNoInlinedAssets(t *testing.T) {
+	err := fs.WalkDir(web, "web/dist", func(name string, d fs.DirEntry, err error) error {
+		if err != nil || !strings.HasSuffix(name, ".css") {
+			return err
+		}
+		css, err := fs.ReadFile(web, name)
+		if err == nil && strings.Contains(string(css), "url(data:") {
+			t.Errorf("%s has a data: URL, which the CSP blocks", name)
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

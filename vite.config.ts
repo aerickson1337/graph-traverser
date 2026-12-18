@@ -33,11 +33,12 @@ function licenses(): Plugin {
       const visit = (name: string, from: string) => {
         const dir = find(name, from);
         const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')) as Manifest;
-        if (seen.has(pkg.name)) return;
+        const id = `${pkg.name}@${pkg.version}`; // two versions of one package each have their license
+        if (seen.has(id)) return;
         const texts = readdirSync(dir).filter((f) => /^(licen[cs]e|copying|notice)(\.(md|txt))?$/i.test(f)).sort()
           .map((f) => `== ${pkg.name} ${pkg.version}: ${f}\n\n${readFileSync(join(dir, f), 'utf8').trim()}\n`);
         if (!texts.length) throw new Error(`${pkg.name} has no license file`);
-        seen.set(pkg.name, texts.join('\n'));
+        seen.set(id, texts.join('\n'));
         for (const dep of Object.keys(pkg.dependencies ?? {})) visit(dep, dir);
       };
       const root = import.meta.dirname;
@@ -60,6 +61,8 @@ export default defineConfig({
     // Cytoscape is most of both the page and the layout worker, which cannot share it.
     chunkSizeWarningLimit: 700,
     reportCompressedSize: false,
+    // Every file a file of its own: the CSP allows no data: URLs, as for small fonts.
+    assetsInlineLimit: 0,
   },
   test: {
     root: '.',

@@ -6,8 +6,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -21,11 +23,11 @@ const (
 
 // A read of the graph, as it is sent.
 type reading struct {
-	body []byte
-	etag string
-	err  error
-	at   time.Time
-	seq  uint64 // the write count when the read started
+	body          []byte
+	etag          string
+	err           error
+	started, done time.Time
+	seq           uint64 // the write count when the read started
 }
 
 // watcher reads the graph for all the browsers at once: one read every
@@ -40,13 +42,25 @@ type watcher struct {
 	loading *reading      // the read under way, if one is
 	read    chan struct{} // closed after each read, then made again
 	poke    chan struct{}
+	stop    chan struct{} // closed when the server shuts down: held requests are answered
 	asked   time.Time
 	running bool
 	writes  uint64 // writes of ours that have answered
 }
 
 func newWatcher(load func(context.Context) (any, error)) *watcher {
-	return &watcher{load: load, every: watchEvery, idle: watchIdle, read: make(chan struct{}), poke: make(chan struct{}, 1)}
+	return &watcher{load: load, every: watchEvery, idle: watchIdle, read: make(chan struct{}), poke: make(chan struct{}, 1), stop: make(chan struct{})}
+}
+
+// letGo answers every held request with what it has, and holds none from now on.
+func (w *watcher) letGo() {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	select {
+	case <-w.stop:
+	default:
+		close(w.stop)
+	}
 }
 
 // wrote is told about each write of ours. The next fresh() waits for a read
@@ -80,7 +94,7 @@ func (w *watcher) ask(ctx context.Context) (last *reading, read <-chan struct{},
 
 // begin notes a read that is about to start. w.mu must be held.
 func (w *watcher) begin() *reading {
-	w.loading = &reading{seq: w.writes, at: time.Now()}
+	w.loading = &reading{seq: w.writes, started: time.Now()}
 	return w.loading
 }
 
@@ -96,10 +110,7 @@ func (w *watcher) soon() {
 
 func (w *watcher) run(ctx context.Context, r *reading) {
 	for {
-		v, err := w.load(ctx) // the database gives up by itself
-		if r.err = err; err == nil {
-			r.body, r.etag, r.err = tagged(v)
-		}
+		w.take(ctx, r)
 		w.mu.Lock()
 		w.last, w.loading = r, nil
 		close(w.read)
@@ -120,13 +131,28 @@ func (w *watcher) run(ctx context.Context, r *reading) {
 	}
 }
 
-// fresh returns a reading that saw every write of ours, and is less than one
-// interval old or began after the call did (a large graph can take longer to read).
+// take reads the graph into r. The database gives up by itself; a panic in a
+// read becomes its error, as it would in a request, and not the end of the program.
+func (w *watcher) take(ctx context.Context, r *reading) {
+	defer func() {
+		if p := recover(); p != nil {
+			r.body, r.etag, r.err = nil, "", fmt.Errorf("reading the graph failed: %v", p)
+		}
+		r.done = time.Now()
+	}()
+	v, err := w.load(ctx)
+	if r.err = err; err == nil {
+		r.body, r.etag, r.err = tagged(v)
+	}
+}
+
+// fresh returns a reading that saw every write of ours, and that finished less
+// than one interval ago or began after the call did.
 func (w *watcher) fresh(ctx context.Context) (*reading, error) {
 	called := time.Now()
 	for {
 		last, read, writes := w.ask(ctx)
-		if last != nil && last.seq >= writes && (time.Since(last.at) < w.every || !last.at.Before(called)) {
+		if last != nil && last.seq >= writes && (time.Since(last.done) < w.every || !last.started.Before(called)) {
 			return last, nil
 		}
 		w.soon()
@@ -138,27 +164,52 @@ func (w *watcher) fresh(ctx context.Context) (*reading, error) {
 	}
 }
 
-// changed returns the first fresh reading whose ETag is not etag, or the
-// latest one once wait has passed.
-func (w *watcher) changed(ctx context.Context, etag string, wait time.Duration) (*reading, error) {
-	if _, err := w.fresh(ctx); err != nil {
-		return nil, err
+// changed returns the first fresh reading that If-None-Match does not match,
+// or the latest one once wait has passed or the server shuts down.
+func (w *watcher) changed(ctx context.Context, ifNoneMatch string, wait time.Duration) (*reading, error) {
+	held, cancel := context.WithTimeout(ctx, wait)
+	defer cancel()
+	if last, err := w.freshWithin(ctx, held); last == nil || err != nil {
+		return last, err
 	}
-	timeout := time.NewTimer(wait)
-	defer timeout.Stop()
 	for {
 		last, read, writes := w.ask(ctx)
-		if last.seq >= writes && (last.err != nil || last.etag != etag) {
+		if last.seq >= writes && (last.err != nil || !etagMatches(ifNoneMatch, last.etag)) {
 			return last, nil
 		}
 		select {
 		case <-read:
-		case <-timeout.C:
+		case <-held.Done():
+			return last, ctx.Err() // nil if only wait has passed
+		case <-w.stop:
 			return last, nil
-		case <-ctx.Done():
-			return nil, ctx.Err()
 		}
 	}
+}
+
+// freshWithin is fresh, until held ends: then the latest reading there is, if
+// the request itself is still there. A graph can take longer to read than wait.
+func (w *watcher) freshWithin(ctx, held context.Context) (*reading, error) {
+	r, err := w.fresh(held)
+	if err == nil {
+		return r, nil
+	}
+	if last, _, _ := w.ask(ctx); last != nil && ctx.Err() == nil {
+		return last, nil
+	}
+	return nil, err
+}
+
+// etagMatches reports whether an If-None-Match header names etag, with the
+// weak comparison that HTTP uses for it: a proxy may have marked ours W/.
+func etagMatches(header, etag string) bool {
+	for tag := range strings.SplitSeq(header, ",") {
+		tag = strings.TrimSpace(tag)
+		if tag == "*" || strings.TrimPrefix(tag, "W/") == strings.TrimPrefix(etag, "W/") {
+			return true
+		}
+	}
+	return false
 }
 
 func tagged(v any) (body []byte, etag string, err error) {
@@ -180,7 +231,7 @@ func (s *server) load(w http.ResponseWriter, r *http.Request) {
 			reply(w, nil, bad("wait is a number of seconds"))
 			return
 		}
-		wait = min(time.Duration(n)*time.Second, maxWait)
+		wait = time.Duration(min(n, int(maxWait/time.Second))) * time.Second
 	}
 	var got *reading
 	var err error

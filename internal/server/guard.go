@@ -53,16 +53,18 @@ func (s *server) writes(next http.HandlerFunc) http.HandlerFunc {
 		}
 		// Readers must see what was written once they can know of it: from the
 		// first byte of the answer.
-		next(&noting{ResponseWriter: w, note: s.watch.wrote}, r)
-		s.watch.wrote()
+		n := &noting{ResponseWriter: w, note: s.watch.wrote}
+		next(n, r)
+		n.first() // an answer with nothing in it
 	}
 }
 
-// noting calls note before the first byte of an answer goes out.
+// noting calls note once, before the first byte of an answer goes out. Also
+// for an answer that refuses the request: a failed import may have changed part.
 type noting struct {
 	http.ResponseWriter
-	note  func()
-	noted bool
+	note    func()
+	started bool
 }
 
 func (n *noting) WriteHeader(code int) {
@@ -76,8 +78,8 @@ func (n *noting) Write(b []byte) (int, error) {
 }
 
 func (n *noting) first() {
-	if !n.noted {
-		n.noted = true
+	if !n.started {
+		n.started = true
 		n.note()
 	}
 }
