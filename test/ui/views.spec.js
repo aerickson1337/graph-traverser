@@ -31,7 +31,7 @@ ui('an empty graph offers, in the schema view, to fill it', people(), async (app
   await app.view('schema');
   await expect(app.page.locator('#view-schema h2')).toHaveText('The graph is empty');
   await app.page.getByRole('button', { name: 'Generate test data…' }).click();
-  await expect(app.dialog).toContainText('Choose a file that Export schema made');
+  await expect(app.dialog).toContainText('Drop a schema file here, or paste its JSON');
 });
 
 ui('a double click shows only that vertex and its neighbors, and Back goes back', people(), async (app) => {

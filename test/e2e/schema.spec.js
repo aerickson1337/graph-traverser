@@ -45,6 +45,37 @@ test('add test data next to what is there, and take it away again', async ({ app
   expect(await gremlin('[g.V().count().next(), g.E().count().next()]')).toEqual([4, 4]);
 });
 
+test('a schema can be dropped on the dialog, or pasted into it', async ({ app, main, gremlin }) => {
+  await gremlin(TEAMS);
+  await app.open(main.address);
+  const schema = await app.page.evaluate(() => fetch('api/export/schema').then((r) => r.text()));
+  await app.view('schema');
+  await app.page.getByRole('button', { name: 'Generate test data…' }).click();
+  await app.dialog.getByLabel('Schema', { exact: true }).selectOption('file');
+  await expect(app.dialog.getByRole('button', { name: 'Generate' })).toBeDisabled();
+  // A file dragged from the desktop, dropped anywhere on the dialog.
+  await app.dialog.locator('h2').evaluate((el, text) => {
+    const data = new DataTransfer();
+    data.items.add(new File([text], 'mine.json', { type: 'application/json' }));
+    el.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer: data }));
+    el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+  }, schema);
+  await expect(app.dialog.getByRole('status')).toContainText('2 vertex labels and 2 edge labels');
+  await expect(app.dialog.locator('.drop')).toHaveAttribute('data-from', 'mine.json');
+  await app.dialog.getByLabel('Schema', { exact: true }).selectOption('own');
+  await app.dialog.getByLabel('Drop or paste a schema').evaluate((el, text) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', text.replaceAll('"knows"', '"likes"'));
+    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }));
+  }, schema);
+  await expect(app.dialog.locator('.drop')).toHaveAttribute('data-from', 'pasted');
+  await expect(app.dialog.getByRole('button', { name: 'Generate' })).toBeEnabled();
+  await app.dialog.getByLabel('Vertices').fill('8');
+  await app.dialog.getByRole('button', { name: 'Generate' }).click();
+  await expect(app.toasts).toContainText('Added 8 vertices');
+  expect(await gremlin("g.E().has('testData', true).label().dedup().order()"), 'the pasted schema was used').toContain('likes');
+});
+
 test('a schema file with a mistake says what it is', async ({ app, main, gremlin }, info) => {
   await gremlin('g.V().count()');
   await app.open(main.address, { empty: true });

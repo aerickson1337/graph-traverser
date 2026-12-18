@@ -41,26 +41,52 @@ export async function generate(fromFile: boolean) {
       }
     };
     const own = () => { file = null; void use(get('schema')); };
+    // A schema comes from the file picker, a file dropped on the dialog, or JSON pasted into it.
+    const take = (text: string, from: string) => {
+      file = text;
+      source.value = 'file';
+      zone.hidden = false;
+      zone.dataset['from'] = from;
+      void use(upload('schema/read', text));
+    };
     picker.onchange = async () => {
       const chosen = picker.files?.[0];
-      if (!chosen) return;
-      file = await chosen.text();
-      void use(upload('schema/read', file));
+      if (chosen) take(await chosen.text(), chosen.name);
     };
     vertices.oninput = sums;
+    const ASK = 'A file that Export schema made, or one written by hand.';
     const source = h('select', { 'aria-label': 'Schema', onchange: (ev) => {
-      picker.hidden = ev.currentTarget.value === 'own';
-      if (picker.hidden) { picker.value = ''; own(); } else { turn++; [schema, go.disabled, about.textContent] = [null, true, 'Choose a file that Export schema made, or one written by hand.']; }
+      zone.hidden = ev.currentTarget.value === 'own';
+      if (zone.hidden) { picker.value = ''; own(); } else { turn++; [schema, go.disabled, about.textContent] = [null, true, ASK]; }
     } }, !fromFile && h('option', { value: 'own' }, 'The one this graph has'), h('option', { value: 'file' }, 'From a file'));
-    picker.hidden = !fromFile;
-    if (fromFile) about.textContent = 'Choose a file that Export schema made, or one written by hand.'; else own();
-    return h('form', { onsubmit: (ev) => { ev.preventDefault(); close({ vertices: Number(vertices.value), seed: Number(seed.value), mark: mark.checked }); } },
+    const zone = h('div', { class: 'drop', tabIndex: 0, 'aria-label': 'Drop or paste a schema' }, h('span', {}, 'Drop a schema file here, or paste its JSON'), picker);
+    zone.hidden = !fromFile;
+    if (fromFile) about.textContent = ASK; else own();
+    const form = h('form', { onsubmit: (ev) => { ev.preventDefault(); close({ vertices: Number(vertices.value), seed: Number(seed.value), mark: mark.checked }); } },
       h('h2', {}, 'Generate test data'),
       h('p', {}, 'Makes up vertices and edges with the labels, properties, types and connections of a schema, in the same proportions. What is in the graph stays as it is.'),
-      h('label', { class: 'field' }, 'Schema', source), picker, about,
+      h('label', { class: 'field' }, 'Schema', source), zone, about,
       h('div', { class: 'pair' }, h('label', { class: 'field' }, 'Vertices', vertices), h('label', { class: 'field', title: 'The same seed gives the same data' }, 'Seed', seed)),
       h('label', { class: 'check' }, mark, h('span', {}, 'Mark everything with testData = true', h('small', {}, "Then g.V().has('testData', true).drop() removes it again."))),
       h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: () => close(null) }, 'Cancel'), go));
+    // The whole dialog takes a drop, so it need not land on the zone.
+    form.addEventListener('dragover', (ev) => { if (ev.dataTransfer?.types.includes('Files')) { ev.preventDefault(); zone.classList.add('over'); zone.hidden = false; } });
+    form.addEventListener('dragleave', (ev) => { if (!form.contains(ev.relatedTarget as Node | null)) zone.classList.remove('over'); });
+    form.addEventListener('drop', (ev) => {
+      const dropped = ev.dataTransfer?.files[0];
+      zone.classList.remove('over');
+      if (!dropped) return;
+      ev.preventDefault();
+      void dropped.text().then((text) => { take(text, dropped.name); });
+    });
+    form.addEventListener('paste', (ev) => {
+      if ((ev.target as HTMLElement).matches('input:not([type=file]), textarea')) return; // a number typed in a field
+      const text = ev.clipboardData?.getData('text') ?? '';
+      if (!text.trim()) return;
+      ev.preventDefault();
+      take(text, 'pasted');
+    });
+    return form;
   });
   const text = file as string | null; // set in a handler, which TypeScript does not follow
   if (choice) await adding('Generating test data…', 'Added', () => post('generate', { ...choice, ...(text ? { schema: JSON.parse(text) as unknown } : {}) }));
