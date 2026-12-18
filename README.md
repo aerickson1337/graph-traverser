@@ -59,7 +59,7 @@ Airports and their routes, the Northwind shop, Grateful Dead songs, and TinkerPo
 small example, each in a viewer of its own:
 
 ```sh
-cd examples/datasets && ./fetch.sh && docker compose up -d
+cd examples/datasets && docker compose up -d --build
 ```
 
 The `.env` settings above work there too, in a `.env` of its own. To put them on the
@@ -216,4 +216,5 @@ certificates (Mozilla's, MPL 2.0).
   `make licenses`; `make check` fails until then.
 - The example datasets are downloaded, not part of the repository: air routes (Apache
   2.0), Northwind (MIT, Microsoft), and the two that ship with Gremlin Server (Apache
-  2.0). `examples/datasets/fetch.sh` puts their licenses in `data/licenses`.
+  2.0). `examples/datasets/fetch.sh` downloads them, into the image of the database
+  when it is built, with their licenses in `/datasets/licenses`.

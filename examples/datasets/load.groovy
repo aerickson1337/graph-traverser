@@ -1,6 +1,7 @@
 // Runs when Gremlin Server starts, in place of its own sample script. Makes one
 // in-memory graph per dataset, each with a traversal source of its own. It fills
-// the graph "<name>_graph" if the configuration of the server has one, as in demo/.
+// the graph "<name>_graph" if the configuration of the server has one, as
+// gremlin-server.yaml here does, and else one of its own.
 
 def configured = { name ->
   try { return binding.getVariable(name) } catch (MissingPropertyException e) { return null }

@@ -1,5 +1,5 @@
-# The configuration of the official image, with less of what a demo does not need,
-# and shorter limits.
+# The configuration of the official image, with less of what the datasets do not
+# need, and the shorter limits of a server that many people share, as the demo is.
 host: 0.0.0.0
 port: 8182
 evaluationTimeout: 15000
@@ -9,11 +9,11 @@ channelizer: org.apache.tinkerpop.gremlin.server.channel.WebSocketChannelizer
 # With transactions, since many people write at once. A plain TinkerGraph then ends
 # up with edges that only one of their two vertices knows about.
 graphs: {
-  air_routes_graph: conf/demo.properties,
-  air_routes_small_graph: conf/demo.properties,
-  northwind_graph: conf/demo.properties,
-  grateful_dead_graph: conf/demo.properties,
-  modern_graph: conf/demo.properties}
+  air_routes_graph: conf/datasets.properties,
+  air_routes_small_graph: conf/datasets.properties,
+  northwind_graph: conf/datasets.properties,
+  grateful_dead_graph: conf/datasets.properties,
+  modern_graph: conf/datasets.properties}
 scriptEngines: {
   gremlin-groovy: {
     plugins: { org.apache.tinkerpop.gremlin.server.jsr223.GremlinServerGremlinPlugin: {},

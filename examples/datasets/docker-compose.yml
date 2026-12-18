@@ -1,5 +1,6 @@
-# Real graphs to try the viewer on. Run ./fetch.sh first, then: docker compose up -d
+# Real graphs to try the viewer on: docker compose up -d --build
 # Nothing is stored: a restart of gremlin-server brings the original data back.
+# demo/ puts these behind a login, for the internet; its gremlin-server is this one.
 name: graph-traverser-datasets
 
 x-viewer: &viewer
@@ -13,13 +14,11 @@ x-environment: &environment
 
 services:
   gremlin-server:
-    image: tinkerpop/gremlin-server:3.7.4
+    build: .
+    image: graph-traverser-datasets/gremlin-server
     environment:
       JAVA_OPTIONS: -Xms256m -Xmx1g
     mem_limit: 1500m
-    volumes:
-      - ./load.groovy:/opt/gremlin-server/scripts/empty-sample.groovy:ro
-      - ./data:/datasets:ro
 
   air-routes-small:
     <<: *viewer

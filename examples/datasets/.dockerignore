@@ -1,0 +1,3 @@
+# What fetch.sh downloads here is downloaded again in the image.
+data
+.env

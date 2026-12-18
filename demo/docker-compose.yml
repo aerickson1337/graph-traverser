@@ -63,13 +63,11 @@ services:
   # stops itself every DEMO_RESET_HOURS for that, and Docker starts it again.
   gremlin-server:
     <<: *locked
-    build:
-      context: ../examples/datasets
-      dockerfile: ../../demo/gremlin.Dockerfile
-      additional_contexts: { demo: . }
+    # The datasets' own, with the limits below.
+    extends: { file: ../examples/datasets/docker-compose.yml, service: gremlin-server }
     image: graph-traverser-demo/gremlin-server:${DEMO_VERSION:-dev}
     networks: [inside]
-    command: [sh, -euc, 'exec timeout "$$((RESET_HOURS * 3600))" bin/gremlin-server.sh conf/demo.yaml']
+    command: [sh, -euc, 'exec timeout "$$((RESET_HOURS * 3600))" bin/gremlin-server.sh conf/datasets.yaml']
     environment:
       RESET_HOURS: ${DEMO_RESET_HOURS:-24}
       # A query that needs more memory than this ends the server, and so resets the data too.
