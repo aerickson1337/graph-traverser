@@ -1,7 +1,8 @@
-# A pushed tag v* becomes a draft release on Gitea with `make release`'s files: a
-# binary for each platform and SHA256SUMS. Publish the draft in Gitea's Releases page
-# once it looks right. A pull request that changes how releases are built builds them
-# too, without releasing anything.
+# A pushed tag v* becomes a release here with `make release`'s files: a binary for
+# each platform and SHA256SUMS. Then only the newest $KEEP releases are kept here; the
+# tags stay, and the GitHub mirror keeps every release (.github/workflows/release.yml).
+# A pull request that changes how releases are built builds them too, and releases
+# nothing.
 name: release
 
 on:
@@ -11,10 +12,14 @@ on:
     paths:
       - .gitea/workflows/release.yml
       - scripts/release.sh
+      - scripts/release-notes.sh
       - Makefile
 
 permissions:
   contents: write
+
+env:
+  KEEP: 5 # releases kept here, pre-releases not counted
 
 jobs:
   release:
@@ -46,24 +51,37 @@ jobs:
             { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
 
       - name: Build
-        run: make release VERSION=${{ github.event_name == 'push' && github.ref_name || 'v0.0.0-pr' }}
+        run: |
+          make release VERSION=${{ github.event_name == 'push' && github.ref_name || 'v0.0.0-pr' }}
+          scripts/release-notes.sh "${{ github.event_name == 'push' && github.ref_name || 'HEAD' }}" | tee .build/notes.md
 
-      - name: Make the draft release
+      - name: Release
         if: github.event_name == 'push'
         env:
           TOKEN: ${{ secrets.GITEA_TOKEN }}
           API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
-          prev=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
-          notes=$(git log --no-merges --format='- %s' ${prev:+"$prev.."}"$TAG")
-          id=$(jq -n --arg tag "$TAG" --arg body "$notes" \
-                 '{tag_name: $tag, name: $tag, body: $body, draft: true, prerelease: ($tag | test("-"))}' |
-               curl -fsS -X POST -H "Authorization: token $TOKEN" -H 'Content-Type: application/json' \
-                 --data @- "$API/releases" | jq -r .id)
+          api() { curl -fsS -H "Authorization: token $TOKEN" "$@"; }
+          id=$(jq -n --arg tag "$TAG" --rawfile body .build/notes.md \
+                 '{tag_name: $tag, name: $tag, body: $body, prerelease: ($tag | test("-"))}' |
+               api -X POST -H 'Content-Type: application/json' --data @- "$API/releases" | jq -r .id)
           for f in .build/release/*; do
-            curl -fsS -X POST -H "Authorization: token $TOKEN" \
-              -F "attachment=@$f" "$API/releases/$id/assets?name=$(basename "$f")" >/dev/null
+            api -X POST -F "attachment=@$f" "$API/releases/$id/assets?name=$(basename "$f")" >/dev/null
             echo "uploaded $(basename "$f")"
           done
-          echo "Draft release $TAG: ${{ github.server_url }}/${{ github.repository }}/releases"
+
+      - name: Keep only the newest releases
+        if: github.event_name == 'push'
+        env:
+          TOKEN: ${{ secrets.GITEA_TOKEN }}
+          API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+        run: |
+          api() { curl -fsS -H "Authorization: token $TOKEN" "$@"; }
+          # Deletes a release and its files, never its tag. Pre-releases and drafts are left alone.
+          api "$API/releases?draft=false&pre-release=false&limit=50" |
+            jq -r --argjson keep "$KEEP" 'sort_by(.published_at) | reverse | .[$keep:][] | "\(.id) \(.tag_name)"' |
+            while read -r id tag; do
+              api -X DELETE "$API/releases/$id"
+              echo "removed the release of $tag (the tag stays)"
+            done

@@ -1,5 +1,6 @@
 .git
 .gitea
+.github
 examples
 node_modules
 /graph-traverser

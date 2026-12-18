@@ -1,0 +1,77 @@
+# The public mirror's releases. Development and CI happen on a private Gitea, which
+# pushes main and the tags here; everything on main has passed its checks there, so
+# this repository only builds releases. A tag v* becomes:
+#
+#   - a GitHub release with `make release`'s files (a binary for each platform, and
+#     SHA256SUMS), which are the same bytes as the Gitea release of the same tag;
+#   - a container image for linux/amd64 and linux/arm64 on ghcr.io.
+#
+# Releases here are kept; the Gitea side keeps only its newest few.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write  # the release
+  packages: write  # the image
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0} # the tags and main, below
+
+      - name: Check the tag is on main
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::$TAG is not on main"; exit 1; }
+
+      # The Go version that builds the Gitea release, so the files are the same.
+      - uses: actions/setup-go@v7
+        with: {go-version: '1.27.5'}
+
+      - name: Build
+        run: |
+          make release VERSION="$TAG"
+          scripts/release-notes.sh "$TAG" | tee .build/notes.md
+
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=(); [[ $TAG == *-* ]] && pre=(--prerelease)
+          gh release create "$TAG" .build/release/* --verify-tag --title "$TAG" \
+            --notes-file .build/notes.md "${pre[@]}"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # v1.2.3 also gets 1.2 and latest; a pre-release (v1.2.3-rc.1) only its own tag.
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+          flavor: latest=auto
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ github.ref_name }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}

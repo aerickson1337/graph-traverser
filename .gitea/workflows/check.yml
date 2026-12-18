@@ -1,7 +1,7 @@
-# Everything `make check` checks, and the browser and live tests, on the homelab's
-# Gitea runners (docs: homelab docs/services/ci.md). One job: the runners have four
-# slots for every repo, and these steps share their setup. Jobs have no Docker, so
-# the image is not built here: `make image` locally.
+# Everything `make check` checks, and the browser and live tests, on self-hosted
+# Gitea runners. One job: the runners have a few slots shared with other repos, and
+# these steps share their setup. Jobs have no Docker, so the image is not built here;
+# the GitHub mirror builds it for each release (.github/workflows/release.yml).
 name: ci
 
 on:

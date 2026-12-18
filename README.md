@@ -18,7 +18,7 @@ Next to a Gremlin Server, with Docker Compose (see `docker-compose.yml`):
 
 ```yaml
   graph-traverser:
-    image: graph-traverser            # docker build -t graph-traverser .
+    image: ghcr.io/aerickson1337/graph-traverser   # or: docker build -t graph-traverser .
     environment:
       GRAPH_TRAVERSER_URL: ws://gremlin-server:8182/gremlin
     ports:
@@ -37,8 +37,9 @@ GRAPH_TRAVERSER_BIND=0.0.0.0                  # IPv4 only, on purpose
 GRAPH_TRAVERSER_ALLOW_HOST=box.example.lan    # only to use a name with a dot in it
 ```
 
-As a plain binary, from a release (Linux, macOS and Windows, amd64 and arm64; the UI
-and the licenses are inside the one file), or with Go:
+As a plain binary, from a [release](https://github.com/aerickson1337/graph-traverser/releases)
+(Linux, macOS and Windows, amd64 and arm64; the UI and the licenses are inside the
+one file), or with Go:
 
 ```sh
 go install github.com/aerickson1337/graph-traverser@latest   # or: go build .
@@ -205,10 +206,12 @@ committed, so `go build` and `go install` need no Node; after a change to the UI
 sources build to. The types of what the API sends are generated from the Go types into
 `web/src/api.gen.ts`, and `make check` fails if they differ, too.
 
-To release: tag a commit on main (`git tag v0.1.0 && git push origin v0.1.0`). The
-release workflow builds the files with `make release` and makes a draft release on
-Gitea; publish it there once it looks right. A tag with a `-` in it, like `v0.2.0-rc.1`,
-is marked as a pre-release.
+To release: tag a commit on main (`git tag v0.1.0 && git push origin v0.1.0`).
+Development and CI happen on a private Gitea, which mirrors main and the tags to
+GitHub. On a tag, both build the same files with `make release` and publish a release:
+Gitea keeps its newest 5, GitHub keeps them all and also pushes the image to
+`ghcr.io/aerickson1337/graph-traverser` (linux/amd64 and arm64). A tag with a `-` in
+it, like `v0.2.0-rc.1`, is a pre-release, and does not move the image's `latest`.
 
 ### Licenses
 

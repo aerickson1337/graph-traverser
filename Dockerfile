@@ -1,11 +1,14 @@
-FROM golang:1.27-alpine AS build
+# The build runs on the builder's own platform and cross-compiles, so an arm64 image
+# builds on amd64 without emulation.
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 # The UI is built and committed in web/dist, so this needs no Node.
 COPY . .
 ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /graph-traverser .
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /graph-traverser .
 
 FROM scratch
 # The binary, with its licenses inside (`graph-traverser licenses`), and Alpine's
