@@ -45,10 +45,26 @@ func (s *server) hostAllowed(hostport string) bool {
 	return false
 }
 
-func (s *server) writes(next http.HandlerFunc) http.HandlerFunc {
+// may says whether this request may take action: whether ReadOnly and Allow let
+// it. Every action but edit needs edit as well.
+func (s *server) may(r *http.Request, action string) bool {
+	if s.ReadOnly {
+		return false
+	}
+	if s.Allow == nil {
+		return true
+	}
+	return s.Allow(r, ActionEdit) && (action == ActionEdit || s.Allow(r, action))
+}
+
+func (s *server) writes(action string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.ReadOnly {
 			fail(w, http.StatusForbidden, errors.New("this viewer is read-only"))
+			return
+		}
+		if !s.may(r, action) {
+			fail(w, http.StatusForbidden, fmt.Errorf("you may not %s here", verbs[action]))
 			return
 		}
 		// Readers must see what was written once they can know of it: from the
@@ -57,6 +73,13 @@ func (s *server) writes(next http.HandlerFunc) http.HandlerFunc {
 		next(n, r)
 		n.first() // an answer with nothing in it
 	}
+}
+
+var verbs = map[string]string{
+	ActionEdit:     "change the graph",
+	ActionImport:   "import files",
+	ActionGenerate: "generate test data",
+	ActionConsole:  "use the console",
 }
 
 // noting calls note once, before the first byte of an answer goes out. Also

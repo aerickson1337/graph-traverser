@@ -17,7 +17,7 @@ export const save = (k: string, v: unknown) => localStorage.setItem(stored(k), J
 const DEFAULTS: Prefs = { autoArrange: false, hideUnconnected: false, labels: 'auto' };
 
 export const state = {
-  info: { url: '', source: 'g', readOnly: false, console: 'off', caption: { keys: [], byLabel: {} }, limit: 0, neighbors: 0, version: '', connected: false, transactions: false } as api.Info,
+  info: { url: '', source: 'g', readOnly: false, console: 'off', import: false, generate: false, caption: { keys: [], byLabel: {} }, limit: 0, neighbors: 0, version: '', connected: false, transactions: false } as api.Info,
   vertices: new Map<VKey, Vertex>(),
   edges: new Map<EKey, Edge>(),
   loaded: false,

@@ -16,6 +16,8 @@ type Info struct {
 	Source       string  `json:"source"`
 	ReadOnly     bool    `json:"readOnly"`
 	Console      string  `json:"console" ts:"'groovy' | 'traversals' | 'off'"`
+	Import       bool    `json:"import"`    // whether this user may import files
+	Generate     bool    `json:"generate"`  // whether this user may generate test data
 	Caption      Caption `json:"caption"`   // what to write under vertices, by default
 	Limit        int     `json:"limit"`     // most vertices loaded at once
 	Neighbors    int     `json:"neighbors"` // most neighbors added at once

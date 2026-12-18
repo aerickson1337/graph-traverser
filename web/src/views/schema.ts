@@ -71,9 +71,10 @@ async function render(force: boolean) {
     root.replaceChildren(h('div', { class: 'card empty-graph' },
       h('h2', {}, 'The graph is empty'),
       h('p', { class: 'quiet' }, 'So there is no schema yet. Fill it with made-up data from a schema file, or import a graph.'),
-      state.info.readOnly ? h('p', { class: 'quiet' }, 'This viewer is read-only.') : h('div', { class: 'buttons' },
-        h('button', { class: 'primary', onclick: () => { void generate(true); } }, 'Generate test data…'),
-        h('button', { onclick: () => { void importFile(); } }, 'Import a file…'))));
+      state.info.readOnly ? h('p', { class: 'quiet' }, 'This viewer is read-only.')
+        : (state.info.generate || state.info.import) && h('div', { class: 'buttons' },
+          state.info.generate && h('button', { class: 'primary', onclick: () => { void generate(true); } }, 'Generate test data…'),
+          state.info.import && h('button', { class: state.info.generate ? '' : 'primary', onclick: () => { void importFile(); } }, 'Import a file…'))));
     return;
   }
   const scroll = maybe('#schema-pane')?.scrollTop ?? 0;

@@ -53,6 +53,7 @@ lint-fix: node_modules
 
 test:
 	$(CAPPED) go test -p 2 ./...
+	cd examples/neptune && go vet . && $(CAPPED) go test .  # a module of its own, for the AWS SDK
 	npm test --silent
 
 # The UI in the Chrome that is installed, against a stand-in for the server.
@@ -70,6 +71,7 @@ test-live:
 test-e2e: web
 	$(NEEDS_SERVER)
 	go build -o .build/graph-traverser .
+	go build -o .build/embed ./examples/embed
 	$(CAPPED) npm run --silent test:e2e
 
 # Serves web/ with live reload, with the API of the viewer at GRAPH_TRAVERSER_DEV.

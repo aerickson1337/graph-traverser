@@ -264,7 +264,7 @@ func TestNotingCountsAWriteOnce(t *testing.T) {
 		"nothing": func(http.ResponseWriter) {},
 	} {
 		s := &server{watch: newWatcher(nil)}
-		h := s.writes(func(w http.ResponseWriter, _ *http.Request) { answer(w) })
+		h := s.writes(ActionEdit, func(w http.ResponseWriter, _ *http.Request) { answer(w) })
 		h(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil))
 		if got := s.watch.writes; got != 1 {
 			t.Errorf("%s: %d writes noted", name, got)

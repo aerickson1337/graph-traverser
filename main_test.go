@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/aerickson1337/graph-traverser/internal/server"
+	"github.com/aerickson1337/graph-traverser/web"
 )
 
 func TestConsoleOption(t *testing.T) {
@@ -72,11 +73,12 @@ func TestLicenses(t *testing.T) {
 // The page's CSP (internal/server/guard.go) allows no data: URLs, so the build must
 // not inline anything, such as a small font, into the CSS.
 func TestNoInlinedAssets(t *testing.T) {
-	err := fs.WalkDir(web, "web/dist", func(name string, d fs.DirEntry, err error) error {
+	dist := web.Dist()
+	err := fs.WalkDir(dist, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || !strings.HasSuffix(name, ".css") {
 			return err
 		}
-		css, err := fs.ReadFile(web, name)
+		css, err := fs.ReadFile(dist, name)
 		if err == nil && strings.Contains(string(css), "url(data:") {
 			t.Errorf("%s has a data: URL, which the CSP blocks", name)
 		}

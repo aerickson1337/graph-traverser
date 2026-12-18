@@ -9,15 +9,24 @@ import { App } from './app.js';
 export { expect };
 
 const BINARY = new URL('../../.build/graph-traverser', import.meta.url).pathname;
+const EMBED = new URL('../../.build/embed', import.meta.url).pathname;
 
 const freePort = () => new Promise((resolve) => {
   const s = createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
 });
 
 /** Starts a viewer and returns its address and a way to stop it. */
-async function viewer(url, ...flags) {
+const viewer = (url, ...flags) => start(BINARY, ['-url', url, '-allow-host', 'gt.test', '-caption', 'name', ...flags]);
+
+/**
+ * Starts examples/embed: the viewer inside another program, under /tools/graph/,
+ * where a cookie named role says what each user may do.
+ */
+export const embedded = () => start(EMBED, ['-url', process.env.GRAPH_TRAVERSER_TEST_URL]);
+
+async function start(binary, args) {
   const port = await freePort();
-  const child = spawn(BINARY, ['-url', url, '-listen', `127.0.0.1:${port}`, '-allow-host', 'gt.test', '-caption', 'name', ...flags], { stdio: 'ignore' });
+  const child = spawn(binary, [...args, '-listen', `127.0.0.1:${port}`], { stdio: 'ignore' });
   for (let i = 0; i < 100; i++) {
     try { if ((await fetch(`http://127.0.0.1:${port}/healthz`)).ok) break; } catch { /* not up yet */ }
     await new Promise((r) => { setTimeout(r, 50); });

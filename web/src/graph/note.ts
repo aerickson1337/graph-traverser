@@ -31,5 +31,6 @@ function emptyNote(count: number) {
     return;
   }
   el.replaceChildren(h('h2', {}, 'The graph is empty'),
-    h('p', {}, state.info.readOnly ? 'Vertices will appear here once something writes them.' : 'Double-click anywhere to add a vertex, or import a file.'));
+    h('p', {}, state.info.readOnly ? 'Vertices will appear here once something writes them.'
+      : state.info.import ? 'Double-click anywhere to add a vertex, or import a file.' : 'Double-click anywhere to add a vertex.'));
 }

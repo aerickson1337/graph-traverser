@@ -63,6 +63,16 @@ func (w *watcher) letGo() {
 	}
 }
 
+// stopped says whether letGo was called.
+func (w *watcher) stopped() bool {
+	select {
+	case <-w.stop:
+		return true
+	default:
+		return false
+	}
+}
+
 // wrote is told about each write of ours. The next fresh() waits for a read
 // that started after it, so the writer sees what it wrote.
 func (w *watcher) wrote() {
@@ -85,7 +95,7 @@ func (w *watcher) ask(ctx context.Context) (last *reading, read <-chan struct{},
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.asked = time.Now()
-	if !w.running {
+	if !w.running && !w.stopped() {
 		w.running = true
 		go w.run(context.WithoutCancel(ctx), w.begin()) // the reads go on after this request
 	}
@@ -124,6 +134,11 @@ func (w *watcher) run(ctx context.Context, r *reading) {
 		select {
 		case <-time.After(w.every):
 		case <-w.poke:
+		case <-w.stop: // let go: no one is served from now on
+			w.mu.Lock()
+			w.running = false
+			w.mu.Unlock()
+			return
 		}
 		w.mu.Lock()
 		r = w.begin()

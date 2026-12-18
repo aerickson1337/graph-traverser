@@ -21,3 +21,12 @@ ui('without -caption, a vertex shows its label', { ...people(), info: { caption:
   await app.page.getByLabel('Caption for person').selectOption('name');
   await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Cy', 'team']);
 });
+
+ui('someone who may edit but not import or generate sees neither', { ...people(), info: { import: false, generate: false } }, async (app) => {
+  await expect(app.page.locator('#import')).toBeHidden();
+  await app.clickOn('Ada');
+  expect(await app.actions()).toContain('Delete');
+  await app.view('schema');
+  await expect(app.page.getByRole('button', { name: 'Export schema' })).toBeVisible();
+  await expect(app.page.getByRole('button', { name: 'Generate test data…' })).toBeHidden();
+});

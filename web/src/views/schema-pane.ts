@@ -16,7 +16,7 @@ const MIXED = 'The same property is stored with more than one type';
 
 export const tools = (empty: boolean) => h('div', { class: 'schema-tools' },
   !empty && h('button', { title: 'Download the labels, properties and types, without any values', onclick: () => download('export/schema').catch(oops) }, 'Export schema'),
-  !state.info.readOnly && h('button', { title: 'Fill the graph with made-up elements that fit a schema', onclick: () => generate(empty) }, 'Generate test data…'));
+  state.info.generate && h('button', { title: 'Fill the graph with made-up elements that fit a schema', onclick: () => generate(empty) }, 'Generate test data…'));
 
 function propRow(p: PropInfo, seen: number) {
   const types = Object.entries(p.types).sort((a, b) => b[1] - a[1]);

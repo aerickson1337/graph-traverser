@@ -15,14 +15,26 @@ type Config struct {
 	GremlinURL   string
 	Source       string // the traversal source, to show
 	ReadOnly     bool
-	Console      string // one of the Console constants
-	Limit        int    // most vertices to load at once
-	AllowedHosts []string
+	Console      string   // one of the Console constants
+	Limit        int      // most vertices to load at once
+	AllowedHosts []string // "*" for any: when something in front checks the host
 	Version      string
 	// Caption says what to write under vertices; see ParseCaption. Each user can
 	// still choose their own per label in the UI.
 	Caption Caption
+	// Allow, if set, decides per request whether an action is allowed, on top of
+	// ReadOnly and Console: it can take away, never give.
+	Allow func(r *http.Request, action string) bool
 }
+
+// The actions that Config.Allow is asked about. Reading is not one: whoever
+// can reach the viewer can read.
+const (
+	ActionEdit     = "edit"     // create, change and delete vertices, edges and properties
+	ActionImport   = "import"   // add a GraphSON file's elements; needs edit as well
+	ActionGenerate = "generate" // add made-up test data; needs edit as well
+	ActionConsole  = "console"  // run the console's scripts or traversals; needs edit as well
+)
 
 // What the console runs.
 const (
@@ -76,13 +88,13 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	mux.HandleFunc("POST /api/search", answer(s.search))
 	mux.HandleFunc("POST /api/delete/preview", answer(s.previewDelete))
 	mux.HandleFunc("POST /api/schema/read", s.readSchema)
-	mux.HandleFunc("POST /api/vertex", s.writes(answer(s.createVertex)))
-	mux.HandleFunc("POST /api/edge", s.writes(answer(s.createEdge)))
-	mux.HandleFunc("POST /api/update", s.writes(answer(s.update)))
-	mux.HandleFunc("POST /api/delete", s.writes(answer(s.delete)))
-	mux.HandleFunc("POST /api/import", s.writes(s.importFile))
-	mux.HandleFunc("POST /api/generate", s.writes(answer(s.generate)))
+	mux.HandleFunc("POST /api/vertex", s.writes(ActionEdit, answer(s.createVertex)))
+	mux.HandleFunc("POST /api/edge", s.writes(ActionEdit, answer(s.createEdge)))
+	mux.HandleFunc("POST /api/update", s.writes(ActionEdit, answer(s.update)))
+	mux.HandleFunc("POST /api/delete", s.writes(ActionEdit, answer(s.delete)))
+	mux.HandleFunc("POST /api/import", s.writes(ActionImport, s.importFile))
+	mux.HandleFunc("POST /api/generate", s.writes(ActionGenerate, answer(s.generate)))
 	// The console counts as a write: there is no telling what a script will do.
-	mux.HandleFunc("POST /api/console", s.writes(answer(s.console)))
+	mux.HandleFunc("POST /api/console", s.writes(ActionConsole, answer(s.console)))
 	return &Viewer{s.guard(http.NewCrossOriginProtection().Handler(mux)), s.watch}, nil
 }

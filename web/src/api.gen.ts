@@ -101,6 +101,10 @@ export interface Info {
   source: string;
   readOnly: boolean;
   console: 'groovy' | 'traversals' | 'off';
+  /** whether this user may import files */
+  import: boolean;
+  /** whether this user may generate test data */
+  generate: boolean;
   /** what to write under vertices, by default */
   caption: Caption;
   /** most vertices loaded at once */

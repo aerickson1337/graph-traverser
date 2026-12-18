@@ -3,7 +3,7 @@ package main
 
 import (
 	"context"
-	"embed"
+	_ "embed" // the licenses below
 	"errors"
 	"flag"
 	"fmt"
@@ -14,12 +14,9 @@ import (
 	"os/signal"
 	"strings"
 	"syscall"
-)
 
-// The browser UI, as `make web` builds it.
-//
-//go:embed all:web/dist
-var web embed.FS
+	"github.com/aerickson1337/graph-traverser/web"
+)
 
 var (
 	//go:embed LICENSE
@@ -33,7 +30,7 @@ var version = "dev"
 // licenses prints this program's license, then those of the code built into it, which
 // they require to come with every copy.
 func licenses(w io.Writer) error {
-	ui, err := fs.ReadFile(web, "web/dist/licenses.txt")
+	ui, err := fs.ReadFile(web.Dist(), "licenses.txt")
 	if err != nil {
 		return err
 	}
@@ -68,9 +65,7 @@ func run(args []string) error {
 	if len(opt.command) == 1 && opt.command[0] == "licenses" {
 		return licenses(os.Stdout)
 	}
-	if opt.server.Assets, err = fs.Sub(web, "web/dist"); err != nil {
-		return err
-	}
+	opt.server.Assets = web.Dist()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return serve(ctx, opt)

@@ -15,5 +15,5 @@ export function status() {
     b.textContent = error instanceof ApiError && error.status === 0 ? error.message
       : `Cannot read the graph at ${info.url || 'the Gremlin server'}. Trying again every few seconds. ${state.loaded ? 'What you see may be out of date. ' : ''}(${error.message.slice(0, 200)})`;
   }
-  $('#import').hidden = info.readOnly;
+  $('#import').hidden = !info.import;
 }

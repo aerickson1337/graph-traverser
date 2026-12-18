@@ -17,11 +17,15 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 		shown = u.String()
 	}
 	out := Info{
-		URL: shown, Source: s.Source, ReadOnly: s.ReadOnly, Console: s.Console,
+		URL: shown, Source: s.Source, ReadOnly: !s.may(r, ActionEdit), Console: s.Console,
+		Import: s.may(r, ActionImport), Generate: s.may(r, ActionGenerate),
 		Limit: s.Limit, Neighbors: neighborRows, Version: s.Version, Connected: true, Caption: s.Caption,
 	}
 	if out.Caption.Keys == nil {
 		out.Caption = Caption{Keys: []string{}, ByLabel: map[string]string{}}
+	}
+	if !s.may(r, ActionConsole) {
+		out.Console = ConsoleOff // what this request sees; the console itself says why
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
