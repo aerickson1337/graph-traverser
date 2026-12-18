@@ -3,7 +3,7 @@ import { beforeEach, test } from 'vitest';
 import { save, saved, state, toEdge, toVertex } from '../../web/src/model/state.ts';
 import { keysFor, mixedTypes } from '../../web/src/model/catalog.ts';
 import { matches, matchingProp, parse } from '../../web/src/model/query.ts';
-import { caption, captions } from '../../web/src/model/look.ts';
+import { caption, captions, nameOf } from '../../web/src/model/look.ts';
 import { shown } from '../../web/src/model/scope.ts';
 import { compareValues } from '../../web/src/views/table.ts';
 import { edgesFor } from '../../web/src/views/generate.ts';
@@ -49,13 +49,23 @@ test('a match by value wins over one by name', () => {
   assert.equal(matches(v, parse('zzz')), false);
 });
 
-test('captions fall back to the id, and can be chosen', () => {
+test('captions fall back to the label, and can be chosen', () => {
   const [ada, old] = [...state.vertices.values()];
   assert.ok(ada && old);
-  assert.deepEqual([caption(ada), caption(old)], ['Ada', '2']);
+  assert.deepEqual([caption(ada), caption(old)], ['Ada', 'person']);
+  assert.equal(nameOf(old.key), 'person 2'); // in a list, which one
   captions['person'] = 'age';
   assert.deepEqual([caption(ada), caption(old)], ['41', 'old']);
+  captions['person'] = '(id)';
+  assert.deepEqual([caption(ada), caption(old)], ['1', '2']);
+  captions['person'] = '(label)';
+  assert.deepEqual([caption(ada), caption(old)], ['person', 'person']);
   delete captions['person'];
+});
+
+test('only a real name is picked by itself, not a key or code', () => {
+  assert.equal(caption({ id: { t: 'int', v: '7' }, label: 'airport', props: [{ key: 'code', value: { t: 'string', v: 'AUS' } }] }), 'airport');
+  assert.equal(caption({ id: { t: 'int', v: '7' }, label: 'film', props: [{ key: 'title', value: { t: 'string', v: 'Heat' } }] }), 'Heat');
 });
 
 test('large whole numbers sort right', () => {

@@ -28,7 +28,7 @@ function labelRow(kind: 'v' | 'e', [label, count]: [string, number]) {
     if (to) captions[label] = to; else delete captions[label];
     save('captions', captions);
     emit('captions');
-  } }, h('option', { value: '' }, 'auto'), ['(id)', ...keys].map((k) => h('option', { value: k, selected: captions[label] === k }, k)));
+  } }, h('option', { value: '' }, 'auto'), ['(label)', '(id)', ...keys].map((k) => h('option', { value: k, selected: captions[label] === k }, k)));
   return h('li', {}, row, pick);
 }
 
