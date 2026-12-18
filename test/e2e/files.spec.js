@@ -4,6 +4,7 @@ import { TEAMS, expect, test } from '../support/e2e.js';
 async function exported(app) {
   const download = app.page.waitForEvent('download');
   await app.page.locator('#export').click();
+  await app.dialog.getByRole('button', { name: 'Export' }).click();
   return (await download).path();
 }
 

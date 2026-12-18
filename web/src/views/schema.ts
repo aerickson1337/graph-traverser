@@ -6,6 +6,8 @@ import { splitter } from '../lib/splitter.ts';
 import { clearMap, drawMap, fitMap, pointOut, type Chosen } from './schema-map.ts';
 import { details, overview, tools } from './schema-pane.ts';
 import { open as openTable } from './table.ts';
+import { generate } from './generate.ts';
+import { importFile } from '../top/files.ts';
 import type { Schema } from '../api.gen.ts';
 
 let last = '';
@@ -66,7 +68,12 @@ async function render(force: boolean) {
   schema = s;
   clearMap();
   if (!s.vertices.length) {
-    root.replaceChildren(h('div', { class: 'card pad' }, h('p', { class: 'quiet' }, 'The graph is empty, so there is no schema yet.'), tools(true)));
+    root.replaceChildren(h('div', { class: 'card empty-graph' },
+      h('h2', {}, 'The graph is empty'),
+      h('p', { class: 'quiet' }, 'So there is no schema yet. Fill it with made-up data from a schema file, or import a graph.'),
+      state.info.readOnly ? h('p', { class: 'quiet' }, 'This viewer is read-only.') : h('div', { class: 'buttons' },
+        h('button', { class: 'primary', onclick: () => { void generate(true); } }, 'Generate test data…'),
+        h('button', { onclick: () => { void importFile(); } }, 'Import a file…'))));
     return;
   }
   const scroll = maybe('#schema-pane')?.scrollTop ?? 0;

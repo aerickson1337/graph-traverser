@@ -29,6 +29,7 @@ test('an export says what it would leave out', async ({ app, main, gremlin }) =>
   await gremlin(JOB);
   await app.open(main.address);
   await app.page.locator('#export').click();
+  await app.dialog.getByRole('button', { name: 'Export' }).click();
   await expect(app.dialog).toContainText('2 values');
   await expect(app.dialog).toContainText('job.unit, job.when');
   const download = app.page.waitForEvent('download');

@@ -97,15 +97,21 @@ aside { overflow: auto; padding: 12px; }
 #right-rail { grid-area: 1 / 4 / 3; }
 #right { grid-area: 1 / 5 / 3; width: 344px; }
 /* The gap between two panes, which folds the one next to it. */
-.rail { width: 20px; padding: 0; border: 0; border-radius: 6px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--dim); }
+.rail { width: 8px; padding: 0; border: 0; border-radius: 6px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--dim); position: relative; z-index: 3; }
+.rail .arrow { width: 18px; height: 38px; display: grid; place-items: center; padding-bottom: 3px; border-radius: 5px; font-size: 20px; line-height: 1; }
+/* An open pane is a drawer: a small handle on its edge closes it. */
+.rail[aria-expanded=true] .arrow { position: absolute; top: 50%; translate: 0 -50%; width: 14px; height: 44px; font-size: 15px; background: var(--panel); border: 1px solid var(--line); }
+#left-rail[aria-expanded=true] .arrow { left: -1px; border-left: 0; border-radius: 0 6px 6px 0; }
+#right-rail[aria-expanded=true] .arrow { right: -1px; border-right: 0; border-radius: 6px 0 0 6px; }
+/* A closed one is a tab that says what it opens. */
 #left-rail[aria-expanded=false] { margin-right: 8px; }
 #right-rail[aria-expanded=false] { margin-left: 8px; }
-.rail[aria-expanded=false] { width: 30px; background: var(--panel); border: 1px solid var(--line); color: var(--ink); }
-.rail .arrow { width: 18px; height: 38px; display: grid; place-items: center; padding-bottom: 3px; border-radius: 5px; font-size: 20px; line-height: 1; background: var(--line); }
+.rail[aria-expanded=false] { width: 30px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line)); color: var(--ink); }
+.rail[aria-expanded=false] .arrow { background: color-mix(in srgb, var(--accent) 45%, var(--panel)); color: var(--accent-ink); }
 aside > h3:first-child { margin-top: 2px; }
 .rail .what { writing-mode: vertical-rl; font-weight: 600; letter-spacing: .02em; }
-.rail:hover { background: var(--raised); }
-.rail:hover .arrow { background: var(--ink); color: var(--panel); }
+.rail[aria-expanded=false]:hover { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
+.rail:hover .arrow { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 #center { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .view { flex: 1; min-height: 0; position: relative; }
 #view-graph { border-radius: 8px; overflow: hidden; background: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 80px 80px; }
@@ -267,3 +273,8 @@ dialog p { margin: 8px 0 12px; overflow-wrap: anywhere; }
 }
 .schema-tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#view-schema .empty-graph { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 24px; }
+#view-schema .empty-graph h2 { margin: 0; font-size: 20px; }
+#view-schema .empty-graph p { max-width: 46ch; margin: 4px 0 12px; }
+#view-schema .empty-graph .buttons { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#view-schema .empty-graph .primary { padding: 8px 16px; font-size: 15px; }

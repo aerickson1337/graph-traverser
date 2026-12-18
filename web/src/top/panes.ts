@@ -54,5 +54,7 @@ export function startPanes() {
   });
   for (const side of ['left', 'right'] as const) $(`#${side}-rail`).onclick = () => { if (state.view === 'table') escape(); else setPane(side, !panes[state.view]?.[side]); };
   on(['selection', 'panel', 'form'], () => { if (state.view === 'table') views(); });
+  // What is selected is shown on the right, even where that pane was folded.
+  on('selection', () => { if (state.view === 'graph' && state.selection.length) setPane('right', true); });
   views();
 }
