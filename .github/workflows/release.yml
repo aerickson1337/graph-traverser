@@ -7,29 +7,98 @@
 #   - a container image for linux/amd64 and linux/arm64 on ghcr.io.
 #
 # Releases here are kept; the Gitea side keeps only its newest few.
+#
+# A tag pushed while Actions here was off, or whose push made no event, still gets
+# its release: every day this looks for the newest tags on main without one, and
+# "Run workflow" builds any one tag. Building an older tag after a newer one leaves
+# "latest" (the release and the image) and the image's major.minor tag where they are.
 name: release
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to release, such as v0.2.0
+        required: true
+  schedule:
+    - cron: '17 6 * * *'
 
 permissions:
   contents: write  # the release
   packages: write  # the image
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  release:
+  # Which tags to release, oldest first, and whether each is the newest overall and
+  # the newest of its major.minor, which decides latest and the major.minor tags.
+  pick:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      TAG: ${{ github.ref_name }}
+    timeout-minutes: 5
+    outputs:
+      tags: ${{ steps.pick.outputs.tags }}
     steps:
       - uses: actions/checkout@v7
-        with: {fetch-depth: 0} # the tags and main, below
+        with: {fetch-depth: 0}
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PUSHED: ${{ github.ref_name }}
+          ASKED: ${{ inputs.tag }}
+        run: |
+          valid='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+          case $EVENT in
+            push) want=("$PUSHED") ;;
+            workflow_dispatch) want=("$ASKED") ;;
+            *) # the newest 5 tags on main; those with a release are dropped below
+               mapfile -t want < <(git tag -l 'v*' --merged origin/main | sort -V | tail -n 5) ;;
+          esac
+          # Every stable tag on main, to know which is newest.
+          mapfile -t stable < <(git tag -l 'v*' --merged origin/main | grep -Ev -- '-' | grep -E "$valid" | sort -V)
+          newest=${stable[-1]:-}
+          out=()
+          for t in "${want[@]}"; do
+            [[ $t =~ $valid ]] || { echo "::error::$t is not a version tag"; exit 1; }
+            git rev-parse -q --verify "refs/tags/$t" >/dev/null || { echo "::error::no tag $t"; exit 1; }
+            if gh release view "$t" >/dev/null 2>&1; then
+              [[ $EVENT == schedule ]] && continue
+              echo "::error::$t already has a release"; exit 1
+            fi
+            minor=${t%.*}
+            top_minor=$(printf '%s\n' "${stable[@]}" | grep -F "$minor." | tail -n 1)
+            stable_t=$([[ $t == *-* ]] && echo false || echo true)
+            out+=("$(jq -nc --arg tag "$t" --argjson latest "$([[ $t == "$newest" ]] && echo true || echo false)" \
+              --argjson minor "$([[ $stable_t == true && $t == "$top_minor" ]] && echo true || echo false)" \
+              '{tag: $tag, latest: $latest, minor: $minor}')")
+          done
+          tags=$(printf '%s\n' "${out[@]}" | jq -sc 'map(select(. != null))')
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+          echo "To release: $tags"
+
+  release:
+    needs: pick
+    if: needs.pick.outputs.tags != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      max-parallel: 1 # oldest first, so that the newest is made last
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.pick.outputs.tags) }}
+    env:
+      TAG: ${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 0, ref: 'refs/tags/${{ matrix.tag }}'} # the tags and main, below
 
       - name: Check the tag is on main
         run: |
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+          git merge-base --is-ancestor "refs/tags/$TAG" origin/main ||
             { echo "::error::$TAG is not on main"; exit 1; }
 
       # The Go version that builds the Gitea release, so the files are the same.
@@ -47,7 +116,7 @@ jobs:
         run: |
           pre=(); [[ $TAG == *-* ]] && pre=(--prerelease)
           gh release create "$TAG" .build/release/* --verify-tag --title "$TAG" \
-            --notes-file .build/notes.md "${pre[@]}"
+            --notes-file .build/notes.md --latest=${{ matrix.latest }} "${pre[@]}"
 
       - uses: docker/setup-buildx-action@v4
 
@@ -57,21 +126,23 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      # v1.2.3 also gets 1.2 and latest; a pre-release (v1.2.3-rc.1) only its own tag.
+      # v1.2.3 also gets 1.2 if it is the newest 1.2.x, and latest if it is the newest
+      # of all; a pre-release (v1.2.3-rc.1) only its own tag.
       - id: meta
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository }}
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-          flavor: latest=auto
+            type=semver,pattern={{version}},value=${{ matrix.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ matrix.tag }},enable=${{ matrix.minor }}
+            type=raw,value=latest,enable=${{ matrix.latest }}
+          flavor: latest=false
 
       - uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/amd64,linux/arm64
-          build-args: VERSION=${{ github.ref_name }}
+          build-args: VERSION=${{ matrix.tag }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
