@@ -2,7 +2,9 @@
 SHELL := bash
 .SHELLFLAGS := -eu -o pipefail -c
 
-GOLANGCI_LINT ?= golangci-lint
+# The pinned one for this project, if it is installed there (a shared ~/go/bin can hold
+# another build), and else the one on PATH, as in CI.
+GOLANGCI_LINT ?= $(or $(wildcard $(HOME)/.local/share/graph-traverser-tools/bin/golangci-lint),golangci-lint)
 VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 # Caps memory on a host that has the `capped` wrapper, and does nothing elsewhere.
 CAPPED        := $(if $(shell command -v capped),CAP=3G capped)

@@ -48,7 +48,7 @@ func main() {
 			os.Exit(exit.ExitCode())
 		}
 		if !errors.Is(err, flag.ErrHelp) {
-			fmt.Fprintln(os.Stderr, "graph-traverser:", err)
+			_, _ = fmt.Fprintln(os.Stderr, "graph-traverser:", err) // nothing to do if stderr is gone
 			os.Exit(1)
 		}
 	}

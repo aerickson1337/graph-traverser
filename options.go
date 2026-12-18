@@ -40,7 +40,7 @@ func parseOptions(args []string) (*options, error) {
 	opt := &options{}
 	fl := flag.NewFlagSet("graph-traverser", flag.ContinueOnError)
 	fl.Usage = func() {
-		fmt.Fprint(fl.Output(), usage)
+		_, _ = fmt.Fprint(fl.Output(), usage)
 		fl.PrintDefaults()
 	}
 	fl.StringVar(&opt.db.URL, "url", "", "Gremlin `URL` (default ws://localhost:8182/gremlin, or this host's own name with -- command)")
