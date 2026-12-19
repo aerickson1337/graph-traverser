@@ -1,0 +1,438 @@
+/* The site's colours are the app's (web/style.css): a navy desk, white or
+   navy cards, one amber accent, and three colours that always mean added,
+   changed and removed. The --gt-* variables hold the app's values for each
+   scheme; the theme's --md-* variables are set from them. */
+
+:root,
+[data-md-color-scheme="default"] {
+  --gt-canvas: #eaeef5;
+  --gt-grid: #dfe5ef;
+  --gt-panel: #ffffff;
+  --gt-raised: #eaeff7;
+  --gt-line: #d5dce8;
+  --gt-field: #aab6c9;
+  --gt-ink: #0f1b2f;
+  --gt-dim: #51607a;
+  --gt-wire: #8f9db4;
+  --gt-accent: #ffb454;
+  --gt-accent-ink: #231402;
+  --gt-added: #0a7a45;
+  --gt-changed: #1561b8;
+  --gt-danger: #bf2a20;
+  --gt-warn: #8a5a00;
+  --gt-notice: #fdf1d8;
+  --gt-shadow: 0 8px 28px rgb(15 27 47 / 0.14);
+
+  --md-primary-fg-color: #0f1b2f;
+  --md-primary-fg-color--light: #2a3a54;
+  --md-primary-fg-color--dark: #0a1322;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+  /* Amber is too light for text on white: hovered links take a deep amber. */
+  --md-accent-fg-color: #9a5200;
+  --md-accent-fg-color--transparent: #ffb4541f;
+  --md-accent-bg-color: #231402;
+  --md-default-fg-color: #0f1b2fe6;
+  --md-default-fg-color--light: #51607a;
+  --md-default-fg-color--lighter: #0f1b2f52;
+  --md-default-fg-color--lightest: #0f1b2f0f;
+  --md-typeset-color: #0f1b2f;
+  --md-typeset-a-color: #1561b8;
+  --md-code-bg-color: #eef2f8;
+  --md-code-fg-color: #1d2b42;
+  --md-typeset-mark-color: #ffb45466;
+  --md-typeset-kbd-color: #ffffff;
+  --md-typeset-kbd-accent-color: #ffffff;
+  --md-typeset-kbd-border-color: #aab6c9;
+}
+
+[data-md-color-scheme="slate"] {
+  --gt-canvas: #0d1420;
+  --gt-grid: #142033;
+  --gt-panel: #131d2d;
+  --gt-raised: #1d2a3f;
+  --gt-line: #26344a;
+  --gt-field: #3a4d69;
+  --gt-ink: #eaf0f7;
+  --gt-dim: #9fb0c3;
+  --gt-wire: #56708f;
+  --gt-accent: #ffb86b;
+  --gt-accent-ink: #231402;
+  --gt-added: #57e08f;
+  --gt-changed: #74b9ff;
+  --gt-danger: #ff8d8d;
+  --gt-warn: #ffd95a;
+  --gt-notice: #30291c;
+  --gt-shadow: 0 8px 28px rgb(0 0 0 / 0.5);
+
+  --md-primary-fg-color: #74b9ff;
+  --md-primary-fg-color--light: #9fcfff;
+  --md-primary-fg-color--dark: #4d9be8;
+  --md-primary-bg-color: #0d1420;
+  --md-accent-fg-color: #ffb86b;
+  --md-accent-fg-color--transparent: #ffb86b1f;
+  --md-accent-bg-color: #231402;
+  --md-default-bg-color: #0d1420;
+  --md-default-bg-color--light: #0d1420b3;
+  --md-default-bg-color--lighter: #0d14204d;
+  --md-default-bg-color--lightest: #0d14201f;
+  --md-default-fg-color: #eaf0f7e0;
+  --md-default-fg-color--light: #9fb0c3;
+  --md-default-fg-color--lighter: #eaf0f752;
+  --md-default-fg-color--lightest: #eaf0f71a;
+  --md-typeset-color: #e3eaf3;
+  --md-typeset-a-color: #74b9ff;
+  --md-code-bg-color: #131d2d;
+  --md-code-bg-color--light: #131d2de6;
+  --md-code-fg-color: #d7e1ee;
+  --md-footer-bg-color: #131d2d;
+  --md-footer-bg-color--dark: #0d1420;
+  --md-typeset-mark-color: #ffb86b40;
+  --md-typeset-kbd-color: #1d2a3f;
+  --md-typeset-kbd-accent-color: #26344a;
+  --md-typeset-kbd-border-color: #3a4d69;
+  --md-typeset-table-color: #26344a;
+  --md-typeset-table-color--light: #131d2d;
+}
+
+/* Headings in the app's typeface, a little tighter, as in the app. */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3 {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.md-typeset h1 {
+  letter-spacing: -0.025em;
+}
+
+/* Keys look like the app's own <kbd>: monospaced, in a thin frame. */
+.md-typeset kbd {
+  font-family: var(--gt-mono);
+  font-size: 0.8em;
+}
+
+/* ------------------------------------------------------------------------
+   Pictures and clips of the app. Each sits in a frame like one of the
+   app's cards. A picture with #only-light or #only-dark at the end of its
+   address shows in that scheme only (the theme's own rule).
+   ------------------------------------------------------------------------ */
+
+.md-typeset .gt-shot {
+  margin: 1.4em 0;
+  text-align: center;
+}
+
+.md-typeset .gt-shot img,
+.md-typeset .gt-shot video {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--gt-line);
+  border-radius: 10px;
+  box-shadow: var(--gt-shadow);
+  background: var(--gt-canvas);
+}
+
+.md-typeset .gt-shot--narrow img,
+.md-typeset .gt-shot--narrow video {
+  max-width: min(100%, 380px);
+}
+
+.md-typeset .gt-shot--half img,
+.md-typeset .gt-shot--half video {
+  max-width: min(100%, 560px);
+}
+
+.md-typeset .gt-shot figcaption,
+.md-typeset figure figcaption {
+  margin: 0.9em auto 0;
+  max-width: 40rem;
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--md-default-fg-color--light);
+}
+
+/* The theme hides an image whose address ends in #only-dark when the light
+   scheme is on, and the other way round. Zensical drops that ending from the
+   addresses in raw HTML, so a <video> or an <img> there says it with a class. */
+[data-md-color-scheme="default"] .md-typeset .only-dark,
+[data-md-color-scheme="slate"] .md-typeset .only-light {
+  display: none;
+}
+
+/* ------------------------------------------------------------------------
+   Small pieces of the app inside the text: a vertex swatch, the three
+   change signs, and a button as the app draws it.
+   ------------------------------------------------------------------------ */
+
+.md-typeset .gt-sign {
+  font-family: var(--gt-mono);
+  font-weight: 700;
+}
+
+.md-typeset .gt-sign--added {
+  color: var(--gt-added);
+}
+
+.md-typeset .gt-sign--changed {
+  color: var(--gt-changed);
+}
+
+.md-typeset .gt-sign--removed {
+  color: var(--gt-danger);
+}
+
+/* A control of the app, named in the text: as the app draws it. */
+.md-typeset .gt-ui {
+  display: inline-block;
+  padding: 0 0.45em;
+  border: 1px solid var(--gt-line);
+  border-radius: 6px;
+  background: var(--gt-panel);
+  color: var(--gt-ink);
+  font-size: 0.86em;
+  font-weight: 500;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+.md-typeset .gt-ui--primary {
+  background: var(--gt-accent);
+  border-color: var(--gt-accent);
+  color: var(--gt-accent-ink);
+}
+
+/* ------------------------------------------------------------------------
+   The cards on the section pages: one per page, with a short promise.
+   ------------------------------------------------------------------------ */
+
+.md-typeset .gt-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.8rem;
+  margin: 1.2em 0 1.6em;
+}
+
+.md-typeset .gt-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.85rem 1rem 0.9rem;
+  border: 1px solid var(--gt-line);
+  border-radius: 12px;
+  background: var(--gt-panel);
+  color: inherit;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.md-typeset a.gt-card:hover,
+.md-typeset a.gt-card:focus-visible {
+  border-color: var(--gt-accent);
+  box-shadow: var(--gt-shadow);
+  transform: translateY(-1px);
+  color: inherit;
+}
+
+.md-typeset .gt-card__kicker {
+  font-family: var(--gt-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+}
+
+.md-typeset .gt-card__title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--gt-ink);
+}
+
+.md-typeset .gt-card__text {
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--md-default-fg-color--light);
+}
+
+/* The level of a tutorial or guide: three dots, like a signal. */
+.md-typeset .gt-level {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+}
+
+.md-typeset .gt-level i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--gt-line);
+}
+
+.md-typeset .gt-level--1 i:nth-child(-n + 1),
+.md-typeset .gt-level--2 i:nth-child(-n + 2),
+.md-typeset .gt-level--3 i:nth-child(-n + 3) {
+  background: var(--gt-accent);
+}
+
+/* ------------------------------------------------------------------------
+   Diagrams: inline SVG, drawn with the page's colours, so they follow the
+   scheme. Wide ones get a tall twin for a narrow column.
+   ------------------------------------------------------------------------ */
+
+.md-typeset .gt-diagram {
+  margin: 1.6em 0 1.2em;
+}
+
+.md-typeset .gt-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 760px;
+  margin: 0 auto;
+  font-family: var(--gt-sans);
+  overflow: visible;
+}
+
+.md-typeset .gt-diagram .gt-diagram--tall {
+  display: none;
+  max-width: 380px;
+}
+
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .gt-diagram .gt-diagram--wide {
+    display: none;
+  }
+
+  .md-typeset .gt-diagram .gt-diagram--tall {
+    display: block;
+  }
+}
+
+.gt-d-box {
+  fill: var(--gt-panel);
+  stroke: var(--gt-line);
+  stroke-width: 1.5;
+}
+
+.gt-d-box--ink {
+  fill: var(--gt-ink);
+  stroke: var(--gt-ink);
+}
+
+.gt-d-box--accent {
+  fill: var(--gt-accent);
+  stroke: var(--gt-accent);
+}
+
+.gt-d-box--soft {
+  fill: var(--gt-raised);
+  stroke: var(--gt-line);
+}
+
+.gt-d-group {
+  fill: none;
+  stroke: var(--gt-field);
+  stroke-width: 1.25;
+  stroke-dasharray: 5 4;
+}
+
+.gt-d-title {
+  fill: var(--gt-ink);
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.gt-d-title--on-ink {
+  fill: var(--gt-canvas);
+}
+
+.gt-d-title--on-accent {
+  fill: var(--gt-accent-ink);
+}
+
+.gt-d-sub {
+  fill: var(--gt-dim);
+  font-size: 12.5px;
+  text-anchor: middle;
+}
+
+.gt-d-sub--on-ink {
+  fill: var(--gt-wire);
+}
+
+.gt-d-label {
+  fill: var(--gt-dim);
+  font-size: 12.5px;
+}
+
+.gt-d-label--mid {
+  text-anchor: middle;
+}
+
+.gt-d-mono {
+  font-family: var(--gt-mono);
+  font-size: 11.5px;
+}
+
+.gt-d-line {
+  fill: none;
+  stroke: var(--gt-wire);
+  stroke-width: 1.75;
+}
+
+.gt-d-line--accent {
+  stroke: var(--gt-accent);
+  stroke-width: 2.5;
+}
+
+.gt-d-line--dash {
+  stroke-dasharray: 5 4;
+}
+
+.gt-d-head {
+  fill: var(--gt-wire);
+}
+
+.gt-d-head--accent {
+  fill: var(--gt-accent);
+}
+
+.gt-d-added {
+  fill: var(--gt-added);
+}
+
+.gt-d-changed {
+  fill: var(--gt-changed);
+}
+
+.gt-d-removed {
+  fill: var(--gt-danger);
+}
+
+.gt-d-stripe {
+  fill: url(#gt-stripes);
+  stroke: var(--gt-line);
+}
+
+.gt-d-stripe-line {
+  stroke: var(--gt-field);
+  stroke-width: 2;
+}
+
+.gt-d-axis {
+  stroke: var(--gt-field);
+  stroke-width: 1.25;
+}
+
+/* A card is a link as a whole: no underline on its text. */
+.md-typeset a.gt-card,
+.md-typeset a.gt-card *,
+.md-typeset a.gt-quad__item,
+.md-typeset a.gt-quad__item *,
+.gt-btn {
+  text-decoration: none;
+}

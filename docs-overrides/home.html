@@ -1,0 +1,45 @@
+{#-
+  The home page (docs/index.md sets template: home.html): the hero under the
+  tabs, across the whole width, then the page's own Markdown. The picture is
+  drawn by assets/javascripts/rado.js; without script, the hero still reads.
+-#}
+{% extends "main.html" %}
+
+{% block tabs %}
+  {{ super() }}
+  <section class="gt-hero" aria-labelledby="gt-hero-title">
+    <div class="gt-hero__inner md-grid">
+      <div class="gt-hero__text">
+        <p class="gt-hero__kicker"><span class="gt-hero__live" aria-hidden="true"></span>A live viewer for Apache TinkerPop graphs</p>
+        <h1 id="gt-hero-title" class="gt-hero__title">Stop picturing your graph.<br><span class="gt-hero__title-accent">Open it.</span></h1>
+        <p class="gt-hero__pitch">graph-traverser puts a live Gremlin graph in your browser. Search it, follow its edges, fix a property with its exact type, and watch your application write to it as it happens.</p>
+        <p class="gt-hero__pitch gt-hero__pitch--small">One binary with the UI inside. Nothing to install next to it.</p>
+        <div class="gt-hero__cta">
+          <a class="gt-btn gt-btn--primary" href="{{ 'tutorials/first-look/' | url }}">Explore your first graph</a>
+          <a class="gt-btn" href="{{ 'how-to/install/' | url }}">Install</a>
+        </div>
+        <div class="gt-hero__run" aria-label="The command that starts it"><span class="gt-hero__prompt" aria-hidden="true">$</span> graph-traverser -url ws://localhost:8182/gremlin</div>
+      </div>
+      <figure class="gt-hero__figure">
+        <div class="gt-rado" data-rado>
+          <svg class="gt-rado__svg" viewBox="0 0 600 600" role="img" aria-labelledby="gt-rado-title gt-rado-desc">
+            <title id="gt-rado-title">The Rado graph, drawn on 28 primes</title>
+            <desc id="gt-rado-desc">28 vertices on a ring, one for each prime p that leaves 1 when divided by 4, from 5 to 281. Two primes p and q are joined when p is a square modulo q. About half of all pairs are joined.</desc>
+          </svg>
+        </div>
+        <figcaption class="gt-rado__bar">
+          <div class="gt-rado__rule"><span class="gt-rado__name">The Rado graph</span> on the primes 4k&nbsp;+&nbsp;1: <span class="gt-rado__mono">p ~ q</span> when <span class="gt-rado__mono">p</span> is a square mod <span class="gt-rado__mono">q</span></div>
+          <div class="gt-rado__now" aria-live="polite">
+            <span class="gt-rado__line" data-rado-line>Every countable graph is hiding inside this one. Point at a vertex.</span>
+            <span class="gt-rado__math" data-rado-math></span>
+          </div>
+          <button type="button" class="gt-rado__pause" data-rado-pause hidden>Pause</button>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+{% endblock %}
+
+{% block content %}
+  {{ page.content }}
+{% endblock %}

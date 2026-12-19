@@ -10,6 +10,7 @@ VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || ech
 CAPPED        := $(if $(shell command -v capped),CAP=3G capped)
 
 .PHONY: build web web-check api image release check lint lint-fix test test-ui test-live test-e2e dev hooks licenses
+.PHONY: docs docs-lan docs-build docs-install docs-check docs-shots
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$(VERSION)" -o graph-traverser .
@@ -84,3 +85,46 @@ hooks:
 node_modules: package-lock.json
 	npm ci --no-fund --no-audit
 	touch node_modules
+
+# ---------------------------------------------------------------------------
+# The documentation site (Zensical, docs/): docs/about/building-the-docs.md.
+#
+#   make docs        serve on this machine only    http://127.0.0.1:8000
+#   make docs-lan    serve on every interface, for other machines on the network
+#   make docs-build  build into site/: strict, a broken link fails
+#   make docs-check  docs-build, the pictures, and the tutorial's Go program
+#   make docs-shots  draw the pictures and clips again from the real app
+#
+# DOCS_PORT=8001 make docs-lan picks another port.
+
+DOCS_VENV ?= $(HOME)/.local/share/graph-traverser-docs-tools/venv
+DOCS_PORT ?= 8000
+ZENSICAL  := $(DOCS_VENV)/bin/zensical
+
+# Installs the pinned Zensical outside the repository, only when it is missing:
+# run `make docs-install` after docs/requirements.txt changes its pin.
+$(ZENSICAL):
+	$(MAKE) docs-install
+
+docs-install:
+	test -x $(DOCS_VENV)/bin/python || uv venv $(DOCS_VENV)
+	uv pip install --python $(DOCS_VENV)/bin/python -r docs/requirements.txt
+
+docs: $(ZENSICAL)
+	$(ZENSICAL) serve -a 127.0.0.1:$(DOCS_PORT)
+
+# The dev server has no login and no TLS: whoever can reach this host can read the docs.
+docs-lan: $(ZENSICAL)
+	@for ip in $$(hostname -I 2>/dev/null); do case $$ip in *:*) ;; *) echo "  http://$$ip:$(DOCS_PORT)/";; esac; done
+	$(ZENSICAL) serve -a 0.0.0.0:$(DOCS_PORT)
+
+docs-build: $(ZENSICAL)
+	$(ZENSICAL) build --clean
+
+docs-check: docs-build
+	node scripts/docs-check.mjs
+	cd docs/examples/graph-admin && go vet . && go build -o /dev/null .
+
+# Needs Docker, ffmpeg and Chrome, and examples/datasets/fetch.sh run once.
+docs-shots: node_modules
+	scripts/docs-shots/run.sh

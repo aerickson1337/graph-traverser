@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['web/dist/**', 'node_modules/**', 'coverage/**', 'test-results/**', 'playwright-report/**', '.build/**'] },
+  { ignores: ['web/dist/**', 'node_modules/**', 'coverage/**', 'test-results/**', 'playwright-report/**', '.build/**', 'site/**', '.cache/**'] },
   js.configs.recommended,
   {
     linterOptions: { reportUnusedDisableDirectives: 'error' },
@@ -39,5 +39,7 @@ export default tseslint.config(
   },
   { files: ['web/**'], languageOptions: { globals: globals.browser } },
   { files: ['web/public/theme.js'], languageOptions: { sourceType: 'script' } },
+  { files: ['docs/assets/javascripts/**'], languageOptions: { sourceType: 'script', globals: globals.browser } }, // the docs site's own script
+  { files: ['scripts/**'], languageOptions: { globals: { ...globals.node, ...globals.browser } } }, // the docs' pictures run parts in the page
   { files: ['test/**', '*.config.*'], languageOptions: { globals: { ...globals.node, ...globals.browser } } }, // parts of the tests run in the page
 );

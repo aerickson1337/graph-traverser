@@ -8,3 +8,7 @@ node_modules
 /.build/
 /examples/neptune/neptune
 /examples/embed/embed
+
+# The documentation site: Zensical's output and cache (make docs-build)
+/site/
+/.cache/

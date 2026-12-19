@@ -11,3 +11,9 @@ playwright-report
 .build
 demo
 **/.env
+# The documentation site, which the image does not need
+docs
+docs-overrides
+site
+.cache
+zensical.toml

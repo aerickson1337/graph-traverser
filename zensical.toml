@@ -1,0 +1,165 @@
+# The documentation site of graph-traverser, built with Zensical.
+# docs/about/building-the-docs.md has the install, serve and build commands.
+# The pages are in docs/, laid out by Diataxis: tutorials, how-to guides,
+# reference and explanation.
+
+[project]
+site_name = "graph-traverser"
+site_description = "Browse, edit and watch a live Gremlin graph in your browser. One binary."
+site_url = "https://aerickson1337.github.io/graph-traverser/"
+repo_url = "https://github.com/aerickson1337/graph-traverser"
+repo_name = "aerickson1337/graph-traverser"
+# Development happens on a private Gitea, which mirrors to GitHub: no edit links.
+edit_uri = ""
+copyright = "graph-traverser is MIT licensed."
+docs_dir = "docs"
+site_dir = "site"
+dev_addr = "127.0.0.1:8000"
+# Abort the build on any warning, such as a broken link or anchor.
+strict = true
+extra_css = ["assets/stylesheets/fonts.css", "assets/stylesheets/extra.css", "assets/stylesheets/home.css"]
+# The home page's picture of the Rado graph. Other pages load no script of ours.
+extra_javascript = ["assets/javascripts/rado.js"]
+
+nav = [
+  { "Home" = "index.md" },
+  { "Tutorials" = [
+    "tutorials/index.md",
+    { "Explore your first graph" = "tutorials/first-look.md" },
+    { "Change a graph and watch it happen" = "tutorials/edit-and-watch.md" },
+    { "Find and fix what your app wrote" = "tutorials/debug-your-app.md" },
+    { "Put the viewer inside your Go service" = "tutorials/embed-in-go.md" },
+  ] },
+  { "How-to guides" = [
+    "how-to/index.md",
+    { "Explore" = [
+      { "Find vertices and edges" = "how-to/find.md" },
+      { "Follow a vertex's connections" = "how-to/neighborhood.md" },
+      { "Make a busy graph readable" = "how-to/readable.md" },
+      { "Work with a graph larger than the limit" = "how-to/large-graphs.md" },
+      { "List, sort and export rows" = "how-to/table.md" },
+      { "See the shape of your data" = "how-to/schema.md" },
+    ] },
+    { "Edit" = [
+      { "Add vertices and edges" = "how-to/create.md" },
+      { "Edit properties and their types" = "how-to/properties.md" },
+      { "Change a vertex's label" = "how-to/relabel.md" },
+      { "Save over someone else's change" = "how-to/conflicts.md" },
+      { "Delete, and bring a vertex back" = "how-to/delete-restore.md" },
+    ] },
+    { "Watch and query" = [
+      { "Watch your application write" = "how-to/watch-app.md" },
+      { "Run Gremlin in the console" = "how-to/console.md" },
+    ] },
+    { "Data" = [
+      { "Back up and restore a graph" = "how-to/backup.md" },
+      { "Fill a graph with test data" = "how-to/test-data.md" },
+    ] },
+    { "Run" = [
+      { "Install graph-traverser" = "how-to/install.md" },
+      { "Connect to your Gremlin server" = "how-to/connect.md" },
+      { "Run it with Docker" = "how-to/docker.md" },
+      { "Share it on your network" = "how-to/share-lan.md" },
+      { "Put a demo on the internet" = "how-to/public-demo.md" },
+      { "Show it inside another page" = "how-to/frame.md" },
+    ] },
+    { "Embed in Go" = [
+      { "Give each user their own permissions" = "how-to/embed-permissions.md" },
+      { "Shut the viewer down cleanly" = "how-to/embed-shutdown.md" },
+      { "Count the viewer's errors" = "how-to/embed-errors.md" },
+      { "Connect to Amazon Neptune" = "how-to/neptune.md" },
+    ] },
+  ] },
+  { "Reference" = [
+    "reference/index.md",
+    { "The screen" = "reference/screen.md" },
+    { "Keyboard and mouse" = "reference/keyboard.md" },
+    { "Search syntax" = "reference/search.md" },
+    { "Property types" = "reference/types.md" },
+    { "Command line and environment" = "reference/options.md" },
+    { "Go package viewer" = "reference/go-viewer.md" },
+    { "HTTP API" = "reference/http-api.md" },
+    { "File formats" = "reference/files.md" },
+    { "Limits and timings" = "reference/limits.md" },
+    { "Compatibility" = "reference/compatibility.md" },
+    { "Example datasets" = "reference/datasets.md" },
+  ] },
+  { "Explanation" = [
+    "explanation/index.md",
+    { "Why look at a graph" = "explanation/why.md" },
+    { "How the viewer stays live" = "explanation/live.md" },
+    { "What the history is" = "explanation/history.md" },
+    { "How saving works" = "explanation/saving.md" },
+    { "Gremlin types in a browser" = "explanation/types.md" },
+    { "Security without a login" = "explanation/security.md" },
+  ] },
+  { "About" = [
+    "about/index.md",
+    { "Build and serve the docs" = "about/building-the-docs.md" },
+    { "Pictures and videos" = "about/pictures.md" },
+    { "How these docs are written" = "about/style.md" },
+  ] },
+]
+
+[project.theme]
+language = "en"
+# The overrides add the home page's hero (docs-overrides/home.html).
+custom_dir = "docs-overrides"
+# No web font from another host: the site bundles the app's own two typefaces
+# (assets/fonts, SIL Open Font License) and makes no request elsewhere.
+font = false
+logo = "assets/logo.svg"
+favicon = "assets/logo.svg"
+features = [
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "custom"
+accent = "custom"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+md_in_html = {}
+tables = {}
+toc.permalink = true
+pymdownx.details = {}
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.superfences = {}
+pymdownx.tabbed.alternate_style = true
+# Pages include example files with --8<-- "PATH", PATH relative to the
+# repository root. A missing file fails the build.
+pymdownx.snippets.base_path = ["."]
+pymdownx.snippets.check_paths = true
