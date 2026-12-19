@@ -6,6 +6,7 @@ import { start as startCanvas } from './graph/canvas.ts';
 import { arrange } from './graph/arrange.ts';
 import { fit } from './graph/camera.ts';
 import { widen } from './graph/reach.ts';
+import { canGoBack, goBack, showOnly } from './model/scope.ts';
 import { start as startPanel, escape } from './panel/panel.ts';
 import { remove } from './panel/remove.ts';
 import { start as startSidebar } from './views/sidebar.ts';
@@ -57,14 +58,20 @@ const one = () => { const [key] = state.selection; return state.selection.length
 const narrowed = () => state.visible || state.partial; // else all neighbors are there already
 const expandIt = () => { const v = one(); if (v && narrowed()) void widen(v); };
 const connectIt = () => { const v = one(); if (v) emit('connect', v); };
+const backIt = () => { if (state.view === 'graph') goBack(); };
+const showAll = () => { if (state.view === 'graph' && state.visible) showOnly(null); };
 
 $('#expand').onclick = expandIt;
 $('#connect').onclick = connectIt;
+$('#back').onclick = backIt;
+$('#show-all').onclick = showAll;
 
 function tools() {
   $<HTMLButtonElement>('#expand').disabled = !one() || !narrowed();
   $<HTMLButtonElement>('#connect').disabled = !one();
   $('#connect').hidden = state.info.readOnly;
+  $<HTMLButtonElement>('#back').disabled = !canGoBack();
+  $<HTMLButtonElement>('#show-all').disabled = !state.visible;
 }
 
 const KEYS: Record<string, () => unknown> = {
@@ -76,6 +83,8 @@ const KEYS: Record<string, () => unknown> = {
   a: () => { if (state.view === 'graph') void arrange(); },
   c: connectIt,
   e: expandIt,
+  b: backIt,
+  s: showAll,
   Delete: () => remove(state.selection),
   Backspace: () => remove(state.selection),
 };

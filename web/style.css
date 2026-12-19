@@ -97,21 +97,21 @@ aside { overflow: auto; padding: 12px; }
 #right-rail { grid-area: 1 / 4 / 3; }
 #right { grid-area: 1 / 5 / 3; width: 344px; }
 /* The gap between two panes, which folds the one next to it. */
-.rail { width: 8px; padding: 0; border: 0; border-radius: 6px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--dim); position: relative; z-index: 3; }
-.rail .arrow { width: 18px; height: 38px; display: grid; place-items: center; padding-bottom: 3px; border-radius: 5px; font-size: 20px; line-height: 1; }
-/* An open pane is a drawer: a small handle on its edge closes it. */
-.rail[aria-expanded=true] .arrow { position: absolute; top: 50%; translate: 0 -50%; width: 14px; height: 44px; font-size: 15px; background: var(--panel); border: 1px solid var(--line); }
+.rail { width: 8px; padding: 0; border: 0; border-radius: 8px; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--dim); position: relative; z-index: 3; }
+.rail .arrow { display: grid; place-items: center; line-height: 1; }
+/* An open pane is a drawer: a handle on its edge closes it, and shows when the pane or its edge is pointed at. */
+.rail[aria-expanded=true] .arrow { position: absolute; top: 50%; translate: 0 -50%; width: 14px; height: 40px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); color: var(--dim); opacity: 0; transition: opacity .15s; }
 #left-rail[aria-expanded=true] .arrow { left: -1px; border-left: 0; border-radius: 0 6px 6px 0; }
 #right-rail[aria-expanded=true] .arrow { right: -1px; border-right: 0; border-radius: 6px 0 0 6px; }
-/* A closed one is a tab that says what it opens. */
+.rail[aria-expanded=true]:is(:hover, :focus-visible) .arrow, main:has(#left:hover) #left-rail .arrow, main:has(#right:hover) #right-rail .arrow { opacity: 1; }
+/* A closed one is a narrow card that says what it opens. */
 #left-rail[aria-expanded=false] { margin-right: 8px; }
 #right-rail[aria-expanded=false] { margin-left: 8px; }
-.rail[aria-expanded=false] { width: 30px; background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 60%, var(--line)); color: var(--ink); }
-.rail[aria-expanded=false] .arrow { background: color-mix(in srgb, var(--accent) 45%, var(--panel)); color: var(--accent-ink); }
-aside > h3:first-child { margin-top: 2px; }
+.rail[aria-expanded=false] { width: 30px; background: var(--panel); border: 1px solid var(--line); color: var(--dim); }
+.rail[aria-expanded=false] .arrow { font-size: 15px; }
 .rail .what { writing-mode: vertical-rl; font-weight: 600; letter-spacing: .02em; }
-.rail[aria-expanded=false]:hover { background: color-mix(in srgb, var(--accent) 30%, var(--panel)); }
-.rail:hover .arrow { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.rail[aria-expanded=false]:hover { background: var(--raised); color: var(--ink); }
+.rail[aria-expanded=true]:hover .arrow { background: var(--raised); color: var(--ink); }
 #center { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .view { flex: 1; min-height: 0; position: relative; }
 #view-graph { border-radius: 8px; overflow: hidden; background: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px); background-size: 80px 80px; }
@@ -145,6 +145,7 @@ aside > h3:first-child { margin-top: 2px; }
 #canvas-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; text-align: center; padding: 20px; }
 #canvas-empty button { pointer-events: auto; }
 #canvas-tools { display: flex; gap: 6px; }
+#canvas-tools .sep { width: 1px; margin: 4px 2px; background: var(--line); }
 #canvas-tools button { display: flex; align-items: center; gap: 7px; border-color: var(--line); padding: 4px 8px 4px 10px; }
 
 .labels li { display: flex; align-items: center; gap: 6px; min-height: 26px; }

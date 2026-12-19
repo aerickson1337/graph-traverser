@@ -128,7 +128,7 @@ ui('show all puts everything back where it was', star(120), async (app) => {
   await app.button('Focus').click();
   await app.settled();
   expect((await app.nodes()).length).toBeLessThan(20);
-  await app.page.locator('#canvas-note').getByRole('button', { name: 'Show all' }).click();
+  await app.page.locator('#show-all').click();
   await app.settled();
   const now = new Map((await app.nodes()).map((n) => [n.name, n.at]));
   for (const n of before) expect(Math.hypot(n.at.x - now.get(n.name).x, n.at.y - now.get(n.name).y), n.name).toBeLessThan(1);

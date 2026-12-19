@@ -22,10 +22,11 @@ test('narrow to the neighbors, expand further, and go back', async ({ app, main,
   await app.clickOn('Ben');
   await app.page.keyboard.press('e');
   await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
-  await app.page.locator('#canvas-note').getByRole('button', { name: 'Show all' }).click();
+  await app.page.locator('#show-all').click();
   await app.settled();
-  await expect(app.page.locator('#canvas-note'), 'all is shown, and Back returns to the part').toHaveText('Back');
-  await app.page.locator('#canvas-note').getByRole('button', { name: 'Back' }).click();
+  await expect(app.page.locator('#show-all'), 'all is shown').toBeDisabled();
+  await expect(app.page.locator('#back'), 'and Back returns to the part').toBeEnabled();
+  await app.page.locator('#back').click();
   await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
   await expect(app.page.locator('#canvas-note')).toContainText('Showing 4 of 4');
 });

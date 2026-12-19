@@ -35,14 +35,16 @@ ui('an empty graph offers, in the schema view, to fill it', people(), async (app
 });
 
 ui('a double click shows only that vertex and its neighbors, and Back goes back', people(), async (app) => {
-  const back = app.page.locator('#canvas-note').getByRole('button', { name: 'Back' });
+  const back = app.page.locator('#back');
+  await expect(back).toBeDisabled();
   await app.doubleClickOn('Ada');
   expect(await app.names()).toEqual(['Ada', 'Ben', 'Core']);
   await app.doubleClickOn('Ben');
   expect(await app.names(), 'Core, a neighbor of Ada only, is gone').toEqual(['Ada', 'Ben', 'Cy']);
   await back.click();
   await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core']);
-  await back.click();
+  await app.page.keyboard.press('b');
   await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
-  await expect(back).toBeHidden();
+  await expect(back).toBeDisabled();
+  await expect(app.page.locator('#show-all'), 'all is shown').toBeDisabled();
 });
