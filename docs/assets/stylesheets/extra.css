@@ -159,8 +159,11 @@
    scheme is on, and the other way round. Zensical drops that ending from the
    addresses in raw HTML, so a <video> or an <img> there says it with a class. */
 [data-md-color-scheme="default"] .md-typeset .only-dark,
-[data-md-color-scheme="slate"] .md-typeset .only-light {
-  display: none;
+[data-md-color-scheme="slate"] .md-typeset .only-light,
+[data-md-color-scheme="default"] .md-typeset img[src$="#only-dark"],
+[data-md-color-scheme="slate"] .md-typeset img[src$="#only-light"] {
+  /* Over the frames' own display: block, which would show both. */
+  display: none !important;
 }
 
 /* ------------------------------------------------------------------------
