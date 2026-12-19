@@ -8,6 +8,7 @@
  * drawing uses the clip's own size as its viewBox, so a vertex lands where the
  * clip has it. Without script, or with reduced motion, the page shows the clip.
  *
+ * Its captions come from the clip's WebVTT track, and show in a bar over it.
  * Also, on every page: a looping clip plays only while it is on screen.
  */
 (() => {
@@ -15,7 +16,12 @@
 
   const SVG = 'http://www.w3.org/2000/svg';
   const LINE = 42; // the console's line height, in the clip's pixels
-  const TOP = 96;
+  const TOP = 280; // under the caption bar, which takes three lines on a phone
+  const STEPS = {
+    1: ['What Gremlin prints', 'Your graph, as the Gremlin Console shows it: lines of ids and maps.'],
+    2: ['What it means', 'The same six vertices and six edges, drawn.'],
+    3: ['graph-traverser, live', 'Another program writes to this graph.'],
+  };
   const LEFT = 44;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -81,12 +87,31 @@
     figure.dataset.ready = '1';
     const video = figure.querySelector('video');
     const svg = figure.querySelector('svg');
-    const steps = [...figure.querySelectorAll('[data-step]')];
+    const dots = [...figure.querySelectorAll('[data-step]')];
+    const caption = figure.querySelector('[data-stage-caption]');
+    const track = video.textTracks[0];
     const replay = figure.querySelector('[data-stage-replay]');
     const pause = figure.querySelector('[data-stage-pause]');
     let run = 0;
 
-    const step = (n) => steps.forEach((s) => s.classList.toggle('is-on', Number(s.dataset.step) <= n));
+    let current = 0;
+    const say = (text) => { caption.querySelector('[data-step-text]').textContent = text; };
+    const step = (n) => {
+      current = n;
+      dots.forEach((d) => d.classList.toggle('is-on', Number(d.dataset.step) <= n));
+      caption.querySelector('[data-step-n]').textContent = String(n);
+      caption.querySelector('[data-step-title]').textContent = STEPS[n][0];
+      say((n === 3 && track?.activeCues?.[0]?.text) || STEPS[n][1]);
+    };
+    // In the third step, the clip's own captions say what happens.
+    if (track) {
+      track.mode = 'hidden';
+      track.addEventListener('cuechange', () => {
+        const cue = track.activeCues?.[0];
+        if (current === 3 && cue) say(cue.text);
+      });
+    }
+    caption.hidden = false;
     const setPaused = (paused) => {
       if (paused) video.pause(); else void video.play().catch(() => {});
       pause.textContent = paused ? 'Play' : 'Pause';
@@ -116,7 +141,7 @@
       step(2);
       for (const t of tokens) {
         const box = t.token.getBBox();
-        const [dx, dy] = [t.node.x - (box.x + box.width / 2), t.node.y + t.node.size / 2 + 22 - (box.y + box.height / 2)];
+        const [dx, dy] = [t.node.x - (box.x + box.width / 2), t.node.y + t.node.size / 2 + 14 - (box.y + box.height / 2)];
         t.token.style.transform = `translate(${dx}px, ${dy}px) scale(0.66)`;
       }
       figure.classList.add('is-morph');

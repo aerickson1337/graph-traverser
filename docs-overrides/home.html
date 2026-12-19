@@ -21,20 +21,20 @@
       </div>
       <figure class="gt-stage" data-stage data-layout="{{ 'assets/clips/hero.json' | url }}">
         <div class="gt-stage__frame">
-          <video class="gt-stage__video" src="{{ 'assets/clips/hero.webm' | url }}" poster="{{ 'assets/clips/hero.webp' | url }}" autoplay loop muted playsinline aria-label="TinkerPop's modern graph in graph-traverser. Another program writes to it: josh glows blue as his age changes, grace appears in green with an edge to lop, peter changes, and vadas disappears. Each change appears in the History under the graph, with the old and the new value."></video>
+          <video class="gt-stage__video" src="{{ 'assets/clips/hero.webm' | url }}" poster="{{ 'assets/clips/hero.webp' | url }}" autoplay loop muted playsinline aria-label="TinkerPop's modern graph in graph-traverser. Another program writes to it: josh glows blue as his age changes, grace appears in green with an edge to lop, peter changes, and vadas disappears. Each change appears in the History under the graph, with the old and the new value."><track kind="captions" srclang="en" label="What happens" src="{{ 'assets/clips/hero.vtt' | url }}" default></video>
           <svg class="gt-stage__svg" viewBox="0 0 960 1000" aria-hidden="true" focusable="false"></svg>
+          <div class="gt-cue gt-cue--stage" data-stage-caption aria-live="polite" hidden>
+            <span class="gt-cue__step" data-step-n>1</span>
+            <span class="gt-cue__body"><span class="gt-cue__title" data-step-title></span> <span data-step-text></span></span>
+          </div>
         </div>
-        <figcaption class="gt-stage__bar">
-          <ol class="gt-stage__steps">
-            <li data-step="1"><span>1</span> What Gremlin prints</li>
-            <li data-step="2"><span>2</span> What it means</li>
-            <li data-step="3"><span>3</span> What you see, live</li>
-          </ol>
+        <div class="gt-stage__bar">
+          <span class="gt-stage__dots" aria-hidden="true"><i data-step="1"></i><i data-step="2"></i><i data-step="3"></i></span>
           <span class="gt-stage__buttons">
             <button type="button" class="gt-stage__button" data-stage-replay hidden>Replay</button>
             <button type="button" class="gt-stage__button" data-stage-pause>Pause</button>
           </span>
-        </figcaption>
+        </div>
       </figure>
     </div>
   </section>

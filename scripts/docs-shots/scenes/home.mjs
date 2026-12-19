@@ -4,7 +4,7 @@
 // scene also writes hero.json: the size of the clip, each vertex's place, colour
 // and shape in its first frame, the edges, and the console's lines.
 import { writeFileSync } from 'node:fs';
-import { CLIPS, beat, gremlin, resetModern } from '../lib.mjs';
+import { CLIPS, beat, gremlin, resetModern, seen } from '../lib.mjs';
 
 const SIZE = { width: 960, height: 1000 };
 
@@ -22,6 +22,33 @@ async function consoleLines() {
   lines.push({ text: 'gremlin> g.E()', prompt: true });
   for (const e of edges.map(plain)) lines.push({ text: `==>e[${e.id}][${e.out}-${e.label}->${e.in}]` });
   return lines;
+}
+
+/**
+ * Another program writes to the modern graph, four times, and the viewer shows
+ * it: each caption starts when its change is in the history.
+ */
+export async function liveChanges(app, rec) {
+  rec.say('Another program writes to this graph. Nobody touches the viewer.');
+  await beat(app, 1800);
+  await gremlin('modern', "g.V().has('name', 'josh').property('age', 33)");
+  await seen(app, 1);
+  rec.say("josh's age changes, so he glows blue. The History lists 32 → 33.");
+  await beat(app, 3000);
+  await gremlin('modern', "g.addV('person').property('name', 'grace').property('age', 41).as('g').V().has('name', 'lop').addE('created').from('g').property('weight', 0.7)");
+  await seen(app, 3);
+  rec.say('grace is added, with an edge to lop. New things glow green.');
+  await beat(app, 3400);
+  await gremlin('modern', "g.V().has('name', 'peter').property('age', 36)");
+  await seen(app, 4);
+  rec.say("peter's age changes too: 35 → 36.");
+  await beat(app, 2800);
+  await gremlin('modern', "g.V().has('name', 'vadas').drop()");
+  await seen(app, 5);
+  rec.say('vadas is removed, with his edge. The History keeps what he was.');
+  await beat(app, 3000);
+  rec.say('Every change, with the old and the new value, as it happens.');
+  await beat(app, 2600);
 }
 
 const hero = {
@@ -55,16 +82,8 @@ const hero = {
     s.written.push(`${CLIPS}/hero.json`);
 
     const rec = await s.record(app);
-    await beat(app, 1500);
-    await gremlin('modern', "g.V().has('name', 'josh').property('age', 33)");
-    await beat(app, 2800);
-    await gremlin('modern', "g.addV('person').property('name', 'grace').property('age', 41).as('g').V().has('name', 'lop').addE('created').from('g').property('weight', 0.7)");
-    await beat(app, 3200);
-    await gremlin('modern', "g.V().has('name', 'peter').property('age', 36)");
-    await beat(app, 2600);
-    await gremlin('modern', "g.V().has('name', 'vadas').drop()");
-    await beat(app, 3800);
-    await s.clip(app, 'hero', rec, { themed: false });
+    await liveChanges(app, rec);
+    await s.clip(app, 'hero', rec, { themed: false, captions: true });
     await resetModern();
   },
 };

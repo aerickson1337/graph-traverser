@@ -154,17 +154,24 @@ export class Stage {
     });
     const vp = app.page.viewportSize();
     await cdp.send('Page.startScreencast', { format: 'png', maxWidth: vp.width, maxHeight: vp.height, everyNthFrame: 1 });
-    return { cdp, frames };
+    const cues = [];
+    /** Notes a caption that shows from now until the next one: clip() writes them as WebVTT. */
+    const say = (text) => { cues.push({ at: Date.now() / 1000, text }); };
+    return { cdp, frames, cues, say };
   }
 
   /**
    * Ends a recording: writes NAME-THEME.webm, and its first frame as NAME-THEME.webp.
    * With themed false, NAME.webm and NAME.webp: for a clip made in one theme only.
+   * With captions, also NAME.vtt: what the recording said with rec.say().
    */
-  async clip(app, name, { cdp, frames }, { themed = true } = {}) {
+  async clip(app, name, { cdp, frames, cues = [] }, { themed = true, captions = false } = {}) {
     await app.page.waitForTimeout(300);
     await cdp.send('Page.stopScreencast');
     if (frames.length < 2) throw new Error(`${name}: the screencast sent ${frames.length} frames`);
+    // Chrome sends a frame only when the page changes: hold the last one until now,
+    // so a quiet end is in the clip too.
+    frames.push({ png: frames.at(-1).png, at: Date.now() / 1000 });
     const dir = mkdtempSync('.build/docs-shots-frames-');
     const list = [];
     frames.forEach((f, i) => {
@@ -183,12 +190,26 @@ export class Stage {
     webp(frames[0].png, `${base}.webp`);
     rmSync(dir, { recursive: true, force: true });
     this.written.push(out, `${base}.webp`);
+    if (captions && cues.length) {
+      // Times count from the first frame, which is the start of the clip.
+      const start = frames[0].at;
+      const end = frames.at(-1).at - start + 0.5;
+      const time = (s) => new Date(Math.max(0, s) * 1000).toISOString().slice(11, 23);
+      const text = cues.map((c, i) => `${i + 1}\n${time(c.at - start)} --> ${time((cues[i + 1]?.at ?? start + end) - start)}\n${c.text}\n`);
+      writeFileSync(`${base}.vtt`, `WEBVTT\n\n${text.join('\n')}`);
+      this.written.push(`${base}.vtt`);
+    }
   }
 
   async close() {
     for (const c of this.contexts) await c.close().catch(() => {});
     this.contexts = [];
   }
+}
+
+/** Waits until the history lists n changes: the moment a change shows on screen. */
+export async function seen(app, n) {
+  await app.page.waitForFunction((count) => document.querySelectorAll('#history-list .entry').length >= count, n, { timeout: 15_000 });
 }
 
 /** Waits a moment, as a person would between two actions in a clip. */

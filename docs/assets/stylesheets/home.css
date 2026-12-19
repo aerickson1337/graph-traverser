@@ -829,44 +829,98 @@
   font-size: 0.62rem;
 }
 
-.gt-stage__steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.9rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.md-typeset .gt-stage__steps li,
-.gt-stage__steps li {
+/* Progress under the stage: a dot for each step. */
+.gt-stage__dots {
   display: inline-flex;
-  align-items: center;
   gap: 0.35rem;
-  margin: 0;
-  transition: color 0.4s;
 }
 
-.gt-stage__steps span {
-  display: inline-grid;
-  place-items: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  border: 1px solid var(--h-line);
+.gt-stage__dots i {
+  width: 0.45rem;
+  height: 0.45rem;
   border-radius: 50%;
-  font-family: var(--gt-mono);
-  font-size: 0.55rem;
-  transition: background-color 0.4s, color 0.4s, border-color 0.4s;
+  background: var(--h-line);
+  transition: background-color 0.4s;
 }
 
-.gt-stage__steps li.is-on {
-  color: var(--h-ink);
+.gt-stage__dots i.is-on {
+  background: var(--h-accent);
 }
 
-.gt-stage__steps li.is-on span {
-  border-color: var(--h-accent);
+/* The caption over the stage: the step, its title, and what happens now. */
+.gt-cue--stage {
+  position: absolute;
+  top: 2.5%;
+  right: 2.5%;
+  left: 2.5%;
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--h-line);
+  border-radius: 10px;
+  background: rgb(13 20 32 / 0.86);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  color: #c9d4e2;
+  font-size: 0.66rem;
+  line-height: 1.45;
+}
+
+.gt-cue--stage[hidden] {
+  display: none;
+}
+
+.gt-cue__step {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-top: 0.05rem;
+  border-radius: 50%;
   background: var(--h-accent);
   color: var(--h-accent-ink);
+  font-family: var(--gt-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+}
+
+.gt-cue__body {
+  min-width: 0;
+}
+
+.gt-cue__title {
+  color: var(--h-ink);
+  font-weight: 700;
+}
+
+.gt-cue__title::after {
+  content: " ·";
+  color: var(--h-dim);
+  font-weight: 400;
+}
+
+@media screen and (max-width: 30em) {
+  .gt-cue--stage {
+    gap: 0.45rem;
+    padding: 0.4rem 0.55rem;
+    font-size: 0.6rem;
+  }
+
+  .gt-cue__step {
+    width: 1.15rem;
+    height: 1.15rem;
+    font-size: 0.55rem;
+  }
+}
+
+/* Browsers draw a track's captions themselves without script; with script, the bar does. */
+.gt-stage__video::cue {
+  background: rgb(13 20 32 / 0.86);
+  color: #eaf0f7;
+  font-family: var(--gt-sans);
 }
 
 .gt-stage__buttons {
@@ -943,7 +997,6 @@
 }
 
 /* The theme sets figure captions in italics; these bars are controls. */
-.md-typeset .gt-rado__bar,
-.gt-stage__bar {
+.md-typeset .gt-rado__bar {
   font-style: normal;
 }

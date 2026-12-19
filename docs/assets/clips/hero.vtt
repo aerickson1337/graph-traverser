@@ -1,0 +1,25 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:01.821
+Another program writes to this graph. Nobody touches the viewer.
+
+2
+00:00:01.821 --> 00:00:04.855
+josh's age changes, so he glows blue. The History lists 32 → 33.
+
+3
+00:00:04.855 --> 00:00:08.290
+grace is added, with an edge to lop. New things glow green.
+
+4
+00:00:08.290 --> 00:00:11.120
+peter's age changes too: 35 → 36.
+
+5
+00:00:11.120 --> 00:00:14.123
+vadas is removed, with his edge. The History keeps what he was.
+
+6
+00:00:14.123 --> 00:00:17.528
+Every change, with the old and the new value, as it happens.

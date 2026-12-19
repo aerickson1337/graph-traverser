@@ -1,6 +1,7 @@
 // The pictures and clips of the four tutorials.
 import { expect } from '@playwright/test';
-import { beat, glide, gremlin, resetModern } from '../lib.mjs';
+import { beat, glide, resetModern } from '../lib.mjs';
+import { liveChanges } from './home.mjs';
 
 /** Explore your first graph: Northwind, from the whole graph to one order. */
 const firstLook = {
@@ -45,26 +46,33 @@ const firstLookClip = {
   async run(s) {
     const app = await s.open('northwind', { video: true });
     const rec = await s.record(app);
-    await beat(app, 600);
+    rec.say('1,047 vertices: the Northwind shop. Find one customer in it.');
+    await beat(app, 1200);
     await app.search.click();
     await app.search.pressSequentially('alfreds', { delay: 90 });
-    await beat(app);
+    await beat(app, 900);
+    rec.say('Enter chooses the hit, and centres the canvas on it.');
     await app.page.keyboard.press('Enter');
     await app.settled();
-    await beat(app, 900);
+    await beat(app, 1400);
+    rec.say('A double-click shows only the customer and its six orders.');
     await app.doubleClickOn('Alfreds Futterkiste');
-    await beat(app, 1200);
+    await beat(app, 1800);
+    rec.say('Click an order to see its properties, with their types.');
     await app.clickOn('order 10643');
-    await beat(app, 900);
+    await beat(app, 1800);
+    rec.say('e expands it: the products, the employee and the shipper of this order.');
     await app.page.keyboard.press('e');
     await app.settled();
-    await beat(app, 1600);
+    await beat(app, 2200);
+    rec.say('s shows the whole graph again…');
     await app.page.keyboard.press('s');
     await app.settled();
-    await beat(app, 1200);
+    await beat(app, 1600);
+    rec.say('…and b steps back to where you were.');
     await app.page.keyboard.press('b');
     await app.settled();
-    await beat(app, 1600);
+    await beat(app, 2200);
     await s.clip(app, 'first-look', rec);
   },
 };
@@ -141,23 +149,27 @@ const connectClip = {
     await resetModern();
     const app = await s.open('modern', { video: true });
     const rec = await s.record(app);
-    await beat(app, 500);
+    rec.say('Select a vertex: josh.');
+    await beat(app, 700);
     await glide(app, 'josh');
     await app.clickOn('josh');
-    await beat(app, 600);
+    await beat(app, 900);
+    rec.say('Drag the small circle next to it onto another vertex.');
     await app.page.locator('#handle').hover();
-    await beat(app, 400);
+    await beat(app, 600);
     await app.page.mouse.down();
     const [x, y] = await app.spot('ripple');
     await app.page.mouse.move(x - 60, y - 40, { steps: 25 });
     await app.page.mouse.move(x, y, { steps: 10 });
     await beat(app, 300);
     await app.page.mouse.up();
-    await beat(app, 900);
+    rec.say('The form guesses the label from similar edges: created.');
+    await beat(app, 1500);
+    rec.say('Type a weight, and click Create. The new edge glows green.');
     await app.value('weight').pressSequentially('0.4', { delay: 120 });
-    await beat(app, 400);
+    await beat(app, 500);
     await app.button('Create').click();
-    await beat(app, 1800);
+    await beat(app, 2400);
     await s.clip(app, 'edit-connect', rec);
     await resetModern();
   },
@@ -172,13 +184,7 @@ const liveClip = {
     await app.page.locator('#history-toggle').click();
     await app.settled();
     const rec = await s.record(app);
-    await beat(app, 1200);
-    await gremlin('modern', "g.V().has('name', 'josh').property('age', 33)");
-    await beat(app, 2600);
-    await gremlin('modern', "g.addV('person').property('name', 'grace').property('age', 41).as('g').V().has('name', 'lop').addE('created').from('g').property('weight', 0.7)");
-    await beat(app, 3200);
-    await gremlin('modern', "g.V().has('name', 'vadas').drop()");
-    await beat(app, 3500);
+    await liveChanges(app, rec);
     await s.clip(app, 'watch-live', rec);
     await resetModern();
   },
