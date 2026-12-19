@@ -18,7 +18,7 @@ func (s *server) guard(next http.Handler) http.Handler {
 			return
 		}
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+		h.Set("Content-Security-Policy", s.csp)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("Cache-Control", "no-cache")
@@ -113,3 +113,26 @@ func (n *noting) first() {
 
 // Unwrap lets http.ResponseController reach the writer below.
 func (n *noting) Unwrap() http.ResponseWriter { return n.ResponseWriter }
+
+// policy is the Content-Security-Policy, with the pages that may frame the viewer.
+func policy(frameAncestors []string) string {
+	frames := "'none'"
+	if len(frameAncestors) > 0 {
+		frames = strings.Join(frameAncestors, " ")
+	}
+	return "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors " + frames + "; base-uri 'none'; form-action 'none'"
+}
+
+// CheckFrameAncestors refuses what is not one CSP source each, such as a
+// space, ; or , that would change the rest of the policy. The keyword 'self'
+// is the one quoted value; leave the list empty for 'none'.
+func CheckFrameAncestors(sources []string) error {
+	for _, src := range sources {
+		switch {
+		case src == "'self'":
+		case src == "" || strings.ContainsAny(src, " \t\r\n;,'\""):
+			return fmt.Errorf("frame ancestor %q: give one source, such as 'self' or https://admin.example.com", src)
+		}
+	}
+	return nil
+}

@@ -35,7 +35,7 @@ func snapshot(vertices []*graph.Vertex, edges []*graph.Edge, truncated bool) *gr
 	if cut {
 		edges = edges[:maxEdges]
 	}
-	return &graph.Snapshot{Vertices: notNil(vertices), Edges: graph.Between(vertices, edges), Truncated: truncated, EdgesCut: cut}
+	return &graph.Snapshot{Elements: graph.Elements{Vertices: notNil(vertices), Edges: graph.Between(vertices, edges)}, Truncated: truncated, EdgesCut: cut}
 }
 
 func notNil(v []*graph.Vertex) []*graph.Vertex {

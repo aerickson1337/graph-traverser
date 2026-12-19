@@ -50,26 +50,29 @@ func run(url, listen string) error {
 	if err != nil {
 		return err
 	}
-	defer v.Close()
+	defer v.Close() // if something fails before Shutdown
 
 	mux := http.NewServeMux()
 	mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", loggedIn(v)))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
 
 	srv := &http.Server{Addr: listen, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	srv.RegisterOnShutdown(v.Close) // or Shutdown waits for the requests that wait for changes
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		<-ctx.Done()
-		shut, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		shut, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
+		_ = v.Shutdown(shut) // first: the requests it holds would keep srv.Shutdown waiting
 		_ = srv.Shutdown(shut)
 	}()
 	log.Printf("open http://%s/tools/graph/", listen)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	<-stopped // ListenAndServe returns as soon as Shutdown starts
 	return nil
 }
 

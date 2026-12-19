@@ -87,7 +87,7 @@ Releases are reproducible: the same commit and Go version build the same bytes
 
 Package [`viewer`](viewer/viewer.go) is the whole viewer as an `http.Handler`. Mount
 it under any path, behind your own login, for example in a dev or staging admin
-service:
+service. It needs Go 1.26 or later.
 
 ```go
 import "github.com/aerickson1337/graph-traverser/viewer"
@@ -103,9 +103,8 @@ v, err := viewer.New(viewer.Options{
         return a == viewer.Edit && rbac.Has(r.Context(), "graph:edit")
     }),
 })
-if err != nil { ... }
-srv.RegisterOnShutdown(v.Close) // answers held requests, waits for the rest, closes the connection
-defer v.Close()                 // after srv.Shutdown: waits for the Close that Shutdown started
+if err != nil { ... } // a mistake in Options
+defer v.Close()       // if something fails before Shutdown
 mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", requireLogin(v)))
 ```
 
@@ -118,17 +117,74 @@ mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", requireLogin(v)))
   the graph through a visitor's browser. Embedded, any name is accepted. A login with
   cookies or headers stops that, since the rebound page has neither. Without a login,
   check `r.Host` yourself, as [examples/neptune](examples/neptune/main.go) does.
+- **Live updates and load:** the viewer reads up to `Limit` vertices, 2000 by default,
+  every 3 seconds, and only while someone has the page open. Lower `Limit` for a busy
+  shared cluster.
+- **The API may still change** before 1.0, as the version number allows.
+
+### Shutting down
+
+Call `Shutdown` before your server's, with the same deadline. Browsers hold a request
+open to the viewer, waiting for the graph to change, and `srv.Shutdown` would wait up
+to 30 seconds for those.
+
+```go
+ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+defer cancel()
+_ = v.Shutdown(ctx)   // answers held requests now, refuses new ones, waits for the rest
+_ = srv.Shutdown(ctx)
+```
+
+`Shutdown` waits for the requests being answered, such as a large import, until `ctx`
+ends. Then it cancels the rest and returns `ctx.Err()`. Either way it closes the
+connection to the database before it returns. `Close` does the same at once, without
+waiting.
+
+### Errors
+
+- **`New`** fails only for a mistake in `Options`, such as an empty `URL` or a negative
+  `Limit`. Check `err != nil` at startup. There are no sentinel errors to compare with.
+- **`Shutdown`** returns `ctx.Err()` if it had to cancel requests:
+  `errors.Is(err, context.DeadlineExceeded)`.
+- **Nothing else reaches your code.** What goes wrong while serving goes to the browser,
+  as a status and `{"error": "..."}` in JSON, and the UI shows it. A database that
+  cannot be reached is also logged to `Logger`, at Warn. To count or alert on errors,
+  wrap the handler in middleware that records status codes:
+
+  | Status | When |
+  |---|---|
+  | 400 | A request the viewer cannot read |
+  | 403 | Not allowed: `ReadOnly`, `Policy`, the console off, or a write from another site |
+  | 404 | The element is gone |
+  | 409 | Someone else changed it first; the UI offers to overwrite |
+  | 422 | The Gremlin server refused the query |
+  | 500 | An answer that could not be encoded, which is a bug |
+  | 503 | The Gremlin server cannot be reached, or the viewer is shutting down |
+
+### In a frame
+
+The viewer is a page of its own. To show it inside another page, such as an admin
+dashboard with its own navigation around it, list the pages that may frame it. By
+default none may, against clickjacking.
+
+```go
+FrameAncestors: []string{"'self'"},                     // pages of the same origin
+FrameAncestors: []string{"https://admin.example.com"},  // or a dashboard elsewhere
+```
+
+The standalone program has the same as `-frame-ancestors`. A dashboard on another site
+also needs your login's cookie to be `SameSite=None; Secure`, or the browser leaves it
+out of requests from the frame.
+
+### Examples
+
 - **[examples/embed](examples/embed/main.go):** a program that mounts the viewer under
-  `/tools/graph/` with three roles. The e2e tests drive it.
+  `/tools/graph/` with three roles, and shuts down as above. The e2e tests drive it.
 - **[examples/neptune](examples/neptune/main.go), experimental:** Amazon Neptune with
   IAM authentication. It signs each connection with SigV4, using the AWS SDK in a module
   of its own, so graph-traverser does not depend on it. It has not been run against a
   real cluster yet. Neptune has no list cardinality and runs no Groovy, so give it
   `ConsoleTraversals` and single or set properties; the UI still offers list.
-- **Live updates and load:** the viewer reads up to `Limit` vertices, 2000 by default,
-  every 3 seconds, and only while someone has the page open. Lower `Limit` for a busy
-  shared cluster.
-- **The API may still change** before 1.0, as the version number allows.
 
 ## Try it on real data
 
@@ -196,6 +252,7 @@ Each flag also has an environment variable: `-read-only` is `GRAPH_TRAVERSER_REA
 | `-skip-tls-verify` | off | For self-signed `wss://` certificates |
 | `-query-timeout` | `30s` | |
 | `-allow-host` | | Domain names to accept, for use behind a proxy |
+| `-frame-ancestors` | none | Pages that may show the viewer in a frame, as `'self'` or `https://admin.example.com`, separated by spaces |
 
 ## Good to know
 

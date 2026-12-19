@@ -6,3 +6,5 @@ node_modules
 /test-results/
 /playwright-report/
 /.build/
+/examples/neptune/neptune
+/examples/embed/embed

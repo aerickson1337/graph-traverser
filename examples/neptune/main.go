@@ -67,22 +67,25 @@ func run(endpoint string, port int, region, listen string, readOnly bool) error 
 	if err != nil {
 		return err
 	}
-	defer v.Close()
+	defer v.Close() // if something fails before Shutdown
 
 	mux := http.NewServeMux()
 	mux.Handle("/graph/", http.StripPrefix("/graph", local(v)))
 	srv := &http.Server{Addr: listen, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	srv.RegisterOnShutdown(v.Close)
+	stopped := make(chan struct{})
 	go func() {
+		defer close(stopped)
 		<-ctx.Done()
-		shut, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+		shut, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
+		_ = v.Shutdown(shut) // first: the requests it holds would keep srv.Shutdown waiting
 		_ = srv.Shutdown(shut)
 	}()
 	log.Printf("open http://%s/graph/", listen)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
+	<-stopped // ListenAndServe returns as soon as Shutdown starts
 	return nil
 }
 

@@ -99,3 +99,14 @@ func TestCaptionOption(t *testing.T) {
 		t.Error("airport= gave no error")
 	}
 }
+
+func TestFrameAncestorsOption(t *testing.T) {
+	t.Setenv("GRAPH_TRAVERSER_FRAME_ANCESTORS", "'self' https://admin.example.com")
+	opt, err := parseOptions(nil)
+	if err != nil || len(opt.server.FrameAncestors) != 2 || opt.server.FrameAncestors[1] != "https://admin.example.com" {
+		t.Fatalf("from the environment: %+v, %v", opt, err)
+	}
+	if _, err := parseOptions([]string{"-frame-ancestors", "https://a.example;script-src"}); err == nil {
+		t.Error("a ; gave no error")
+	}
+}

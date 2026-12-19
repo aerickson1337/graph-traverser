@@ -1,6 +1,9 @@
 // Package web holds the browser UI, as `make web` builds it into dist. The viewer
 // package serves it; it is a package of its own because a Go file can only embed
-// files in its own directory and below.
+// files in its own directory and below, which keeps it out of internal/.
+//
+// It is not part of graph-traverser's API, and may change or go away in any
+// release. Use package viewer instead.
 package web
 
 import (

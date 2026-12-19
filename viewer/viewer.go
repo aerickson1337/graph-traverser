@@ -6,9 +6,10 @@
 //
 //	v, err := viewer.New(viewer.Options{URL: "wss://db.example.com:8182/gremlin"})
 //	if err != nil { ... }
-//	srv.RegisterOnShutdown(v.Close) // see [Viewer.Close]
 //	defer v.Close()
 //	mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", requireLogin(v)))
+//
+// To stop, call [Viewer.Shutdown] before your server's Shutdown.
 //
 // The viewer has no login of its own, so put it behind yours. Reading is all or
 // nothing: whoever reaches the viewer can read the whole graph, and there is no
@@ -22,6 +23,7 @@ package viewer
 
 import (
 	"cmp"
+	"context"
 	"crypto/tls"
 	"errors"
 	"fmt"
@@ -76,6 +78,12 @@ type Options struct {
 	// Logger gets what goes wrong, such as a database that cannot be reached;
 	// slog.Default() if nil.
 	Logger *slog.Logger
+	// FrameAncestors are the pages that may show the viewer in a frame, such
+	// as your admin dashboard: CSP sources, one each, such as "'self'" for
+	// pages of the same origin or "https://admin.example.com". None if empty,
+	// against clickjacking. A dashboard on another site also needs your login
+	// cookie to be SameSite=None and Secure.
+	FrameAncestors []string
 }
 
 // Console says what the console may run.
@@ -113,14 +121,17 @@ const (
 // Viewer serves the UI and its API. Create it with [New] and end it with
 // [Viewer.Close].
 type Viewer struct {
-	h    *server.Viewer
-	db   *gremlin.DB
-	once sync.Once
+	h      *server.Viewer
+	db     *gremlin.DB
+	force  context.Context // canceled to end the requests still being answered
+	cancel context.CancelFunc
+	end    sync.Once // the watcher and the database
 
 	mu     sync.Mutex
-	idle   *sync.Cond // signaled when busy drops to 0
-	busy   int        // requests being answered
-	closed bool
+	busy   int           // requests being answered
+	closed bool          // no new ones
+	idle   chan struct{} // closed once closed and busy is 0
+	gone   sync.Once     // closes idle
 }
 
 // New returns a viewer for the graph at o.URL. It does not connect yet: it
@@ -141,7 +152,7 @@ func New(o Options) (*Viewer, error) {
 	cfg := server.Config{
 		Assets: web.Dist(), GremlinURL: o.URL, Source: o.TraversalSource,
 		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Version: version(),
-		Caption: caption, Logger: o.Logger,
+		Caption: caption, Logger: o.Logger, FrameAncestors: o.FrameAncestors,
 		// Any host name: the login in front keeps a DNS-rebinding page out (see
 		// the package doc). The program's check is for a viewer with no login.
 		AllowedHosts: []string{"*"},
@@ -154,8 +165,8 @@ func New(o Options) (*Viewer, error) {
 		db.Close()
 		return nil, err
 	}
-	v := &Viewer{h: h, db: db}
-	v.idle = sync.NewCond(&v.mu)
+	v := &Viewer{h: h, db: db, idle: make(chan struct{})}
+	v.force, v.cancel = context.WithCancel(context.Background())
 	return v, nil
 }
 
@@ -174,6 +185,9 @@ func (o *Options) check() error {
 	if o.Limit < 0 || o.Timeout < 0 {
 		return errors.New("viewer: Options.Limit and Options.Timeout may not be negative")
 	}
+	if err := server.CheckFrameAncestors(o.FrameAncestors); err != nil {
+		return fmt.Errorf("viewer: Options.FrameAncestors: %w", err)
+	}
 	o.TraversalSource = cmp.Or(o.TraversalSource, "g")
 	o.Timeout = cmp.Or(o.Timeout, 30*time.Second)
 	o.Limit = cmp.Or(o.Limit, 2000)
@@ -181,51 +195,89 @@ func (o *Options) check() error {
 }
 
 // ServeHTTP serves the UI at "/" and its API under "/api/". Mount it with
-// http.StripPrefix to serve it under a path. After Close it answers 503.
+// http.StripPrefix to serve it under a path. Once shutting down, it answers 503.
 func (v *Viewer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	v.mu.Lock()
 	if v.closed {
 		v.mu.Unlock()
-		http.Error(w, "the graph viewer has shut down", http.StatusServiceUnavailable)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusServiceUnavailable)
+		_, _ = w.Write([]byte(`{"error":"the graph viewer has shut down"}` + "\n"))
 		return
 	}
 	v.busy++
 	v.mu.Unlock()
-	defer func() {
-		v.mu.Lock()
-		if v.busy--; v.busy == 0 {
-			v.idle.Broadcast()
-		}
-		v.mu.Unlock()
-	}()
-	v.h.ServeHTTP(w, r)
+	defer v.done()
+	// A forced end cancels the request, and ends a read of its body that waits
+	// for a slow client: canceling the context alone does not.
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	stop := context.AfterFunc(v.force, func() { //nolint:contextcheck // the viewer's end is meant to end the request
+		cancel()
+		_ = http.NewResponseController(w).SetReadDeadline(time.Now())
+	})
+	defer stop()
+	v.h.ServeHTTP(w, r.WithContext(ctx))
 }
 
-// Close shuts the viewer down. It answers the requests that wait for a change
-// in the graph at once, refuses new ones, waits for the rest to be answered,
-// and then closes the connection to the database. Calling it again does nothing.
+func (v *Viewer) done() {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	if v.busy--; v.busy == 0 && v.closed {
+		v.gone.Do(func() { close(v.idle) })
+	}
+}
+
+// Shutdown ends the viewer gracefully. It answers the requests that wait for a
+// change in the graph at once, answers 503 to new ones, and waits for the rest.
+// If ctx ends first, it cancels those that are left and returns ctx.Err() once
+// they have ended. Either way it then closes the connection to the database,
+// so nothing is left running when it returns.
 //
-// Have your server's Shutdown call it, with srv.RegisterOnShutdown(v.Close):
-// Shutdown waits for open requests, and without Close the ones that wait for a
-// change would keep it waiting for up to 30 seconds. Shutdown does not wait for
-// Close itself, so also defer v.Close(): a second call returns once the first
-// has finished.
+// Call it before your server's Shutdown, with the same ctx: the requests that
+// wait for a change would otherwise keep that waiting for up to 30 seconds.
 //
-// Do not call it from a request to the viewer: it would wait for itself.
-func (v *Viewer) Close() {
-	v.once.Do(func() {
-		v.mu.Lock()
-		v.closed = true
-		v.mu.Unlock()
-		v.h.LetGo()
-		v.mu.Lock()
-		for v.busy > 0 {
-			v.idle.Wait()
+//	_ = v.Shutdown(ctx)
+//	_ = srv.Shutdown(ctx)
+//
+// Calling it again, or Close, waits for the first call to finish. Do not call it
+// from a request to the viewer: it would wait for itself.
+func (v *Viewer) Shutdown(ctx context.Context) error {
+	v.mu.Lock()
+	v.closed = true
+	if v.busy == 0 {
+		v.gone.Do(func() { close(v.idle) })
+	}
+	v.mu.Unlock()
+	v.h.LetGo()
+	var err error
+	select {
+	case <-v.idle: // all answered already: no error, even if ctx has ended
+	default:
+		select {
+		case <-v.idle:
+		case <-ctx.Done():
+			err = ctx.Err()
+			v.cancel()
+			<-v.idle // canceled requests end soon: each query is canceled with them
 		}
-		v.mu.Unlock()
+	}
+	v.end.Do(func() {
+		v.cancel()
 		v.h.Wait() // the graph's reads in the background, which LetGo canceled
 		v.db.Close()
 	})
+	return err
+}
+
+// Close ends the viewer now: as Shutdown, but it cancels the requests being
+// answered instead of waiting for them. It returns nil; the error is for
+// io.Closer.
+func (v *Viewer) Close() error {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_ = v.Shutdown(ctx)
+	return nil
 }
 
 const module = "github.com/aerickson1337/graph-traverser"

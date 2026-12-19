@@ -2,7 +2,9 @@ package viewer_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -31,7 +33,7 @@ func mounted(t *testing.T, o viewer.Options) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", v))
 	srv := httptest.NewServer(mux)
-	t.Cleanup(func() { srv.Close(); v.Close() })
+	t.Cleanup(func() { srv.Close(); _ = v.Close() })
 	return srv
 }
 
@@ -207,7 +209,9 @@ func TestCloseLeavesNothingRunning(t *testing.T) {
 	if code, _ := get(t, srv.URL+"/api/graph", ""); code != http.StatusServiceUnavailable {
 		t.Errorf("a graph that cannot be reached: %d", code)
 	}
-	v.Close()
+	if err := v.Close(); err != nil {
+		t.Error(err)
+	}
 	srv.Close()
 	http.DefaultClient.CloseIdleConnections()
 	deadline := time.Now().Add(5 * time.Second)
@@ -233,12 +237,10 @@ func (r *reading) Read(p []byte) (int, error) {
 	return r.ReadCloser.Read(p)
 }
 
-// Close waits for the requests being answered, and refuses new ones.
-func TestCloseWaits(t *testing.T) {
-	v, err := viewer.New(viewer.Options{URL: nowhere})
-	if err != nil {
-		t.Fatal(err)
-	}
+// slow starts a request whose body is still coming, so the viewer is answering
+// it until finish is called, and returns once the viewer has it.
+func slow(t *testing.T, v *viewer.Viewer) (url string, finish func(), answered <-chan int) {
+	t.Helper()
 	started := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
@@ -246,19 +248,17 @@ func TestCloseWaits(t *testing.T) {
 		}
 		v.ServeHTTP(w, r)
 	}))
-	defer srv.Close()
-	// A request whose body is still coming: the viewer is answering it.
 	body, more := io.Pipe()
-	defer more.Close() // before srv.Close, which waits for this request
-	answered := make(chan int, 1)
+	t.Cleanup(func() { _ = more.Close(); srv.Close() }) // srv.Close waits for the request
+	got := make(chan int, 1)
 	go func() {
 		res, err := http.Post(srv.URL+"/api/schema/read", "application/json", body)
 		if err != nil {
-			answered <- -1
+			got <- -1
 			return
 		}
 		_ = res.Body.Close()
-		answered <- res.StatusCode
+		got <- res.StatusCode
 	}()
 	_, _ = more.Write([]byte("{"))
 	select {
@@ -266,26 +266,92 @@ func TestCloseWaits(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("the request did not reach the viewer")
 	}
-	closed := make(chan struct{})
-	go func() { v.Close(); close(closed) }()
+	return srv.URL, func() { _ = more.Close() }, got
+}
+
+// Shutdown waits for the requests being answered, and refuses new ones.
+func TestShutdownWaits(t *testing.T) {
+	v, err := viewer.New(viewer.Options{URL: nowhere})
+	if err != nil {
+		t.Fatal(err)
+	}
+	url, finish, answered := slow(t, v)
+	ended := make(chan error, 1)
+	go func() { ended <- v.Shutdown(context.Background()) }()
 	select {
-	case <-closed:
-		t.Fatal("Close returned while a request was being answered")
+	case err := <-ended:
+		t.Fatalf("Shutdown returned %v while a request was being answered", err)
 	case <-time.After(300 * time.Millisecond):
 	}
-	if code, _ := get(t, srv.URL+"/api/info", ""); code != http.StatusServiceUnavailable {
-		t.Errorf("a new request during Close: %d, want 503", code)
+	code, body := get(t, url+"/api/info", "")
+	if code != http.StatusServiceUnavailable || !strings.Contains(body, `"error":`) {
+		t.Errorf("a new request during Shutdown: %d %s, want 503 with an error in JSON", code, body)
 	}
-	_ = more.Close()
+	finish()
 	if code := <-answered; code <= 0 {
 		t.Errorf("the request being answered got %d", code)
 	}
 	select {
-	case <-closed:
+	case err := <-ended:
+		if err != nil {
+			t.Errorf("Shutdown: %v", err)
+		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("Close did not return once the request was answered")
+		t.Fatal("Shutdown did not return once the request was answered")
 	}
-	v.Close() // again: nothing happens
+	if err := v.Close(); err != nil { // again: nothing happens
+		t.Error(err)
+	}
+}
+
+// When its ctx ends, Shutdown cancels what is left, even a request waiting for
+// a slow client's body, and says so.
+func TestShutdownForcesAtTheDeadline(t *testing.T) {
+	v, err := viewer.New(viewer.Options{URL: nowhere})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, answered := slow(t, v)
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	ended := make(chan error, 1)
+	go func() { ended <- v.Shutdown(ctx) }()
+	select {
+	case err = <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Shutdown did not end the request it canceled")
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("Shutdown: %v, want context.DeadlineExceeded", err)
+	}
+	if d := time.Since(start); d < 150*time.Millisecond || d > 3*time.Second {
+		t.Errorf("Shutdown took %v, for a deadline of 200ms", d)
+	}
+	select {
+	case <-answered:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the canceled request was not answered")
+	}
+}
+
+// Close cancels at once what is being answered.
+func TestCloseDoesNotWait(t *testing.T) {
+	v, err := viewer.New(viewer.Options{URL: nowhere})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, _ = slow(t, v)
+	closed := make(chan error, 1)
+	go func() { closed <- v.Close() }()
+	select {
+	case err := <-closed:
+		if err != nil {
+			t.Error(err)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("Close waited for a slow client")
+	}
 }
 
 // Every action needs Edit as well: a Policy that allows all but Edit allows nothing.
@@ -313,6 +379,22 @@ func TestNegativeOptions(t *testing.T) {
 		if _, err := viewer.New(o); err == nil {
 			t.Errorf("%+v was taken", o)
 		}
+	}
+}
+
+// A dashboard may show the viewer in a frame once it is one of FrameAncestors.
+func TestFrameAncestors(t *testing.T) {
+	srv := mounted(t, viewer.Options{URL: nowhere, FrameAncestors: []string{"'self'", "https://admin.example.com"}})
+	res, err := http.Get(srv.URL + "/tools/graph/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = res.Body.Close()
+	if csp := res.Header.Get("Content-Security-Policy"); !strings.Contains(csp, "frame-ancestors 'self' https://admin.example.com;") {
+		t.Errorf("CSP: %s", csp)
+	}
+	if _, err := viewer.New(viewer.Options{URL: nowhere, FrameAncestors: []string{"https://a.example; script-src *"}}); err == nil {
+		t.Error("a source with ; was taken")
 	}
 }
 

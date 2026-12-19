@@ -56,6 +56,27 @@ func TestHosts(t *testing.T) {
 	}
 }
 
+// No page may show the viewer in a frame, unless it is one of FrameAncestors.
+func TestFrameAncestors(t *testing.T) {
+	csp := func(h http.Handler) string {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "http://localhost/", nil))
+		return w.Header().Get("Content-Security-Policy")
+	}
+	if got := csp(handler(Config{})); !strings.Contains(got, "frame-ancestors 'none';") {
+		t.Errorf("by default: %s", got)
+	}
+	got := csp(handler(Config{FrameAncestors: []string{"'self'", "https://admin.example.com"}}))
+	if !strings.Contains(got, "frame-ancestors 'self' https://admin.example.com;") || !strings.Contains(got, "default-src 'self';") {
+		t.Errorf("with two: %s", got)
+	}
+	for _, bad := range []string{"", "https://a.example; script-src *", "https://a.example https://b.example", "'unsafe-inline'", "a,b"} {
+		if err := CheckFrameAncestors([]string{bad}); err == nil {
+			t.Errorf("%q was taken", bad)
+		}
+	}
+}
+
 func TestOtherSitesCannotWrite(t *testing.T) {
 	h := handler(Config{})
 	q := `{"query":"g.V().drop()"}`

@@ -28,6 +28,10 @@ type Config struct {
 	Allow func(r *http.Request, action string) bool
 	// Logger gets what goes wrong; slog.Default() if nil.
 	Logger *slog.Logger
+	// FrameAncestors are the pages that may show the viewer in a frame, as CSP
+	// sources such as 'self' or https://admin.example.com; see
+	// CheckFrameAncestors. None if empty, against clickjacking.
+	FrameAncestors []string
 }
 
 // The actions that Config.Allow is asked about. Reading is not one: whoever
@@ -59,6 +63,7 @@ type server struct {
 	Config
 	db    *gremlin.DB
 	watch *watcher
+	csp   string // the Content-Security-Policy of every answer
 }
 
 // Viewer is the viewer's HTTP handler.
@@ -84,7 +89,10 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	if cfg.Logger == nil {
 		cfg.Logger = slog.Default()
 	}
-	s := &server{Config: cfg, db: db}
+	if err := CheckFrameAncestors(cfg.FrameAncestors); err != nil {
+		return nil, err
+	}
+	s := &server{Config: cfg, db: db, csp: policy(cfg.FrameAncestors)}
 	s.watch = newWatcher(func(ctx context.Context) (any, error) { return db.Load(ctx, cfg.Limit) })
 	mux := http.NewServeMux()
 	mux.Handle("GET /", assets)

@@ -1,6 +1,8 @@
 module github.com/aerickson1337/graph-traverser/examples/neptune
 
-go 1.27.5
+go 1.26.0
+
+toolchain go1.27.5
 
 require (
 	github.com/aerickson1337/graph-traverser v0.0.0

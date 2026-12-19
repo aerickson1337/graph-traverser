@@ -147,3 +147,18 @@ test('without a database it says so', async ({ app, another, main }) => {
   await expect(app.page.locator('#banner')).toContainText('Cannot read the graph');
   await expect(app.page.locator('#busy')).toBeHidden();
 });
+
+test('with -frame-ancestors, a page of the same origin may show the viewer in a frame', async ({ app, another, gremlin }) => {
+  await gremlin(TEAMS);
+  const framed = await another('-frame-ancestors', "'self'");
+  await app.open(framed.address);
+  await app.page.evaluate(() => new Promise((loaded) => {
+    const f = Object.assign(document.createElement('iframe'), { id: 'framed', src: location.href, onload: loaded });
+    f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:99;background:white';
+    document.body.append(f);
+  }));
+  const frame = app.page.frameLocator('#framed');
+  await expect(frame.locator('#left')).toContainText('person');
+  await frame.getByRole('button', { name: 'Table' }).click();
+  await expect(frame.locator('#view-table')).toContainText('Ada');
+});
