@@ -4,6 +4,7 @@ package server
 import (
 	"context"
 	"io/fs"
+	"log/slog"
 	"net/http"
 
 	"github.com/aerickson1337/graph-traverser/internal/gremlin"
@@ -25,6 +26,8 @@ type Config struct {
 	// Allow, if set, decides per request whether an action is allowed, on top of
 	// ReadOnly and Console: it can take away, never give.
 	Allow func(r *http.Request, action string) bool
+	// Logger gets what goes wrong; slog.Default() if nil.
+	Logger *slog.Logger
 }
 
 // The actions that Config.Allow is asked about. Reading is not one: whoever
@@ -74,6 +77,9 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	if err != nil {
 		return nil, err
 	}
+	if cfg.Logger == nil {
+		cfg.Logger = slog.Default()
+	}
 	s := &server{Config: cfg, db: db}
 	s.watch = newWatcher(func(ctx context.Context) (any, error) { return db.Load(ctx, cfg.Limit) })
 	mux := http.NewServeMux()
@@ -84,17 +90,17 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	mux.HandleFunc("GET /api/schema", s.schema)
 	mux.HandleFunc("GET /api/export", s.export)
 	mux.HandleFunc("GET /api/export/schema", s.exportSchema)
-	mux.HandleFunc("POST /api/subgraph", answer(s.subgraph))
-	mux.HandleFunc("POST /api/search", answer(s.search))
-	mux.HandleFunc("POST /api/delete/preview", answer(s.previewDelete))
+	mux.HandleFunc("POST /api/subgraph", answer(s, s.subgraph))
+	mux.HandleFunc("POST /api/search", answer(s, s.search))
+	mux.HandleFunc("POST /api/delete/preview", answer(s, s.previewDelete))
 	mux.HandleFunc("POST /api/schema/read", s.readSchema)
-	mux.HandleFunc("POST /api/vertex", s.writes(ActionEdit, answer(s.createVertex)))
-	mux.HandleFunc("POST /api/edge", s.writes(ActionEdit, answer(s.createEdge)))
-	mux.HandleFunc("POST /api/update", s.writes(ActionEdit, answer(s.update)))
-	mux.HandleFunc("POST /api/delete", s.writes(ActionEdit, answer(s.delete)))
+	mux.HandleFunc("POST /api/vertex", s.writes(ActionEdit, answer(s, s.createVertex)))
+	mux.HandleFunc("POST /api/edge", s.writes(ActionEdit, answer(s, s.createEdge)))
+	mux.HandleFunc("POST /api/update", s.writes(ActionEdit, answer(s, s.update)))
+	mux.HandleFunc("POST /api/delete", s.writes(ActionEdit, answer(s, s.delete)))
 	mux.HandleFunc("POST /api/import", s.writes(ActionImport, s.importFile))
-	mux.HandleFunc("POST /api/generate", s.writes(ActionGenerate, answer(s.generate)))
+	mux.HandleFunc("POST /api/generate", s.writes(ActionGenerate, answer(s, s.generate)))
 	// The console counts as a write: there is no telling what a script will do.
-	mux.HandleFunc("POST /api/console", s.writes(ActionConsole, answer(s.console)))
+	mux.HandleFunc("POST /api/console", s.writes(ActionConsole, answer(s, s.console)))
 	return &Viewer{s.guard(http.NewCrossOriginProtection().Handler(mux)), s.watch}, nil
 }

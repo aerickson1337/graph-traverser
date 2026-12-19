@@ -14,7 +14,7 @@ import (
 func (s *server) guard(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !s.hostAllowed(r.Host) {
-			fail(w, http.StatusForbidden, fmt.Errorf("host %q is not allowed: start graph-traverser with -allow-host to accept it", r.Host))
+			s.fail(w, http.StatusForbidden, fmt.Errorf("host %q is not allowed: start graph-traverser with -allow-host to accept it", r.Host))
 			return
 		}
 		h := w.Header()
@@ -60,11 +60,11 @@ func (s *server) may(r *http.Request, action string) bool {
 func (s *server) writes(action string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.ReadOnly {
-			fail(w, http.StatusForbidden, errors.New("this viewer is read-only"))
+			s.fail(w, http.StatusForbidden, errors.New("this viewer is read-only"))
 			return
 		}
 		if !s.may(r, action) {
-			fail(w, http.StatusForbidden, fmt.Errorf("you may not %s here", verbs[action]))
+			s.fail(w, http.StatusForbidden, fmt.Errorf("you may not %s here", verbs[action]))
 			return
 		}
 		// Readers must see what was written once they can know of it: from the

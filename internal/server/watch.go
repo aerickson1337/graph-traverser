@@ -243,7 +243,7 @@ func (s *server) load(w http.ResponseWriter, r *http.Request) {
 	if q := r.URL.Query().Get("wait"); q != "" {
 		n, err := strconv.Atoi(q)
 		if err != nil || n < 0 {
-			reply(w, nil, bad("wait is a number of seconds"))
+			s.reply(w, nil, bad("wait is a number of seconds"))
 			return
 		}
 		wait = time.Duration(min(n, int(maxWait/time.Second))) * time.Second
@@ -259,7 +259,7 @@ func (s *server) load(w http.ResponseWriter, r *http.Request) {
 		err = got.err
 	}
 	if err != nil {
-		reply(w, nil, err)
+		s.reply(w, nil, err)
 		return
 	}
 	w.Header().Set("ETag", got.etag)

@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/http"
 	"time"
 
@@ -22,17 +21,17 @@ type badRequest struct{ error }
 func bad(text string) error { return badRequest{errors.New(text)} }
 
 // answer makes a handler from a function that takes a JSON body and returns what to send.
-func answer[In any](f func(context.Context, *In) (any, error)) http.HandlerFunc {
+func answer[In any](s *server, f func(context.Context, *In) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		in := new(In)
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(in); err != nil {
-			fail(w, http.StatusBadRequest, fmt.Errorf("bad request: %w", err))
+			s.fail(w, http.StatusBadRequest, fmt.Errorf("bad request: %w", err))
 			return
 		}
 		out, err := f(r.Context(), in)
-		reply(w, out, err)
+		s.reply(w, out, err)
 	}
 }
 
@@ -56,50 +55,50 @@ func given(ids ...id) ([]any, error) {
 	return out, nil
 }
 
-func send(w http.ResponseWriter, code int, v any) {
+func (s *server) send(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	if err := json.NewEncoder(w).Encode(v); err != nil {
-		slog.Debug("could not send the answer", "err", err) // the browser went away
+		s.Logger.Debug("could not send the answer", "err", err) // the browser went away
 	}
 }
 
-func fail(w http.ResponseWriter, code int, err error) {
-	send(w, code, Failure{err.Error()})
+func (s *server) fail(w http.ResponseWriter, code int, err error) {
+	s.send(w, code, Failure{err.Error()})
 }
 
 // reply sends v, or the right status for err.
-func reply(w http.ResponseWriter, v any, err error) {
+func (s *server) reply(w http.ResponseWriter, v any, err error) {
 	var conflict *graph.Conflict
 	var request badRequest
 	switch {
 	case err == nil:
-		send(w, http.StatusOK, v)
+		s.send(w, http.StatusOK, v)
 	case errors.As(err, &request):
-		fail(w, http.StatusBadRequest, err)
+		s.fail(w, http.StatusBadRequest, err)
 	case errors.Is(err, errConsoleOff):
-		fail(w, http.StatusForbidden, err)
+		s.fail(w, http.StatusForbidden, err)
 	case errors.As(err, &conflict):
-		send(w, http.StatusConflict, ConflictFailure{Failure{err.Error()}, conflict.Keys, conflict.Current})
+		s.send(w, http.StatusConflict, ConflictFailure{Failure{err.Error()}, conflict.Keys, conflict.Current})
 	case errors.Is(err, gremlin.ErrNotFound):
-		fail(w, http.StatusNotFound, err)
+		s.fail(w, http.StatusNotFound, err)
 	case errors.Is(err, gremlin.ErrUnavailable):
-		slog.Warn("gremlin server unreachable", "err", err)
-		fail(w, http.StatusServiceUnavailable, err)
+		s.Logger.Warn("gremlin server unreachable", "err", err)
+		s.fail(w, http.StatusServiceUnavailable, err)
 	default:
-		fail(w, http.StatusUnprocessableEntity, err)
+		s.fail(w, http.StatusUnprocessableEntity, err)
 	}
 }
 
 // sendTagged lets a polling browser skip a body it already has.
-func sendTagged(w http.ResponseWriter, r *http.Request, v any, err error) {
+func (s *server) sendTagged(w http.ResponseWriter, r *http.Request, v any, err error) {
 	if err != nil {
-		reply(w, nil, err)
+		s.reply(w, nil, err)
 		return
 	}
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(v); err != nil {
-		fail(w, http.StatusInternalServerError, err)
+		s.fail(w, http.StatusInternalServerError, err)
 		return
 	}
 	sum := sha256.Sum256(buf.Bytes())

@@ -96,31 +96,35 @@ v, err := viewer.New(viewer.Options{
     URL:     "wss://my-cluster.cluster-xyz.us-east-1.neptune.amazonaws.com:8182/gremlin",
     Header:  sign, // func() http.Header, called for each new connection
     Console: viewer.ConsoleTraversals, // off unless you say so
-    // Per request, within ReadOnly and Console: Allow can only take away.
-    Allow: func(r *http.Request, a viewer.Action) bool {
+    Caption: "name",                   // as -caption; the label if empty
+    Logger:  logger,                   // slog.Default() if nil
+    // Per request, within ReadOnly and Console: a Policy can only take away.
+    Policy: viewer.PolicyFunc(func(r *http.Request, a viewer.Action) bool {
         return a == viewer.Edit && rbac.Has(r.Context(), "graph:edit")
-    },
+    }),
 })
 if err != nil { ... }
-defer v.Close()
-srv.RegisterOnShutdown(v.LetGo)
+srv.RegisterOnShutdown(v.Close) // answers held requests, waits for the rest, closes the connection
 mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", requireLogin(v)))
 ```
 
-- **No login of its own:** whoever reaches it can read the whole graph. The actions
-  that `Allow` decides are `Edit`, `Import`, `Generate` and `UseConsole`. Each one
-  other than `Edit` needs `Edit` as well. The UI shows each user only what they may do.
+- **No login of its own, and reading is all or nothing:** whoever reaches it can read
+  the whole graph. The actions a `Policy` decides are `Edit`, `Import`, `Generate` and
+  `UseConsole`. Each one other than `Edit` needs `Edit` as well. The UI shows each user
+  only what they may do.
 - **Your program checks host names.** The standalone program's `-allow-host` check is
   off here.
 - **[examples/embed](examples/embed/main.go):** a program that mounts the viewer under
   `/tools/graph/` with three roles. The e2e tests drive it.
-- **[examples/neptune](examples/neptune/main.go):** Amazon Neptune with IAM
-  authentication. It signs each connection with SigV4, using the AWS SDK in a module of
-  its own, so graph-traverser does not depend on it. Neptune has no list cardinality and
-  runs no Groovy, so give it `ConsoleTraversals` and single or set properties.
+- **[examples/neptune](examples/neptune/main.go), experimental:** Amazon Neptune with
+  IAM authentication. It signs each connection with SigV4, using the AWS SDK in a module
+  of its own, so graph-traverser does not depend on it. It has not been run against a
+  real cluster yet. Neptune has no list cardinality and runs no Groovy, so give it
+  `ConsoleTraversals` and single or set properties; the UI still offers list.
 - **Live updates and load:** the viewer reads up to `Limit` vertices, 2000 by default,
   every 3 seconds, and only while someone has the page open. Lower `Limit` for a busy
   shared cluster.
+- **The API may still change** before 1.0, as the version number allows.
 
 ## Try it on real data
 

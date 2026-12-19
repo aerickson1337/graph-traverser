@@ -6,18 +6,24 @@
 //
 //	v, err := viewer.New(viewer.Options{URL: "wss://db.example.com:8182/gremlin"})
 //	if err != nil { ... }
-//	defer v.Close()
+//	srv.RegisterOnShutdown(v.Close) // see [Viewer.Close]
 //	mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", requireLogin(v)))
 //
-// The viewer has no login of its own. Whoever reaches it can read the whole
-// graph, so put it behind yours. What each user may change is up to
-// [Options.Allow].
+// The viewer has no login of its own, so put it behind yours. Reading is all or
+// nothing: whoever reaches the viewer can read the whole graph, and there is no
+// hiding some labels or properties from some users. What each user may change is
+// up to [Options.Policy].
 package viewer
 
 import (
+	"cmp"
 	"crypto/tls"
 	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
+	"runtime/debug"
+	"sync"
 	"time"
 
 	"github.com/aerickson1337/graph-traverser/internal/gremlin"
@@ -26,7 +32,7 @@ import (
 )
 
 // Options configures a Viewer. Only URL is required. The zero values are the
-// careful choice: no console, and every change allowed unless ReadOnly or Allow
+// careful choice: no console, and every change allowed unless ReadOnly or Policy
 // says otherwise.
 type Options struct {
 	// URL is the Gremlin endpoint, such as wss://my-cluster.cluster-xyz.us-east-1.neptune.amazonaws.com:8182/gremlin.
@@ -49,16 +55,22 @@ type Options struct {
 	ReadOnly bool
 	// Console is what the Gremlin console may run; ConsoleOff if empty.
 	Console Console
-	// Allow, if set, decides per request whether the user may take an action,
+	// Policy, if set, decides per request whether the user may take an action,
 	// within what ReadOnly and Console allow: it can only take away. Every
 	// action other than [Edit] needs [Edit] as well. Use it with your own
 	// login: for example, allow Edit only to the people in some group.
-	Allow func(r *http.Request, a Action) bool
+	Policy Policy
 
 	// Limit is the most vertices loaded at once; 2000 if zero, as in the program.
 	Limit int
-	// Version is shown in the UI and in /api/info.
-	Version string
+	// Caption says what to write under vertices, as the program's -caption
+	// does: property keys to try in order, and label=key for one label, such as
+	// "name,code" or "airport=code,name". Each vertex shows its label if empty.
+	// Users can still choose their own per label.
+	Caption string
+	// Logger gets what goes wrong, such as a database that cannot be reached;
+	// slog.Default() if nil.
+	Logger *slog.Logger
 }
 
 // Console says what the console may run.
@@ -70,8 +82,20 @@ const (
 	ConsoleScripts    Console = "groovy"     // any script the server runs: any code on the Gremlin Server
 )
 
-// Action is something a user may be allowed to do; see [Options.Allow]. Reading
-// is not one: whoever reaches the viewer can read.
+// A Policy decides what each user may do; see [Options.Policy].
+type Policy interface {
+	// Allow says whether the user of r may take action a. Reading is not an
+	// action: whoever reaches the viewer can read.
+	Allow(r *http.Request, a Action) bool
+}
+
+// PolicyFunc is a function as a [Policy].
+type PolicyFunc func(r *http.Request, a Action) bool
+
+// Allow calls f.
+func (f PolicyFunc) Allow(r *http.Request, a Action) bool { return f(r, a) }
+
+// Action is something a user may be allowed to do; see [Policy].
 type Action string
 
 const (
@@ -81,10 +105,17 @@ const (
 	UseConsole Action = server.ActionConsole  // run what the console allows
 )
 
-// Viewer serves the UI and its API. Create it with [New] and end it with Close.
+// Viewer serves the UI and its API. Create it with [New] and end it with
+// [Viewer.Close].
 type Viewer struct {
-	h  *server.Viewer
-	db *gremlin.DB
+	h    *server.Viewer
+	db   *gremlin.DB
+	once sync.Once
+
+	mu     sync.Mutex
+	idle   *sync.Cond // signaled when busy drops to 0
+	busy   int        // requests being answered
+	closed bool
 }
 
 // New returns a viewer for the graph at o.URL. It does not connect yet: it
@@ -110,41 +141,96 @@ func New(o Options) (*Viewer, error) {
 	if o.Limit == 0 {
 		o.Limit = 2000
 	}
+	caption, err := server.ParseCaption(o.Caption)
+	if err != nil {
+		return nil, fmt.Errorf("viewer: Options.Caption: %w", err)
+	}
 	db := gremlin.New(gremlin.Config{
 		URL: o.URL, TraversalSource: o.TraversalSource, Username: o.Username, Password: o.Password,
 		Header: o.Header, TLS: o.TLS, Timeout: o.Timeout,
 	})
 	cfg := server.Config{
 		Assets: web.Dist(), GremlinURL: o.URL, Source: o.TraversalSource,
-		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Version: o.Version,
+		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Version: version(),
+		Caption: caption, Logger: o.Logger,
 		// Whatever serves this checks the host names itself; the check in the
 		// program is for a viewer that anyone on the machine can reach.
 		AllowedHosts: []string{"*"},
 	}
-	if o.Allow != nil {
-		cfg.Allow = func(r *http.Request, action string) bool { return o.Allow(r, Action(action)) }
+	if o.Policy != nil {
+		cfg.Allow = func(r *http.Request, action string) bool { return o.Policy.Allow(r, Action(action)) }
 	}
 	h, err := server.New(db, cfg)
 	if err != nil {
 		db.Close()
 		return nil, err
 	}
-	return &Viewer{h: h, db: db}, nil
+	v := &Viewer{h: h, db: db}
+	v.idle = sync.NewCond(&v.mu)
+	return v, nil
 }
 
 // ServeHTTP serves the UI at "/" and its API under "/api/". Mount it with
-// http.StripPrefix to serve it under a path.
-func (v *Viewer) ServeHTTP(w http.ResponseWriter, r *http.Request) { v.h.ServeHTTP(w, r) }
-
-// Close answers the requests that wait for changes, stops reading the graph and
-// closes the connection. Call it after http.Server.Shutdown, or register
-// [Viewer.LetGo] with RegisterOnShutdown so that Shutdown does not wait for them.
-func (v *Viewer) Close() {
-	v.h.LetGo()
-	v.db.Close()
+// http.StripPrefix to serve it under a path. After Close it answers 503.
+func (v *Viewer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	v.mu.Lock()
+	if v.closed {
+		v.mu.Unlock()
+		http.Error(w, "the graph viewer has shut down", http.StatusServiceUnavailable)
+		return
+	}
+	v.busy++
+	v.mu.Unlock()
+	defer func() {
+		v.mu.Lock()
+		if v.busy--; v.busy == 0 {
+			v.idle.Broadcast()
+		}
+		v.mu.Unlock()
+	}()
+	v.h.ServeHTTP(w, r)
 }
 
-// LetGo answers the requests that wait for a change in the graph at once, and
-// holds no more: for http.Server.RegisterOnShutdown, since Shutdown does not
-// end requests by itself and those can wait for 30 seconds.
-func (v *Viewer) LetGo() { v.h.LetGo() }
+// Close shuts the viewer down. It answers the requests that wait for a change
+// in the graph at once, refuses new ones, waits for the rest to be answered,
+// and then closes the connection to the database. Calling it again does nothing.
+//
+// Have your server's Shutdown call it, with srv.RegisterOnShutdown(v.Close):
+// Shutdown waits for open requests, and without Close the ones that wait for a
+// change would keep it waiting for up to 30 seconds.
+func (v *Viewer) Close() {
+	v.once.Do(func() {
+		v.mu.Lock()
+		v.closed = true
+		v.mu.Unlock()
+		v.h.LetGo()
+		v.mu.Lock()
+		for v.busy > 0 {
+			v.idle.Wait()
+		}
+		v.mu.Unlock()
+		v.db.Close()
+	})
+}
+
+const module = "github.com/aerickson1337/graph-traverser"
+
+// version is the version of graph-traverser built into this program, to show.
+func version() string {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "unknown"
+	}
+	if info.Main.Path == module {
+		return info.Main.Version // "(devel)" in a build of this repository
+	}
+	for _, d := range info.Deps {
+		if d.Path == module {
+			if d.Replace != nil {
+				return cmp.Or(d.Replace.Version, "(devel)") // a local replace has none
+			}
+			return d.Version
+		}
+	}
+	return "unknown"
+}

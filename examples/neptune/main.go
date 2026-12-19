@@ -8,7 +8,10 @@
 //	go run . -endpoint my-cluster.cluster-xyz.us-east-1.neptune.amazonaws.com -region us-east-1
 //
 // Then open http://localhost:8080/graph/. Mount it behind your own login: the viewer
-// has none, and Allow is where your roles go (see examples/embed).
+// has none, and Options.Policy is where your roles go (see examples/embed).
+//
+// Neptune support is experimental: this has not been run against a real
+// cluster yet.
 package main
 
 import (
@@ -67,7 +70,7 @@ func run(endpoint string, port int, region, listen string, readOnly bool) error 
 	mux := http.NewServeMux()
 	mux.Handle("/graph/", http.StripPrefix("/graph", v))
 	srv := &http.Server{Addr: listen, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	srv.RegisterOnShutdown(v.LetGo)
+	srv.RegisterOnShutdown(v.Close)
 	go func() {
 		<-ctx.Done()
 		shut, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)

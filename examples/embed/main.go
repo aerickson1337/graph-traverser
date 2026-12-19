@@ -35,7 +35,8 @@ func run(url, listen string) error {
 	v, err := viewer.New(viewer.Options{
 		URL:     url,
 		Console: viewer.ConsoleTraversals,
-		Allow: func(r *http.Request, a viewer.Action) bool {
+		Caption: "name",
+		Policy: viewer.PolicyFunc(func(r *http.Request, a viewer.Action) bool {
 			switch role(r) {
 			case "admin":
 				return true
@@ -44,7 +45,7 @@ func run(url, listen string) error {
 			default:
 				return false
 			}
-		},
+		}),
 	})
 	if err != nil {
 		return err
@@ -56,7 +57,7 @@ func run(url, listen string) error {
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
 
 	srv := &http.Server{Addr: listen, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	srv.RegisterOnShutdown(v.LetGo) // or Shutdown waits for the requests that wait for changes
+	srv.RegisterOnShutdown(v.Close) // or Shutdown waits for the requests that wait for changes
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	go func() {

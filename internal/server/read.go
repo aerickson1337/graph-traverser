@@ -34,12 +34,12 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 		out.Connected, out.Error = false, err.Error()
 	}
 	out.Transactions = tx
-	send(w, http.StatusOK, out)
+	s.send(w, http.StatusOK, out)
 }
 
 func (s *server) schema(w http.ResponseWriter, r *http.Request) {
 	out, err := s.db.Schema(r.Context(), s.Limit)
-	sendTagged(w, r, out, err)
+	s.sendTagged(w, r, out, err)
 }
 
 func (s *server) subgraph(ctx context.Context, in *SubgraphRequest) (any, error) {

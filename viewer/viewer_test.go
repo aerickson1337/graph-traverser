@@ -1,8 +1,10 @@
 package viewer_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -128,8 +130,8 @@ type info struct {
 }
 
 // What each user may do: the UI is told, and the API refuses the rest.
-func TestAllow(t *testing.T) {
-	srv := mounted(t, viewer.Options{URL: nowhere, Console: viewer.ConsoleTraversals, Allow: byRole})
+func TestPolicy(t *testing.T) {
+	srv := mounted(t, viewer.Options{URL: nowhere, Console: viewer.ConsoleTraversals, Policy: viewer.PolicyFunc(byRole)})
 	for _, c := range []struct {
 		role string
 		want info
@@ -161,9 +163,9 @@ func TestAllow(t *testing.T) {
 	}
 }
 
-// ReadOnly and an off console are the ceiling: Allow cannot raise it.
-func TestAllowOnlyTakesAway(t *testing.T) {
-	srv := mounted(t, viewer.Options{URL: nowhere, ReadOnly: true, Allow: func(*http.Request, viewer.Action) bool { return true }})
+// ReadOnly and an off console are the ceiling: a Policy cannot raise it.
+func TestPolicyOnlyTakesAway(t *testing.T) {
+	srv := mounted(t, viewer.Options{URL: nowhere, ReadOnly: true, Policy: viewer.PolicyFunc(func(*http.Request, viewer.Action) bool { return true })})
 	_, body := get(t, srv.URL+"/tools/graph/api/info", "")
 	var got info
 	if err := json.Unmarshal([]byte(body), &got); err != nil {
@@ -230,5 +232,79 @@ func TestClose(t *testing.T) {
 	if n := runtime.NumGoroutine(); n > before {
 		buf := make([]byte, 1<<16)
 		t.Errorf("%d goroutines before, %d after Close:\n%s", before, n, buf[:runtime.Stack(buf, true)])
+	}
+}
+
+// Close waits for the requests being answered, and refuses new ones.
+func TestCloseWaits(t *testing.T) {
+	v, err := viewer.New(viewer.Options{URL: nowhere})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(v)
+	defer srv.Close()
+	// A request whose body is still coming: the viewer is answering it.
+	body, more := io.Pipe()
+	defer more.Close() // before srv.Close, which waits for this request
+	answered := make(chan int, 1)
+	go func() {
+		res, err := http.Post(srv.URL+"/api/schema/read", "application/json", body)
+		if err != nil {
+			answered <- -1
+			return
+		}
+		_ = res.Body.Close()
+		answered <- res.StatusCode
+	}()
+	_, _ = more.Write([]byte("{"))
+	time.Sleep(200 * time.Millisecond)
+	closed := make(chan struct{})
+	go func() { v.Close(); close(closed) }()
+	select {
+	case <-closed:
+		t.Fatal("Close returned while a request was being answered")
+	case <-time.After(300 * time.Millisecond):
+	}
+	if code, _ := get(t, srv.URL+"/api/info", ""); code != http.StatusServiceUnavailable {
+		t.Errorf("a new request during Close: %d, want 503", code)
+	}
+	_ = more.Close()
+	if code := <-answered; code <= 0 {
+		t.Errorf("the request being answered got %d", code)
+	}
+	select {
+	case <-closed:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Close did not return once the request was answered")
+	}
+	v.Close() // again: nothing happens
+}
+
+// Caption is the program's -caption, and a wrong one is an error from New.
+func TestCaption(t *testing.T) {
+	srv := mounted(t, viewer.Options{URL: nowhere, Caption: "name,airport=code"})
+	_, body := get(t, srv.URL+"/tools/graph/api/info", "")
+	if !strings.Contains(body, `"caption":{"keys":["name"],"byLabel":{"airport":"code"}}`) {
+		t.Errorf("info: %s", body)
+	}
+	if _, err := viewer.New(viewer.Options{URL: nowhere, Caption: "=code"}); err == nil {
+		t.Error("a wrong caption was taken")
+	}
+}
+
+// What goes wrong goes to Logger, not to the program's default logger. The
+// version shown is the one of the module built in.
+func TestLoggerAndVersion(t *testing.T) {
+	var buf bytes.Buffer
+	srv := mounted(t, viewer.Options{URL: nowhere, Logger: slog.New(slog.NewTextHandler(&buf, nil))})
+	if code, _ := get(t, srv.URL+"/tools/graph/api/graph", ""); code != http.StatusServiceUnavailable {
+		t.Errorf("a graph that cannot be reached: %d", code)
+	}
+	if !strings.Contains(buf.String(), "unreachable") {
+		t.Errorf("logged %q", buf.String())
+	}
+	_, body := get(t, srv.URL+"/tools/graph/api/info", "")
+	if !strings.Contains(body, `"version":"(devel)"`) {
+		t.Errorf("info: %s", body)
 	}
 }

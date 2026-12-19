@@ -26,7 +26,7 @@ func download(w http.ResponseWriter, kind, mime string, content []byte) {
 func (s *server) export(w http.ResponseWriter, r *http.Request) {
 	all, err := s.db.All(r.Context())
 	if err != nil {
-		reply(w, nil, err)
+		s.reply(w, nil, err)
 		return
 	}
 	if left := graphson.Strip(all); len(left) > 0 && r.URL.Query().Get("partial") != "true" {
@@ -35,7 +35,7 @@ func (s *server) export(w http.ResponseWriter, r *http.Request) {
 			total += n
 		}
 		names := slices.Sorted(maps.Keys(left))
-		send(w, http.StatusUnprocessableEntity, ExportFailure{
+		s.send(w, http.StatusUnprocessableEntity, ExportFailure{
 			Failure{"values of types that the file has no form for, in " + strings.Join(names, ", ")}, names, total,
 		})
 		return
@@ -43,7 +43,7 @@ func (s *server) export(w http.ResponseWriter, r *http.Request) {
 	// Build the file first, so that a problem is an error and not a short file.
 	var buf bytes.Buffer
 	if err := graphson.Write(&buf, all); err != nil {
-		reply(w, nil, err)
+		s.reply(w, nil, err)
 		return
 	}
 	download(w, "graph", "application/x-ndjson", buf.Bytes())
@@ -57,24 +57,24 @@ func added(in *graph.Elements, err error) (any, error) {
 func (s *server) importFile(w http.ResponseWriter, r *http.Request) {
 	in, err := graphson.Read(http.MaxBytesReader(w, r.Body, maxImport))
 	if err != nil {
-		fail(w, http.StatusBadRequest, err)
+		s.fail(w, http.StatusBadRequest, err)
 		return
 	}
 	q := r.URL.Query()
 	opt := gremlin.ImportOptions{Replace: q.Get("replace") == "true", NewIDs: q.Get("ids") == "new"}
 	out, err := added(in, s.db.Import(r.Context(), in, opt))
-	reply(w, out, err)
+	s.reply(w, out, err)
 }
 
 func (s *server) exportSchema(w http.ResponseWriter, r *http.Request) {
 	found, err := s.db.Schema(r.Context(), s.Limit)
 	if err != nil {
-		reply(w, nil, err)
+		s.reply(w, nil, err)
 		return
 	}
 	var buf bytes.Buffer
 	if err := graph.WriteSchema(&buf, found); err != nil {
-		reply(w, nil, err)
+		s.reply(w, nil, err)
 		return
 	}
 	download(w, "schema", "application/json", buf.Bytes())
@@ -84,10 +84,10 @@ func (s *server) exportSchema(w http.ResponseWriter, r *http.Request) {
 func (s *server) readSchema(w http.ResponseWriter, r *http.Request) {
 	found, err := graph.ReadSchema(http.MaxBytesReader(w, r.Body, maxBody))
 	if err != nil {
-		fail(w, http.StatusBadRequest, err)
+		s.fail(w, http.StatusBadRequest, err)
 		return
 	}
-	reply(w, graph.NewSchema(found.Vertices, found.Edges, found.Connections), nil)
+	s.reply(w, graph.NewSchema(found.Vertices, found.Edges, found.Connections), nil)
 }
 
 // generate fills the graph with test data for a schema file, or for its own schema.
