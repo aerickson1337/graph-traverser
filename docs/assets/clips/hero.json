@@ -1,0 +1,150 @@
+{
+ "width": 960,
+ "height": 1000,
+ "nodes": [
+  {
+   "id": "v:long:1",
+   "name": "marko",
+   "x": 331.93267328066804,
+   "y": 419.1010400941051,
+   "size": 39,
+   "color": "rgb(51,140,237)",
+   "shape": "ellipse"
+  },
+  {
+   "id": "v:long:2",
+   "name": "vadas",
+   "x": 326.69395948622207,
+   "y": 211.29122934351716,
+   "size": 39,
+   "color": "rgb(51,140,237)",
+   "shape": "ellipse"
+  },
+  {
+   "id": "v:long:3",
+   "name": "lop",
+   "x": 451.42800496896245,
+   "y": 597.8051244982391,
+   "size": 39,
+   "color": "rgb(231,102,36)",
+   "shape": "round-rectangle"
+  },
+  {
+   "id": "v:long:4",
+   "name": "josh",
+   "x": 512.637586224033,
+   "y": 395.9907698760882,
+   "size": 39,
+   "color": "rgb(51,140,237)",
+   "shape": "ellipse"
+  },
+  {
+   "id": "v:long:5",
+   "name": "ripple",
+   "x": 520.3524759367097,
+   "y": 188.42148997242472,
+   "size": 39,
+   "color": "rgb(231,102,36)",
+   "shape": "round-rectangle"
+  },
+  {
+   "id": "v:long:6",
+   "name": "peter",
+   "x": 633.306040513778,
+   "y": 601.5785100275752,
+   "size": 39,
+   "color": "rgb(51,140,237)",
+   "shape": "ellipse"
+  }
+ ],
+ "edges": [
+  {
+   "from": "v:long:1",
+   "to": "v:long:2"
+  },
+  {
+   "from": "v:long:1",
+   "to": "v:long:4"
+  },
+  {
+   "from": "v:long:1",
+   "to": "v:long:3"
+  },
+  {
+   "from": "v:long:4",
+   "to": "v:long:5"
+  },
+  {
+   "from": "v:long:4",
+   "to": "v:long:3"
+  },
+  {
+   "from": "v:long:6",
+   "to": "v:long:3"
+  }
+ ],
+ "lines": [
+  {
+   "text": "gremlin> g.V().valueMap(true)",
+   "prompt": true
+  },
+  {
+   "before": "==>[id:1, label:person, name:[",
+   "token": "marko",
+   "after": "], age:[29]]",
+   "vertex": "v:long:1"
+  },
+  {
+   "before": "==>[id:2, label:person, name:[",
+   "token": "vadas",
+   "after": "], age:[27]]",
+   "vertex": "v:long:2"
+  },
+  {
+   "before": "==>[id:3, label:software, name:[",
+   "token": "lop",
+   "after": "], lang:[java]]",
+   "vertex": "v:long:3"
+  },
+  {
+   "before": "==>[id:4, label:person, name:[",
+   "token": "josh",
+   "after": "], age:[32]]",
+   "vertex": "v:long:4"
+  },
+  {
+   "before": "==>[id:5, label:software, name:[",
+   "token": "ripple",
+   "after": "], lang:[java]]",
+   "vertex": "v:long:5"
+  },
+  {
+   "before": "==>[id:6, label:person, name:[",
+   "token": "peter",
+   "after": "], age:[35]]",
+   "vertex": "v:long:6"
+  },
+  {
+   "text": "gremlin> g.E()",
+   "prompt": true
+  },
+  {
+   "text": "==>e[7][1-knows->2]"
+  },
+  {
+   "text": "==>e[8][1-knows->4]"
+  },
+  {
+   "text": "==>e[9][1-created->3]"
+  },
+  {
+   "text": "==>e[10][4-created->5]"
+  },
+  {
+   "text": "==>e[11][4-created->3]"
+  },
+  {
+   "text": "==>e[12][6-created->3]"
+  }
+ ]
+}

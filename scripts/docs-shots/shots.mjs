@@ -13,10 +13,11 @@ import data from './scenes/data.mjs';
 import debug from './scenes/debug.mjs';
 import edit from './scenes/edit.mjs';
 import explore from './scenes/explore.mjs';
+import home from './scenes/home.mjs';
 import screen from './scenes/screen.mjs';
 import tutorials from './scenes/tutorials.mjs';
 
-const scenes = [...tutorials, ...debug, ...explore, ...edit, ...data, ...screen];
+const scenes = [...home, ...tutorials, ...debug, ...explore, ...edit, ...data, ...screen];
 const wanted = process.argv.slice(2);
 const chosen = scenes.filter((s) => !wanted.length || wanted.some((w) => s.name.includes(w)));
 if (!chosen.length) {

@@ -1,0 +1,29 @@
+{#-
+  The page for an address that is not in the site, with the Easter egg: the Rado
+  graph, drawn by assets/javascripts/rado.js.
+-#}
+{% extends "main.html" %}
+
+{% block content %}
+  <div class="gt-lost">
+    <h1>This page is not in the graph</h1>
+    <p>Nothing lives at this address. But every finite graph you can think of lives in the one below.</p>
+    <figure class="gt-lost__figure">
+      <div class="gt-rado" data-rado>
+        <svg class="gt-rado__svg" viewBox="0 0 600 600" role="img" aria-labelledby="gt-rado-title gt-rado-desc">
+          <title id="gt-rado-title">The Rado graph, drawn on 28 primes</title>
+          <desc id="gt-rado-desc">28 vertices on a ring, one for each prime p that leaves 1 when divided by 4, from 5 to 281. Two primes p and q are joined when p is a square modulo q. About half of all pairs are joined.</desc>
+        </svg>
+      </div>
+      <figcaption class="gt-rado__bar">
+        <div class="gt-rado__rule"><span class="gt-rado__name">The Rado graph</span> on the primes 4k&nbsp;+&nbsp;1: <span class="gt-rado__mono">p ~ q</span> when <span class="gt-rado__mono">p</span> is a square mod <span class="gt-rado__mono">q</span></div>
+        <div class="gt-rado__now" aria-live="polite">
+          <span class="gt-rado__line" data-rado-line>Every countable graph is hiding inside this one. Point at a vertex.</span>
+          <span class="gt-rado__math" data-rado-math></span>
+        </div>
+        <button type="button" class="gt-rado__pause" data-rado-pause hidden>Pause</button>
+      </figcaption>
+    </figure>
+    <p class="gt-lost__more">Taken over all such primes, this is the Rado graph: the one countable graph that holds every countable graph inside it. Yours is probably smaller. <a href="{{ config.site_url | d('/', true) }}">Go back to the start</a>, or search above.</p>
+  </div>
+{% endblock %}

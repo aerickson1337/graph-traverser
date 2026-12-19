@@ -157,8 +157,11 @@ export class Stage {
     return { cdp, frames };
   }
 
-  /** Ends a recording: writes NAME-THEME.webm, and its first frame as NAME-THEME.webp. */
-  async clip(app, name, { cdp, frames }) {
+  /**
+   * Ends a recording: writes NAME-THEME.webm, and its first frame as NAME-THEME.webp.
+   * With themed false, NAME.webm and NAME.webp: for a clip made in one theme only.
+   */
+  async clip(app, name, { cdp, frames }, { themed = true } = {}) {
     await app.page.waitForTimeout(300);
     await cdp.send('Page.stopScreencast');
     if (frames.length < 2) throw new Error(`${name}: the screencast sent ${frames.length} frames`);
@@ -173,12 +176,13 @@ export class Stage {
     list.push(`file '${frames.length - 1}.png'`); // the concat format needs the last one twice
     writeFileSync(`${dir}/frames.txt`, `ffconcat version 1.0\n${list.join('\n')}\n`);
     mkdirSync(CLIPS, { recursive: true });
-    const out = `${CLIPS}/${name}-${this.theme}.webm`;
+    const base = themed ? `${CLIPS}/${name}-${this.theme}` : `${CLIPS}/${name}`;
+    const out = `${base}.webm`;
     ffmpeg(['-f', 'concat', '-i', `${dir}/frames.txt`, '-vf', 'fps=25,format=yuv420p', '-an', '-c:v', 'libvpx-vp9',
       '-b:v', '0', '-crf', '38', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '2', out]);
-    webp(frames[0].png, `${CLIPS}/${name}-${this.theme}.webp`);
+    webp(frames[0].png, `${base}.webp`);
     rmSync(dir, { recursive: true, force: true });
-    this.written.push(out, `${CLIPS}/${name}-${this.theme}.webp`);
+    this.written.push(out, `${base}.webp`);
   }
 
   async close() {

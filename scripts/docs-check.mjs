@@ -19,9 +19,9 @@ function pages(dir) {
 }
 
 const used = new Map(); // file under docs/ -> the first page that shows it
-for (const page of pages(DOCS)) {
+for (const page of [...pages(DOCS), ...pages('docs-overrides')]) {
   const text = readFileSync(page, 'utf8');
-  for (const [, file] of text.matchAll(/assets\/((?:shots|clips)\/[a-z0-9.-]+\.(?:webp|webm))/g)) {
+  for (const [, file] of text.matchAll(/assets\/((?:shots|clips)\/[a-z0-9.-]+\.(?:webp|webm|json))/g)) {
     const key = `assets/${file}`;
     if (!used.has(key)) used.set(key, page);
   }

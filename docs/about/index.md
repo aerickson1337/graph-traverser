@@ -10,5 +10,7 @@ made, and the rules they follow.
 - [How these docs are written](style.md): the four kinds of page, the words, and the
   sentence rules.
 
+If you ever get lost on this site, look closely at the page that tells you so.
+
 The docs live in `docs/` in the repository, next to the code they describe. A change to
 what the viewer does should change its page in the same commit.

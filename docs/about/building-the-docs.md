@@ -74,10 +74,10 @@ without a release, run the workflow by hand from the **Actions** tab.
 | `docs/` | the pages, as Markdown |
 | `docs/assets/shots/`, `docs/assets/clips/` | the pictures and clips, made by `make docs-shots` |
 | `docs/assets/files/` | files that the tutorials download, such as `shop.json` |
-| `docs/assets/stylesheets/`, `docs/assets/javascripts/` | the site's own styles, and the home page's picture of the Rado graph |
+| `docs/assets/stylesheets/`, `docs/assets/javascripts/` | the site's own styles; the home page's hero (`stage.js`), and the Rado graph of the 404 page (`rado.js`) |
 | `docs/assets/fonts/` | the app's two typefaces, with their licenses |
 | `docs/examples/graph-admin/` | the program of the Go tutorial |
-| `docs-overrides/` | the home page's template, with its hero |
+| `docs-overrides/` | the templates of the home page, with its hero, and of the 404 page |
 | `scripts/docs-shots/` | the scenes that make the pictures and clips |
 | `scripts/docs-check.mjs` | the checks of `make docs-check` |
 | `site/`, `.cache/` | the built site and Zensical's cache (not in git) |

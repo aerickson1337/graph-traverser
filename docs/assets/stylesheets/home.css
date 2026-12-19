@@ -3,7 +3,8 @@
    a window onto the app; the sections follow the scheme. Every class starts
    with gt-hero, gt-rado or gt-home. */
 
-.gt-hero {
+.gt-hero,
+.gt-lost__figure {
   --h-canvas: #0d1420;
   --h-grid: #142033;
   --h-panel: #131d2d;
@@ -16,6 +17,9 @@
   --h-accent-ink: #231402;
   --h-added: #57e08f;
   --h-danger: #ff8d8d;
+}
+
+.gt-hero {
   position: relative;
   overflow: hidden;
   color: var(--h-ink);
@@ -44,7 +48,7 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.5rem 2.5rem;
   align-items: center;
   padding: 2.4rem 0.8rem 2.4rem;
@@ -161,33 +165,8 @@
   color: var(--h-accent-ink);
 }
 
-.gt-hero__run {
-  align-self: flex-start;
-  max-width: 100%;
-  overflow-x: auto;
-  margin-top: 0.4rem;
-  padding: 0.55rem 0.85rem;
-  border: 1px solid var(--h-line);
-  border-radius: 8px;
-  background: rgb(19 29 45 / 0.85);
-  color: var(--h-ink);
-  font-family: var(--gt-mono);
-  font-size: 0.66rem;
-  white-space: nowrap;
-}
 
-.gt-hero__prompt {
-  color: var(--h-accent);
-}
 
-/* The picture. */
-.gt-hero__figure {
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  margin: 0;
-  min-width: 0;
-}
 
 .gt-rado {
   position: relative;
@@ -449,12 +428,41 @@
 @media screen and (max-width: 60em) {
   .gt-hero__inner {
     grid-template-columns: minmax(0, 1fr);
-    padding-top: 2.2rem;
+    gap: 1.4rem;
+    padding: 1.6rem 0.8rem 1.8rem;
   }
 
-  .gt-rado,
-  .gt-rado__bar {
-    max-width: 30rem;
+  .gt-hero__text {
+    gap: 0.8rem;
+  }
+
+  .gt-hero__pitch--small {
+    display: none;
+  }
+}
+
+/* On a phone, the stage starts in the first screen. */
+@media screen and (max-width: 30em) {
+  .gt-hero__inner {
+    padding-top: 1.1rem;
+  }
+
+  .gt-hero__kicker {
+    font-size: 0.55rem;
+  }
+
+  .gt-hero__title {
+    font-size: 1.75rem;
+  }
+
+  .gt-hero__pitch {
+    font-size: 0.74rem;
+  }
+
+  .gt-btn {
+    min-height: 2rem;
+    padding: 0 0.85rem;
+    font-size: 0.7rem;
   }
 }
 
@@ -680,4 +688,262 @@
 .gt-rado__b {
   color: var(--h-ink);
   font-weight: 700;
+}
+
+/* ------------------------------------------------------------------------
+   The hero's stage (assets/javascripts/stage.js): the console's lines, then
+   the graph, then the viewer's own clip, in one frame of the clip's size.
+   Without script, only the clip shows.
+   ------------------------------------------------------------------------ */
+
+.gt-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0;
+  min-width: 0;
+}
+
+.gt-stage__frame {
+  position: relative;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  aspect-ratio: 960 / 1000;
+  overflow: hidden;
+  border: 1px solid var(--h-line);
+  border-radius: 12px;
+  background: var(--h-canvas);
+  box-shadow: 0 30px 70px -24px rgb(0 0 0 / 0.7), 0 0 0 6px rgb(255 184 107 / 0.05);
+}
+
+.gt-stage__video,
+.gt-stage__svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gt-stage__svg {
+  opacity: 0;
+  pointer-events: none;
+  font-family: var(--gt-mono);
+}
+
+.is-intro .gt-stage__svg {
+  opacity: 1;
+}
+
+.is-intro .gt-stage__video {
+  opacity: 0;
+}
+
+.is-intro.is-live .gt-stage__video {
+  opacity: 1;
+  transition: opacity 1.1s ease;
+}
+
+.is-intro.is-live .gt-stage__svg {
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+
+.gt-stage__canvas {
+  fill: var(--h-canvas);
+}
+
+.gt-stage__gridline {
+  fill: none;
+  stroke: var(--h-grid);
+  stroke-width: 1.5;
+}
+
+.gt-stage__line {
+  fill: #c9d4e2;
+  font-size: 26px;
+  transition: opacity 0.2s;
+}
+
+.gt-stage__line--prompt {
+  fill: var(--h-dim);
+}
+
+.gt-stage__token {
+  fill: var(--h-accent);
+  font-size: 26px;
+  font-weight: 700;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.2s, fill 0.8s ease 0.6s, transform 1.5s cubic-bezier(0.65, 0.05, 0.25, 1);
+}
+
+.gt-stage__console {
+  transition: opacity 0.7s ease;
+}
+
+.is-morph .gt-stage__console {
+  opacity: 0;
+}
+
+.is-morph .gt-stage__token {
+  fill: var(--h-ink);
+}
+
+.gt-stage__node {
+  opacity: 0;
+  transform: scale(0.2);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: opacity 0.4s ease 0.9s, transform 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.9s;
+}
+
+.is-morph .gt-stage__node {
+  opacity: 1;
+  transform: none;
+}
+
+.gt-stage__edge {
+  stroke: var(--h-wire);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s ease 1.3s;
+}
+
+.is-morph .gt-stage__edge {
+  stroke-dashoffset: 0;
+}
+
+.gt-stage__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0 auto;
+  color: var(--h-dim);
+  font-size: 0.62rem;
+}
+
+.gt-stage__steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .gt-stage__steps li,
+.gt-stage__steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  transition: color 0.4s;
+}
+
+.gt-stage__steps span {
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid var(--h-line);
+  border-radius: 50%;
+  font-family: var(--gt-mono);
+  font-size: 0.55rem;
+  transition: background-color 0.4s, color 0.4s, border-color 0.4s;
+}
+
+.gt-stage__steps li.is-on {
+  color: var(--h-ink);
+}
+
+.gt-stage__steps li.is-on span {
+  border-color: var(--h-accent);
+  background: var(--h-accent);
+  color: var(--h-accent-ink);
+}
+
+.gt-stage__buttons {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.gt-stage__button {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--h-line);
+  border-radius: 6px;
+  background: var(--h-raised);
+  color: var(--h-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gt-stage__button:hover,
+.gt-stage__button:focus-visible {
+  border-color: var(--h-accent);
+}
+
+/* ------------------------------------------------------------------------
+   The 404 page, with the Rado graph (docs-overrides/404.html).
+   ------------------------------------------------------------------------ */
+
+.md-typeset .gt-lost h1 {
+  margin-bottom: 0.4em;
+}
+
+.md-typeset .gt-lost__figure {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1.4rem 0;
+  padding: 1.2rem 1rem 1rem;
+  border: 1px solid var(--h-line);
+  border-radius: 14px;
+  background-color: var(--h-canvas);
+  background-image:
+    linear-gradient(var(--h-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--h-grid) 1px, transparent 1px);
+  background-size: 80px 80px;
+  color: var(--h-ink);
+}
+
+.md-typeset .gt-lost__more {
+  color: var(--md-default-fg-color--light);
+}
+
+/* ------------------------------------------------------------------------
+   On a phone, the cards of "What you can do" are a strip to swipe through,
+   one card at a time.
+   ------------------------------------------------------------------------ */
+
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .gt-tour {
+    display: flex;
+    gap: 0.8rem;
+    margin-right: -0.8rem;
+    margin-left: -0.8rem;
+    padding: 0 0.8rem 0.6rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 0.8rem;
+    scrollbar-width: thin;
+  }
+
+  .md-typeset .gt-tour__item {
+    flex: 0 0 86%;
+    scroll-snap-align: start;
+  }
+}
+
+/* The theme sets figure captions in italics; these bars are controls. */
+.md-typeset .gt-rado__bar,
+.gt-stage__bar {
+  font-style: normal;
 }
