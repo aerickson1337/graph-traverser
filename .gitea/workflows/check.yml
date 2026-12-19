@@ -91,6 +91,30 @@ jobs:
             test-results
             playwright-report
 
+      # The docs: a strict Zensical build, the pictures on the pages, every link of the
+      # built site, and the Go tutorial's program (docs/about/building-the-docs.md).
+      # The image has no Python: uv brings the one Zensical runs on, cached below.
+      - uses: astral-sh/setup-uv@v7
+        with: {version: '0.11.17', enable-cache: false}
+      - name: Restore Python and Zensical
+        id: docs-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.local/share/uv
+            ~/.local/share/graph-traverser-docs-tools
+          key: docs-${{ hashFiles('docs/requirements.txt') }}
+      - run: uv python install 3.13
+      - run: make docs-check
+
+      - name: Save Python and Zensical (main only, once per pin)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.docs-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.local/share/uv
+            ~/.local/share/graph-traverser-docs-tools
+          key: docs-${{ hashFiles('docs/requirements.txt') }}
       - name: Save the Go caches (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v6

@@ -1,0 +1,44 @@
+# Publishes the documentation site (docs/, built with Zensical) to GitHub Pages,
+# https://aerickson1337.github.io/graph-traverser/, when a release is tagged: the
+# site describes the latest release. Run it by hand to publish main between
+# releases. Development and CI happen on Gitea, which checks the docs on every
+# push (make docs-check); this only builds and publishes.
+name: docs
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with: {version: '0.11.17', enable-cache: false}
+      - run: make docs-build
+      - uses: actions/upload-pages-artifact@v5
+        with: {path: site}
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
