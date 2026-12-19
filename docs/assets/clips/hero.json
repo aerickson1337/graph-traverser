@@ -5,54 +5,54 @@
   {
    "id": "v:long:1",
    "name": "marko",
-   "x": 404.970718803982,
-   "y": 597.8155589782298,
-   "size": 39,
+   "x": 563.7404440177389,
+   "y": 493.0675615364124,
+   "size": 33.663803209038946,
    "color": "rgb(51,140,237)",
    "shape": "ellipse"
   },
   {
    "id": "v:long:2",
    "name": "vadas",
-   "x": 359.25077701453307,
-   "y": 389.6647789207889,
-   "size": 39,
+   "x": 563.9925241539136,
+   "y": 320.8939682909955,
+   "size": 33.663803209038946,
    "color": "rgb(51,140,237)",
    "shape": "ellipse"
   },
   {
    "id": "v:long:3",
    "name": "lop",
-   "x": 588.3436705157213,
-   "y": 564.4421275265624,
-   "size": 39,
+   "x": 396.00747584608644,
+   "y": 523.8044030973224,
+   "size": 33.663803209038946,
    "color": "rgb(231,102,36)",
    "shape": "round-rectangle"
   },
   {
    "id": "v:long:4",
    "name": "josh",
-   "x": 474.97014717001133,
-   "y": 400.1616563388664,
-   "size": 39,
+   "x": 450.5364274051026,
+   "y": 357.6251752580303,
+   "size": 33.663803209038946,
    "color": "rgb(51,140,237)",
    "shape": "ellipse"
   },
   {
    "id": "v:long:5",
    "name": "ripple",
-   "x": 453.3123985356161,
-   "y": 192.18444102177028,
-   "size": 39,
+   "x": 457.05760690781267,
+   "y": 179.8319016045195,
+   "size": 33.663803209038946,
    "color": "rgb(231,102,36)",
    "shape": "round-rectangle"
   },
   {
    "id": "v:long:6",
    "name": "peter",
-   "x": 600.749222985467,
-   "y": 351.20314653773846,
-   "size": 39,
+   "x": 524.0748610259405,
+   "y": 610.1680983954806,
+   "size": 33.663803209038946,
    "color": "rgb(51,140,237)",
    "shape": "ellipse"
   }
@@ -145,6 +145,38 @@
   },
   {
    "text": "==>e[12][6-created->3]"
+  }
+ ],
+ "cues": [
+  {
+   "start": -0.01,
+   "end": 2.62,
+   "text": "Another program writes to this graph. Nobody touches the viewer."
+  },
+  {
+   "start": 2.62,
+   "end": 6.86,
+   "text": "josh's age changes, so he glows blue. The History lists 32 → 33."
+  },
+  {
+   "start": 6.86,
+   "end": 11.28,
+   "text": "grace is added, with an edge to lop. New things glow green."
+  },
+  {
+   "start": 11.28,
+   "end": 14.91,
+   "text": "peter's age changes too: 35 → 36."
+  },
+  {
+   "start": 14.91,
+   "end": 19.12,
+   "text": "vadas is removed, with his edge. The History keeps what he was."
+  },
+  {
+   "start": 19.12,
+   "end": 22.82,
+   "text": "Every change, with the old and the new value, as it happens."
   }
  ]
 }

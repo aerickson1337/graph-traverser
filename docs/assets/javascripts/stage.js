@@ -8,8 +8,8 @@
  * drawing uses the clip's own size as its viewBox, so a vertex lands where the
  * clip has it. Without script, or with reduced motion, the page shows the clip.
  *
- * Its captions come from the clip's WebVTT track, and show in a bar over it.
- * Also, on every page: a looping clip plays only while it is on screen.
+ * A bar over the stage says what each step and each change is, with the times
+ * of hero.json. At the end, a card says so. Also, on every page: a looping clip plays only while it is on screen.
  */
 (() => {
   'use strict';
@@ -89,38 +89,42 @@
     const svg = figure.querySelector('svg');
     const dots = [...figure.querySelectorAll('[data-step]')];
     const caption = figure.querySelector('[data-stage-caption]');
-    const track = video.textTracks[0];
-    const replay = figure.querySelector('[data-stage-replay]');
+    const end = figure.querySelector('[data-stage-end]');
     const pause = figure.querySelector('[data-stage-pause]');
-    let run = 0;
-
-    let current = 0;
     const say = (text) => { caption.querySelector('[data-step-text]').textContent = text; };
+    let run = 0;
+    let cues = [];
+
     const step = (n) => {
-      current = n;
       dots.forEach((d) => d.classList.toggle('is-on', Number(d.dataset.step) <= n));
       caption.querySelector('[data-step-n]').textContent = String(n);
       caption.querySelector('[data-step-title]').textContent = STEPS[n][0];
-      say((n === 3 && track?.activeCues?.[0]?.text) || STEPS[n][1]);
+      say(STEPS[n][1]);
     };
-    // In the third step, the clip's own captions say what happens.
-    if (track) {
-      track.mode = 'hidden';
-      track.addEventListener('cuechange', () => {
-        const cue = track.activeCues?.[0];
-        if (current === 3 && cue) say(cue.text);
-      });
-    }
-    caption.hidden = false;
     const setPaused = (paused) => {
       if (paused) video.pause(); else void video.play().catch(() => {});
       pause.textContent = paused ? 'Play' : 'Pause';
       pause.setAttribute('aria-pressed', String(paused));
     };
 
+    // The clip plays once, then the card at its end says that it is over.
+    video.loop = false;
+    video.addEventListener('timeupdate', () => {
+      const cue = cues.find((c) => video.currentTime >= c.start && video.currentTime < c.end);
+      if (cue && figure.classList.contains('is-live')) say(cue.text);
+    });
+    video.addEventListener('ended', () => {
+      caption.hidden = true;
+      end.hidden = false;
+      pause.hidden = true;
+    });
+
     async function play(data) {
       const me = ++run;
       const live = () => me === run;
+      end.hidden = true;
+      caption.hidden = false;
+      pause.hidden = false;
       video.pause();
       video.currentTime = 0;
       figure.classList.remove('is-live', 'is-morph');
@@ -128,14 +132,14 @@
       await document.fonts.ready; // the console's lines are measured
       const { rows, tokens } = draw(svg, data);
       step(1);
-      // 1. The lines come in, as the console prints them.
+      // 1. The lines come in, as the console prints them, and stay to be read.
       for (const row of rows) for (const part of row.parts) part.style.opacity = '0';
       for (const row of rows) {
         await wait(row.prompt ? 420 : 90);
         if (!live()) return;
         for (const part of row.parts) part.style.opacity = '';
       }
-      await wait(1100);
+      await wait(2800);
       if (!live()) return;
       // 2. The names fly to their vertices, and the graph draws itself.
       step(2);
@@ -145,11 +149,10 @@
         t.token.style.transform = `translate(${dx}px, ${dy}px) scale(0.66)`;
       }
       figure.classList.add('is-morph');
-      await wait(2300);
+      await wait(4000);
       if (!live()) return;
       // 3. The real viewer, live.
       step(3);
-      void video.play().catch(() => {});
       figure.classList.add('is-live');
       setPaused(false);
     }
@@ -157,18 +160,20 @@
     fetch(figure.dataset.layout)
       .then((r) => r.json())
       .then((data) => {
-        replay.hidden = false;
-        replay.addEventListener('click', () => { void play(data); });
+        cues = data.cues ?? [];
+        const again = () => { void play(data); };
+        figure.querySelectorAll('[data-stage-replay], [data-stage-again]').forEach((b) => { b.hidden = false; b.addEventListener('click', again); });
         pause.addEventListener('click', () => setPaused(!video.paused));
+        caption.hidden = false;
         if (still) {
           figure.classList.add('is-live');
           step(3);
           setPaused(true);
           return;
         }
-        void play(data);
+        again();
       })
-      .catch(() => { figure.classList.add('is-live'); step(3); });
+      .catch(() => { video.loop = true; figure.classList.add('is-live'); });
   }
 
   /** A looping clip plays only while it is on screen: kinder to phones and batteries. */
@@ -176,7 +181,7 @@
     if (video.dataset.watched || !('IntersectionObserver' in window)) return;
     video.dataset.watched = '1';
     new IntersectionObserver(([entry]) => {
-      if (video.closest('.gt-stage') && !video.closest('.is-live')) return;
+      if (video.closest('.gt-stage') && (!video.closest('.is-live') || video.ended)) return;
       if (entry.isIntersecting && !still) void video.play().catch(() => {});
       else video.pause();
     }, { threshold: 0.25 }).observe(video);

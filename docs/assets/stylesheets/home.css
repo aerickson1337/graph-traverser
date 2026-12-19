@@ -916,12 +916,65 @@
   }
 }
 
-/* Browsers draw a track's captions themselves without script; with script, the bar does. */
-.gt-stage__video::cue {
-  background: rgb(13 20 32 / 0.86);
-  color: #eaf0f7;
-  font-family: var(--gt-sans);
+/* The card at the end of the clip: over its last frame, dimmed. */
+.gt-stage__end {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 1.2rem;
+  background: rgb(13 20 32 / 0.78);
+  backdrop-filter: blur(3px);
+  text-align: center;
+  animation: gt-end-in 0.6s ease both;
 }
+
+.gt-stage__end[hidden] {
+  display: none;
+}
+
+@keyframes gt-end-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.gt-stage__end p {
+  margin: 0;
+}
+
+.gt-stage__end-title {
+  color: var(--h-ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.gt-stage__end-text {
+  max-width: 22em;
+  color: #c9d4e2;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+
+.gt-stage__end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem !important;
+}
+
+.gt-stage__end .gt-btn {
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 
 .gt-stage__buttons {
   display: inline-flex;

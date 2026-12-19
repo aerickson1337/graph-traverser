@@ -2,7 +2,8 @@
 // another program writes to it. The hero first shows the graph as Gremlin prints
 // it, then draws it where the clip has its vertices, then plays the clip. So this
 // scene also writes hero.json: the size of the clip, each vertex's place, colour
-// and shape in its first frame, the edges, and the console's lines.
+// and shape in its first frame, the edges, the console's lines, and the captions
+// with their times in the clip.
 import { writeFileSync } from 'node:fs';
 import { CLIPS, beat, gremlin, resetModern, seen } from '../lib.mjs';
 
@@ -30,25 +31,25 @@ async function consoleLines() {
  */
 export async function liveChanges(app, rec) {
   rec.say('Another program writes to this graph. Nobody touches the viewer.');
-  await beat(app, 1800);
+  await beat(app, 2600);
   await gremlin('modern', "g.V().has('name', 'josh').property('age', 33)");
   await seen(app, 1);
   rec.say("josh's age changes, so he glows blue. The History lists 32 → 33.");
-  await beat(app, 3000);
+  await beat(app, 4200);
   await gremlin('modern', "g.addV('person').property('name', 'grace').property('age', 41).as('g').V().has('name', 'lop').addE('created').from('g').property('weight', 0.7)");
   await seen(app, 3);
   rec.say('grace is added, with an edge to lop. New things glow green.');
-  await beat(app, 3400);
+  await beat(app, 4400);
   await gremlin('modern', "g.V().has('name', 'peter').property('age', 36)");
   await seen(app, 4);
   rec.say("peter's age changes too: 35 → 36.");
-  await beat(app, 2800);
+  await beat(app, 3600);
   await gremlin('modern', "g.V().has('name', 'vadas').drop()");
   await seen(app, 5);
   rec.say('vadas is removed, with his edge. The History keeps what he was.');
-  await beat(app, 3000);
+  await beat(app, 4200);
   rec.say('Every change, with the old and the new value, as it happens.');
-  await beat(app, 2600);
+  await beat(app, 3400);
 }
 
 const hero = {
@@ -78,12 +79,13 @@ const hero = {
         edges: cy.edges().map((e) => ({ from: e.source().id(), to: e.target().id() })),
       };
     });
-    writeFileSync(`${CLIPS}/hero.json`, `${JSON.stringify({ ...SIZE, ...graph, lines: await consoleLines() }, null, 1)}\n`);
-    s.written.push(`${CLIPS}/hero.json`);
+    const lines = await consoleLines();
 
     const rec = await s.record(app);
     await liveChanges(app, rec);
-    await s.clip(app, 'hero', rec, { themed: false, captions: true });
+    const cues = await s.clip(app, 'hero', rec, { themed: false });
+    writeFileSync(`${CLIPS}/hero.json`, `${JSON.stringify({ ...SIZE, ...graph, lines, cues }, null, 1)}\n`);
+    s.written.push(`${CLIPS}/hero.json`);
     await resetModern();
   },
 };

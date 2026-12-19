@@ -21,8 +21,16 @@
       </div>
       <figure class="gt-stage" data-stage data-layout="{{ 'assets/clips/hero.json' | url }}">
         <div class="gt-stage__frame">
-          <video class="gt-stage__video" src="{{ 'assets/clips/hero.webm' | url }}" poster="{{ 'assets/clips/hero.webp' | url }}" autoplay loop muted playsinline aria-label="TinkerPop's modern graph in graph-traverser. Another program writes to it: josh glows blue as his age changes, grace appears in green with an edge to lop, peter changes, and vadas disappears. Each change appears in the History under the graph, with the old and the new value."><track kind="captions" srclang="en" label="What happens" src="{{ 'assets/clips/hero.vtt' | url }}" default></video>
+          <video class="gt-stage__video" src="{{ 'assets/clips/hero.webm' | url }}" poster="{{ 'assets/clips/hero.webp' | url }}" autoplay loop muted playsinline aria-label="TinkerPop's modern graph in graph-traverser. Another program writes to it: josh glows blue as his age changes, grace appears in green with an edge to lop, peter changes, and vadas disappears. Each change appears in the History under the graph, with the old and the new value."></video>
           <svg class="gt-stage__svg" viewBox="0 0 960 1000" aria-hidden="true" focusable="false"></svg>
+          <div class="gt-stage__end" data-stage-end hidden>
+            <p class="gt-stage__end-title">That's your graph, live.</p>
+            <p class="gt-stage__end-text">Every write shows as it happens, with the old and the new value.</p>
+            <p class="gt-stage__end-actions">
+              <button type="button" class="gt-btn" data-stage-again>↻ Watch again</button>
+              <a class="gt-btn gt-btn--primary" href="{{ 'tutorials/first-look/' | url }}">Try it yourself</a>
+            </p>
+          </div>
           <div class="gt-cue gt-cue--stage" data-stage-caption aria-live="polite" hidden>
             <span class="gt-cue__step" data-step-n>1</span>
             <span class="gt-cue__body"><span class="gt-cue__title" data-step-title></span> <span data-step-text></span></span>

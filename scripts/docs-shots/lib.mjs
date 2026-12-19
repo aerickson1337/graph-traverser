@@ -163,9 +163,9 @@ export class Stage {
   /**
    * Ends a recording: writes NAME-THEME.webm, and its first frame as NAME-THEME.webp.
    * With themed false, NAME.webm and NAME.webp: for a clip made in one theme only.
-   * With captions, also NAME.vtt: what the recording said with rec.say().
+   * Returns what the recording said with rec.say(), with the times in the clip.
    */
-  async clip(app, name, { cdp, frames, cues = [] }, { themed = true, captions = false } = {}) {
+  async clip(app, name, { cdp, frames, cues = [] }, { themed = true } = {}) {
     await app.page.waitForTimeout(300);
     await cdp.send('Page.stopScreencast');
     if (frames.length < 2) throw new Error(`${name}: the screencast sent ${frames.length} frames`);
@@ -190,15 +190,10 @@ export class Stage {
     webp(frames[0].png, `${base}.webp`);
     rmSync(dir, { recursive: true, force: true });
     this.written.push(out, `${base}.webp`);
-    if (captions && cues.length) {
-      // Times count from the first frame, which is the start of the clip.
-      const start = frames[0].at;
-      const end = frames.at(-1).at - start + 0.5;
-      const time = (s) => new Date(Math.max(0, s) * 1000).toISOString().slice(11, 23);
-      const text = cues.map((c, i) => `${i + 1}\n${time(c.at - start)} --> ${time((cues[i + 1]?.at ?? start + end) - start)}\n${c.text}\n`);
-      writeFileSync(`${base}.vtt`, `WEBVTT\n\n${text.join('\n')}`);
-      this.written.push(`${base}.vtt`);
-    }
+    // What the recording said, timed from the first frame, which starts the clip.
+    const start = frames[0].at;
+    const end = frames.at(-1).at - start;
+    return cues.map((c, i) => ({ start: +(c.at - start).toFixed(2), end: +((cues[i + 1]?.at ?? start + end) - start).toFixed(2), text: c.text }));
   }
 
   async close() {
