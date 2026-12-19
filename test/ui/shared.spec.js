@@ -30,3 +30,11 @@ ui('someone who may edit but not import or generate sees neither', { ...people()
   await expect(app.page.getByRole('button', { name: 'Export schema' })).toBeVisible();
   await expect(app.page.getByRole('button', { name: 'Generate test data…' })).toBeHidden();
 });
+
+ui('an empty graph says so, without buttons, to someone who may not import or generate', { ...people(), info: { import: false, generate: false } }, async (app, { graph }) => {
+  graph.vertices.length = 0;
+  graph.edges.length = 0;
+  await app.view('schema');
+  await expect(app.page.locator('#view-schema .empty-graph')).toContainText('importing and test data are not open to you here');
+  await expect(app.page.locator('#view-schema .empty-graph button')).toHaveCount(0);
+});

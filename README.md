@@ -105,6 +105,7 @@ v, err := viewer.New(viewer.Options{
 })
 if err != nil { ... }
 srv.RegisterOnShutdown(v.Close) // answers held requests, waits for the rest, closes the connection
+defer v.Close()                 // after srv.Shutdown: waits for the Close that Shutdown started
 mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", requireLogin(v)))
 ```
 
@@ -112,8 +113,11 @@ mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", requireLogin(v)))
   the whole graph. The actions a `Policy` decides are `Edit`, `Import`, `Generate` and
   `UseConsole`. Each one other than `Edit` needs `Edit` as well. The UI shows each user
   only what they may do.
-- **Your program checks host names.** The standalone program's `-allow-host` check is
-  off here.
+- **The host-name check is off.** The standalone program refuses unknown host names,
+  against DNS rebinding: a web page pointing a name of its own at your server to read
+  the graph through a visitor's browser. Embedded, any name is accepted. A login with
+  cookies or headers stops that, since the rebound page has neither. Without a login,
+  check `r.Host` yourself, as [examples/neptune](examples/neptune/main.go) does.
 - **[examples/embed](examples/embed/main.go):** a program that mounts the viewer under
   `/tools/graph/` with three roles. The e2e tests drive it.
 - **[examples/neptune](examples/neptune/main.go), experimental:** Amazon Neptune with

@@ -20,9 +20,11 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -68,7 +70,7 @@ func run(endpoint string, port int, region, listen string, readOnly bool) error 
 	defer v.Close()
 
 	mux := http.NewServeMux()
-	mux.Handle("/graph/", http.StripPrefix("/graph", v))
+	mux.Handle("/graph/", http.StripPrefix("/graph", local(v)))
 	srv := &http.Server{Addr: listen, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	srv.RegisterOnShutdown(v.Close)
 	go func() {
@@ -82,6 +84,25 @@ func run(endpoint string, port int, region, listen string, readOnly bool) error 
 		return err
 	}
 	return nil
+}
+
+// local lets in only requests to an IP address or localhost, as the standalone
+// program does. This example has no login, so without it a web page could point
+// a name of its own at this address (DNS rebinding) and read the graph through
+// the browser of someone who visits it. Behind your login it is not needed: a
+// rebound page has none of your cookies.
+func local(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil {
+			host = r.Host
+		}
+		if host = strings.Trim(host, "[]"); host != "localhost" && net.ParseIP(host) == nil {
+			http.Error(w, "open this by IP address or as localhost", http.StatusForbidden)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // emptyBody is the SHA-256 of nothing: the handshake has no body.

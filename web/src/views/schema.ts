@@ -50,7 +50,7 @@ function showPane(keepScroll: boolean) {
   const pane = $('#schema-pane');
   if (!schema) return;
   const scroll = keepScroll ? pane.scrollTop : 0;
-  pane.replaceChildren(tools(false),
+  pane.replaceChildren(tools(),
     schema.sampled ? h('p', { class: 'notice' }, `Counts are exact. Property details come from the first ${state.info.limit.toLocaleString('en')} elements of each label.`) : '',
     ...(chosen ? details(schema, chosen, { choose, table }) : overview(schema, choose)));
   pane.scrollTop = scroll;
@@ -70,11 +70,10 @@ async function render(force: boolean) {
   if (!s.vertices.length) {
     root.replaceChildren(h('div', { class: 'card empty-graph' },
       h('h2', {}, 'The graph is empty'),
-      h('p', { class: 'quiet' }, 'So there is no schema yet. Fill it with made-up data from a schema file, or import a graph.'),
-      state.info.readOnly ? h('p', { class: 'quiet' }, 'This viewer is read-only.')
-        : (state.info.generate || state.info.import) && h('div', { class: 'buttons' },
-          state.info.generate && h('button', { class: 'primary', onclick: () => { void generate(true); } }, 'Generate test data…'),
-          state.info.import && h('button', { class: state.info.generate ? '' : 'primary', onclick: () => { void importFile(); } }, 'Import a file…'))));
+      h('p', { class: 'quiet' }, `So there is no schema yet. ${fill()}`),
+      (state.info.generate || state.info.import) && h('div', { class: 'buttons' },
+        state.info.generate && h('button', { class: 'primary', onclick: () => { void generate(true); } }, 'Generate test data…'),
+        state.info.import && h('button', { class: state.info.generate ? '' : 'primary', onclick: () => { void importFile(); } }, 'Import a file…'))));
     return;
   }
   const scroll = maybe('#schema-pane')?.scrollTop ?? 0;
@@ -87,4 +86,14 @@ async function render(force: boolean) {
   drawMap($('#schema-map'), s, choose);
   showPane(false);
   $('#schema-pane').scrollTop = scroll;
+}
+
+/** What the empty Schema view says this user can do about it. */
+function fill() {
+  const { readOnly, generate: gen, import: imp } = state.info;
+  if (readOnly) return 'This viewer is read-only.';
+  if (gen && imp) return 'Fill it with made-up data from a schema file, or import a graph.';
+  if (gen) return 'Fill it with made-up data from a schema file.';
+  if (imp) return 'Import a graph to fill it.';
+  return 'Add vertices in the Graph view; importing and test data are not open to you here.';
 }

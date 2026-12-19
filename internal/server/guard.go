@@ -45,10 +45,10 @@ func (s *server) hostAllowed(hostport string) bool {
 	return false
 }
 
-// may says whether this request may take action: whether ReadOnly and Allow let
-// it. Every action but edit needs edit as well.
+// may says whether this request may take action: whether ReadOnly, Console and
+// Allow let it. Every action but edit needs edit as well.
 func (s *server) may(r *http.Request, action string) bool {
-	if s.ReadOnly {
+	if s.ReadOnly || action == ActionConsole && s.Console == ConsoleOff {
 		return false
 	}
 	if s.Allow == nil {
@@ -61,6 +61,10 @@ func (s *server) writes(action string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.ReadOnly {
 			s.fail(w, http.StatusForbidden, errors.New("this viewer is read-only"))
+			return
+		}
+		if action == ActionConsole && s.Console == ConsoleOff {
+			s.fail(w, http.StatusForbidden, errConsoleOff)
 			return
 		}
 		if !s.may(r, action) {

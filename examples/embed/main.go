@@ -82,7 +82,9 @@ func role(r *http.Request) string {
 	return c.Value
 }
 
-// loggedIn lets only people with a role in, as your own middleware would.
+// loggedIn lets only people with a role in, as your own middleware would. It is
+// also what stands against DNS rebinding: the viewer accepts any host name when
+// embedded, and a page that points a name of its own here has none of the cookies.
 func loggedIn(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if role(r) == "" {

@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -20,6 +21,9 @@ const (
 	watchIdle  = time.Minute      // no one asked for this long: stop reading
 	maxWait    = 30 * time.Second // the longest a request is held for a change
 )
+
+// errStopped answers a request that needs a read of the graph after letGo.
+var errStopped = errors.New("the viewer is shutting down")
 
 // A read of the graph, as it is sent.
 type reading struct {
@@ -45,7 +49,8 @@ type watcher struct {
 	stop    chan struct{} // closed when the server shuts down: held requests are answered
 	asked   time.Time
 	running bool
-	writes  uint64 // writes of ours that have answered
+	writes  uint64         // writes of ours that have answered
+	runs    sync.WaitGroup // the goroutine that reads, while there is one
 }
 
 func newWatcher(load func(context.Context) (any, error)) *watcher {
@@ -62,6 +67,10 @@ func (w *watcher) letGo() {
 		close(w.stop)
 	}
 }
+
+// wait waits for the goroutine that reads the graph to end. After letGo it
+// ends at once, canceling the read under way, and no other starts.
+func (w *watcher) wait() { w.runs.Wait() }
 
 // stopped says whether letGo was called.
 func (w *watcher) stopped() bool {
@@ -97,6 +106,7 @@ func (w *watcher) ask(ctx context.Context) (last *reading, read <-chan struct{},
 	w.asked = time.Now()
 	if !w.running && !w.stopped() {
 		w.running = true
+		w.runs.Add(1)                                   // under w.mu, so never after letGo and so never during wait
 		go w.run(context.WithoutCancel(ctx), w.begin()) // the reads go on after this request
 	}
 	return w.last, w.read, w.writes
@@ -119,8 +129,21 @@ func (w *watcher) soon() {
 }
 
 func (w *watcher) run(ctx context.Context, r *reading) {
+	defer w.runs.Done()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	go func() { // letGo cancels the read under way
+		select {
+		case <-w.stop:
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
 	for {
 		w.take(ctx, r)
+		if r.err != nil && w.stopped() {
+			r.err = errStopped // not the canceled read's own error
+		}
 		w.mu.Lock()
 		w.last, w.loading = r, nil
 		close(w.read)
@@ -175,6 +198,11 @@ func (w *watcher) fresh(ctx context.Context) (*reading, error) {
 		case <-read:
 		case <-ctx.Done():
 			return nil, ctx.Err()
+		case <-w.stop: // no read may come: run has ended, or will not start
+			if last != nil {
+				return last, nil
+			}
+			return nil, errStopped
 		}
 	}
 }

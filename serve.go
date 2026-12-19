@@ -29,7 +29,8 @@ func serve(ctx context.Context, opt *options) error {
 		return err
 	}
 	srv := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: handler}
-	srv.RegisterOnShutdown(handler.LetGo) // or Shutdown waits for them
+	srv.RegisterOnShutdown(handler.LetGo)              // or Shutdown waits for them
+	defer func() { handler.LetGo(); handler.Wait() }() // before db.Close: no read under way
 	done := make(chan error, 2)
 	if len(opt.command) > 0 {
 		if startErr := start(ctx, opt.command, done); startErr != nil {

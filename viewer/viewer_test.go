@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -181,9 +182,9 @@ func TestPolicyOnlyTakesAway(t *testing.T) {
 	}
 }
 
-// The console is off unless asked for, for every user.
+// The console is off unless asked for, for every user, even one a Policy allows everything.
 func TestConsoleOffByDefault(t *testing.T) {
-	srv := mounted(t, viewer.Options{URL: nowhere})
+	srv := mounted(t, viewer.Options{URL: nowhere, Policy: viewer.PolicyFunc(func(*http.Request, viewer.Action) bool { return true })})
 	_, body := get(t, srv.URL+"/tools/graph/api/info", "")
 	if !strings.Contains(body, `"console":"off"`) {
 		t.Errorf("info: %s", body)
@@ -193,36 +194,20 @@ func TestConsoleOffByDefault(t *testing.T) {
 	}
 }
 
-// Close lets go of the held requests, and leaves nothing running.
-func TestClose(t *testing.T) {
+// Close leaves nothing running: not the reads of the graph that a request
+// started either. (That it lets held requests go is tested in internal/server,
+// with a graph that answers.)
+func TestCloseLeavesNothingRunning(t *testing.T) {
 	before := runtime.NumGoroutine()
 	v, err := viewer.New(viewer.Options{URL: nowhere})
 	if err != nil {
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(v)
-	// A request that waits for a change, as the browser's does.
-	held := make(chan int, 1)
-	go func() {
-		res, err := http.Get(srv.URL + "/api/graph?wait=25")
-		if err != nil {
-			held <- -1
-			return
-		}
-		_ = res.Body.Close()
-		held <- res.StatusCode
-	}()
-	time.Sleep(200 * time.Millisecond)
-	start := time.Now()
-	v.Close()
-	select {
-	case <-held:
-		if d := time.Since(start); d > 2*time.Second {
-			t.Errorf("the held request took %v to end", d)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("Close did not let the held request go")
+	if code, _ := get(t, srv.URL+"/api/graph", ""); code != http.StatusServiceUnavailable {
+		t.Errorf("a graph that cannot be reached: %d", code)
 	}
+	v.Close()
 	srv.Close()
 	http.DefaultClient.CloseIdleConnections()
 	deadline := time.Now().Add(5 * time.Second)
@@ -235,13 +220,32 @@ func TestClose(t *testing.T) {
 	}
 }
 
+// reading tells started when the handler first reads the body: by then the
+// viewer counts the request as one it is answering.
+type reading struct {
+	io.ReadCloser
+	once    sync.Once
+	started chan struct{}
+}
+
+func (r *reading) Read(p []byte) (int, error) {
+	r.once.Do(func() { close(r.started) })
+	return r.ReadCloser.Read(p)
+}
+
 // Close waits for the requests being answered, and refuses new ones.
 func TestCloseWaits(t *testing.T) {
 	v, err := viewer.New(viewer.Options{URL: nowhere})
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(v)
+	started := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			r.Body = &reading{ReadCloser: r.Body, started: started}
+		}
+		v.ServeHTTP(w, r)
+	}))
 	defer srv.Close()
 	// A request whose body is still coming: the viewer is answering it.
 	body, more := io.Pipe()
@@ -257,7 +261,11 @@ func TestCloseWaits(t *testing.T) {
 		answered <- res.StatusCode
 	}()
 	_, _ = more.Write([]byte("{"))
-	time.Sleep(200 * time.Millisecond)
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the request did not reach the viewer")
+	}
 	closed := make(chan struct{})
 	go func() { v.Close(); close(closed) }()
 	select {
@@ -278,6 +286,34 @@ func TestCloseWaits(t *testing.T) {
 		t.Fatal("Close did not return once the request was answered")
 	}
 	v.Close() // again: nothing happens
+}
+
+// Every action needs Edit as well: a Policy that allows all but Edit allows nothing.
+func TestPolicyNeedsEdit(t *testing.T) {
+	srv := mounted(t, viewer.Options{URL: nowhere, Console: viewer.ConsoleTraversals,
+		Policy: viewer.PolicyFunc(func(_ *http.Request, a viewer.Action) bool { return a != viewer.Edit })})
+	_, body := get(t, srv.URL+"/tools/graph/api/info", "")
+	var got info
+	if err := json.Unmarshal([]byte(body), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got != (info{ReadOnly: true, Console: "off"}) {
+		t.Errorf("told %+v", got)
+	}
+	for _, path := range []string{"import", "generate", "console"} {
+		if code, _ := do(t, http.MethodPost, srv.URL+"/tools/graph/api/"+path, ""); code != http.StatusForbidden {
+			t.Errorf("%s: %d", path, code)
+		}
+	}
+}
+
+// A negative Limit or Timeout is a mistake, not "no limit".
+func TestNegativeOptions(t *testing.T) {
+	for _, o := range []viewer.Options{{URL: nowhere, Limit: -1}, {URL: nowhere, Timeout: -time.Second}} {
+		if _, err := viewer.New(o); err == nil {
+			t.Errorf("%+v was taken", o)
+		}
+	}
 }
 
 // Caption is the program's -caption, and a wrong one is an error from New.

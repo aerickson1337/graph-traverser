@@ -7,12 +7,17 @@
 //	v, err := viewer.New(viewer.Options{URL: "wss://db.example.com:8182/gremlin"})
 //	if err != nil { ... }
 //	srv.RegisterOnShutdown(v.Close) // see [Viewer.Close]
+//	defer v.Close()
 //	mux.Handle("/tools/graph/", http.StripPrefix("/tools/graph", requireLogin(v)))
 //
 // The viewer has no login of its own, so put it behind yours. Reading is all or
 // nothing: whoever reaches the viewer can read the whole graph, and there is no
 // hiding some labels or properties from some users. What each user may change is
 // up to [Options.Policy].
+//
+// Unlike the standalone program, the viewer accepts any host name. A login with
+// cookies or headers is what keeps a DNS-rebinding page out, since that page has
+// neither. Without a login, check r.Host yourself.
 package viewer
 
 import (
@@ -122,24 +127,8 @@ type Viewer struct {
 // connects on the first request, and again whenever the connection breaks, so
 // it can start before the database is up.
 func New(o Options) (*Viewer, error) {
-	if o.URL == "" {
-		return nil, errors.New("viewer: Options.URL is empty")
-	}
-	switch o.Console {
-	case "":
-		o.Console = ConsoleOff
-	case ConsoleOff, ConsoleTraversals, ConsoleScripts:
-	default:
-		return nil, errors.New("viewer: Options.Console must be ConsoleOff, ConsoleTraversals or ConsoleScripts")
-	}
-	if o.TraversalSource == "" {
-		o.TraversalSource = "g"
-	}
-	if o.Timeout == 0 {
-		o.Timeout = 30 * time.Second
-	}
-	if o.Limit == 0 {
-		o.Limit = 2000
+	if err := o.check(); err != nil {
+		return nil, err
 	}
 	caption, err := server.ParseCaption(o.Caption)
 	if err != nil {
@@ -153,8 +142,8 @@ func New(o Options) (*Viewer, error) {
 		Assets: web.Dist(), GremlinURL: o.URL, Source: o.TraversalSource,
 		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Version: version(),
 		Caption: caption, Logger: o.Logger,
-		// Whatever serves this checks the host names itself; the check in the
-		// program is for a viewer that anyone on the machine can reach.
+		// Any host name: the login in front keeps a DNS-rebinding page out (see
+		// the package doc). The program's check is for a viewer with no login.
 		AllowedHosts: []string{"*"},
 	}
 	if o.Policy != nil {
@@ -168,6 +157,27 @@ func New(o Options) (*Viewer, error) {
 	v := &Viewer{h: h, db: db}
 	v.idle = sync.NewCond(&v.mu)
 	return v, nil
+}
+
+// check refuses what cannot be right, and fills in the defaults.
+func (o *Options) check() error {
+	if o.URL == "" {
+		return errors.New("viewer: Options.URL is empty")
+	}
+	switch o.Console {
+	case "":
+		o.Console = ConsoleOff
+	case ConsoleOff, ConsoleTraversals, ConsoleScripts:
+	default:
+		return errors.New("viewer: Options.Console must be ConsoleOff, ConsoleTraversals or ConsoleScripts")
+	}
+	if o.Limit < 0 || o.Timeout < 0 {
+		return errors.New("viewer: Options.Limit and Options.Timeout may not be negative")
+	}
+	o.TraversalSource = cmp.Or(o.TraversalSource, "g")
+	o.Timeout = cmp.Or(o.Timeout, 30*time.Second)
+	o.Limit = cmp.Or(o.Limit, 2000)
+	return nil
 }
 
 // ServeHTTP serves the UI at "/" and its API under "/api/". Mount it with
@@ -197,7 +207,11 @@ func (v *Viewer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 //
 // Have your server's Shutdown call it, with srv.RegisterOnShutdown(v.Close):
 // Shutdown waits for open requests, and without Close the ones that wait for a
-// change would keep it waiting for up to 30 seconds.
+// change would keep it waiting for up to 30 seconds. Shutdown does not wait for
+// Close itself, so also defer v.Close(): a second call returns once the first
+// has finished.
+//
+// Do not call it from a request to the viewer: it would wait for itself.
 func (v *Viewer) Close() {
 	v.once.Do(func() {
 		v.mu.Lock()
@@ -209,6 +223,7 @@ func (v *Viewer) Close() {
 			v.idle.Wait()
 		}
 		v.mu.Unlock()
+		v.h.Wait() // the graph's reads in the background, which LetGo canceled
 		v.db.Close()
 	})
 }

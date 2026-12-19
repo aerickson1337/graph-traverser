@@ -19,6 +19,7 @@ type graphs struct {
 	reads atomic.Int32
 	slow  time.Duration
 	panic bool
+	hold  bool // each read waits until it is canceled
 }
 
 func (g *graphs) set(v string, err error) {
@@ -27,8 +28,12 @@ func (g *graphs) set(v string, err error) {
 	g.mu.Unlock()
 }
 
-func (g *graphs) load(context.Context) (any, error) {
+func (g *graphs) load(ctx context.Context) (any, error) {
 	g.reads.Add(1)
+	if g.hold {
+		<-ctx.Done()
+		return nil, ctx.Err()
+	}
 	time.Sleep(g.slow)
 	g.mu.Lock()
 	defer g.mu.Unlock()
@@ -216,6 +221,55 @@ func TestWatcherLetsGoAtShutdown(t *testing.T) {
 	start = time.Now()
 	if _, err := w.changed(t.Context(), r.etag, time.Minute); err != nil || time.Since(start) > time.Second {
 		t.Errorf("held after shutdown for %v", time.Since(start))
+	}
+}
+
+// After letGo no read starts, so a request that needs a fresh one gets what
+// there is, or errStopped, and is not left waiting for a read that never comes.
+func TestWatcherFreshAfterLetGo(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second) // fail, not hang
+	defer cancel()
+	w := watching(&graphs{value: "a"}, time.Hour)
+	w.letGo()
+	if r, err := w.fresh(ctx); !errors.Is(err, errStopped) {
+		t.Errorf("no reading yet: %v, %v", r, err)
+	}
+	w = watching(&graphs{value: "a"}, 10*time.Millisecond)
+	if _, err := w.fresh(ctx); err != nil {
+		t.Fatal(err)
+	}
+	w.letGo()
+	w.wait()
+	time.Sleep(30 * time.Millisecond) // the last reading is stale now
+	if r, err := w.fresh(ctx); err != nil || r == nil {
+		t.Errorf("a stale reading: %v, %v", r, err)
+	}
+}
+
+// letGo cancels the read under way, so that wait returns and the database can close.
+func TestWatcherLetGoCancelsTheRead(t *testing.T) {
+	g := &graphs{hold: true}
+	w := watching(g, time.Hour)
+	got := make(chan error, 1)
+	go func() { _, err := w.fresh(context.Background()); got <- err }()
+	for g.reads.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	w.letGo()
+	waited := make(chan struct{})
+	go func() { w.wait(); close(waited) }()
+	select {
+	case <-waited:
+	case <-time.After(2 * time.Second):
+		t.Fatal("wait did not return: the read went on")
+	}
+	select {
+	case err := <-got:
+		if !errors.Is(err, errStopped) {
+			t.Errorf("the request got %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("the request was not answered")
 	}
 }
 

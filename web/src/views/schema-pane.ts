@@ -14,9 +14,10 @@ const count = (n: number) => h('span', { class: 'n' }, n.toLocaleString('en'));
 const mixed = (l: LabelInfo) => l.props.some((p) => Object.keys(p.types).length > 1);
 const MIXED = 'The same property is stored with more than one type';
 
-export const tools = (empty: boolean) => h('div', { class: 'schema-tools' },
-  !empty && h('button', { title: 'Download the labels, properties and types, without any values', onclick: () => download('export/schema').catch(oops) }, 'Export schema'),
-  state.info.generate && h('button', { title: 'Fill the graph with made-up elements that fit a schema', onclick: () => generate(empty) }, 'Generate test data…'));
+/** The buttons above the labels of a graph that has some. */
+export const tools = () => h('div', { class: 'schema-tools' },
+  h('button', { title: 'Download the labels, properties and types, without any values', onclick: () => download('export/schema').catch(oops) }, 'Export schema'),
+  state.info.generate && h('button', { title: 'Fill the graph with made-up elements that fit a schema', onclick: () => generate(false) }, 'Generate test data…'));
 
 function propRow(p: PropInfo, seen: number) {
   const types = Object.entries(p.types).sort((a, b) => b[1] - a[1]);

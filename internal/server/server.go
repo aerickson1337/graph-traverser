@@ -71,6 +71,10 @@ type Viewer struct {
 // holds no more: for http.Server.RegisterOnShutdown, which does not end requests.
 func (v *Viewer) LetGo() { v.watch.letGo() }
 
+// Wait waits for the read of the graph under way, if there is one, to end:
+// after LetGo it ends at once, and no other starts. Then the database can close.
+func (v *Viewer) Wait() { v.watch.wait() }
+
 // New returns the viewer's HTTP handler.
 func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	assets, err := newStatic(cfg.Assets)

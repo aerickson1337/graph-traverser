@@ -82,6 +82,8 @@ func (s *server) reply(w http.ResponseWriter, v any, err error) {
 		s.send(w, http.StatusConflict, ConflictFailure{Failure{err.Error()}, conflict.Keys, conflict.Current})
 	case errors.Is(err, gremlin.ErrNotFound):
 		s.fail(w, http.StatusNotFound, err)
+	case errors.Is(err, errStopped):
+		s.fail(w, http.StatusServiceUnavailable, err)
 	case errors.Is(err, gremlin.ErrUnavailable):
 		s.Logger.Warn("gremlin server unreachable", "err", err)
 		s.fail(w, http.StatusServiceUnavailable, err)
