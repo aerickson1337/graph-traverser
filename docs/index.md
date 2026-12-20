@@ -25,7 +25,7 @@ hide:
 </div>
 <div class="gt-tour__item">
 <div class="gt-tour__media"><img class="only-light" src="assets/shots/first-look-order-light.webp#only-light" alt="An order's properties: freight as bigdecimal, dates as date, the rest as string." loading="lazy"><img class="only-dark" src="assets/shots/first-look-order-dark.webp#only-dark" alt="An order's properties: freight as bigdecimal, dates as date, the rest as string." loading="lazy"></div>
-<div class="gt-tour__body"><h3 class="gt-tour__title">Edit with the exact types</h3><p class="gt-tour__text">Every value shows its Gremlin type, from <code>int</code> to <code>bigdecimal</code>, and keeps it. A save writes only what you changed, and asks before it overwrites someone else.</p><a class="gt-tour__link" href="how-to/properties/">Edit properties and their types →</a></div>
+<div class="gt-tour__body"><h3 class="gt-tour__title">Manually edit the graph</h3><p class="gt-tour__text">Every value shows its Gremlin type, from <code>int</code> to <code>bigdecimal</code>, and keeps it. An edit writes only what you changed, and asks before it overwrites.</p><a class="gt-tour__link" href="how-to/properties/">Edit properties and their types →</a></div>
 </div>
 <div class="gt-tour__item">
 <div class="gt-tour__media"><img class="only-light" src="assets/shots/console-table-light.webp#only-light" alt="The console with a query and its results as a table of names, prices and stock." loading="lazy"><img class="only-dark" src="assets/shots/console-table-dark.webp#only-dark" alt="The console with a query and its results as a table of names, prices and stock." loading="lazy"></div>
@@ -33,7 +33,7 @@ hide:
 </div>
 <div class="gt-tour__item">
 <div class="gt-tour__media"><img class="only-light" src="assets/shots/testdata-graph-light.webp#only-light" alt="A graph filled with hundreds of made-up customers, orders and teas." loading="lazy"><img class="only-dark" src="assets/shots/testdata-graph-dark.webp#only-dark" alt="A graph filled with hundreds of made-up customers, orders and teas." loading="lazy"></div>
-<div class="gt-tour__body"><h3 class="gt-tour__title">Back up, restore, make up data</h3><p class="gt-tour__text">Export and import GraphSON, the format of TinkerPop's own <code>g.io()</code>. Export a schema, and fill a graph with test data that fits it, the same for the same seed apart from dates.</p><a class="gt-tour__link" href="how-to/test-data/">Fill a graph with test data →</a></div>
+<div class="gt-tour__body"><h3 class="gt-tour__title">Back up, restore, make up data</h3><p class="gt-tour__text">Export and import GraphSON to explore, investigate, or share. Export a schema from data your app generates, or bring your own and fill a graph with test data that follows it.</p><a class="gt-tour__link" href="how-to/test-data/">Fill a graph with test data →</a></div>
 </div>
 </div>
 
