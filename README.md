@@ -18,7 +18,7 @@ how-to guides, reference and explanations. Its source is in [`docs/`](docs/).
 - **Files:** export and import GraphSON 3, the format of TinkerPop's own `g.io()`.
   Export a schema, and fill a graph with made-up data that fits it.
 - **Inside your Go program:** package [`viewer`](viewer/viewer.go) is the whole viewer as
-  an `http.Handler`, for behind your own login.
+  an `http.Handler`, for behind your own login. Please remember this is primarily a developer tool, not a generic graph UI. If you do not configure it correctly and hand it to a naive user bad things can happen. 
 
 ## Quick start
 
