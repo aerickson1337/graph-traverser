@@ -53,7 +53,7 @@ cd examples/datasets && docker compose up -d --build
 The Northwind shop is then at <http://localhost:8186>. The tutorial
 [Explore your first graph](https://aerickson1337.github.io/graph-traverser/tutorials/first-look/)
 starts here, and [Example datasets](https://aerickson1337.github.io/graph-traverser/reference/datasets/)
-lists them all. To put them on the internet behind a password, see [demo/](demo/README.md).
+lists them all.
 
 ## Develop
 
