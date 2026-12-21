@@ -1,10 +1,14 @@
 package server
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -323,5 +327,57 @@ func TestNotingCountsAWriteOnce(t *testing.T) {
 		if got := s.watch.writes; got != 1 {
 			t.Errorf("%s: %d writes noted", name, got)
 		}
+	}
+}
+
+// A browser gets the graph gzipped, with a weak ETag that still holds a request
+// until the graph changes; a client that does not take gzip gets it plain.
+func TestLoadGzips(t *testing.T) {
+	big := map[string]string{"text": strings.Repeat("a vertex, and then another vertex ", 2000)}
+	w := newWatcher(func(context.Context) (any, error) { return big, nil })
+	t.Cleanup(func() { w.letGo(); w.wait() })
+	s := &server{watch: w}
+	get := func(header ...string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodGet, "/api/graph", nil)
+		for i := 0; i < len(header); i += 2 {
+			r.Header.Set(header[i], header[i+1])
+		}
+		rec := httptest.NewRecorder()
+		s.load(rec, r)
+		return rec
+	}
+
+	plain := get()
+	if plain.Code != 200 || plain.Header().Get("Content-Encoding") != "" || strings.HasPrefix(plain.Header().Get("ETag"), "W/") {
+		t.Fatalf("plain: %d %v", plain.Code, plain.Header())
+	}
+	zipped := get("Accept-Encoding", "gzip, deflate")
+	if zipped.Code != 200 || zipped.Header().Get("Content-Encoding") != "gzip" || zipped.Header().Get("Vary") != "Accept-Encoding" {
+		t.Fatalf("gzip: %d %v", zipped.Code, zipped.Header())
+	}
+	if want := "W/" + plain.Header().Get("ETag"); zipped.Header().Get("ETag") != want {
+		t.Fatalf("gzip ETag %q, want %q", zipped.Header().Get("ETag"), want)
+	}
+	if size := zipped.Body.Len(); size == 0 || size > plain.Body.Len()/10 {
+		t.Fatalf("gzip body is %d bytes, plain %d", size, plain.Body.Len())
+	}
+	z, err := gzip.NewReader(zipped.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := io.ReadAll(z)
+	if err != nil || !bytes.Equal(body, plain.Body.Bytes()) {
+		t.Fatalf("gunzipped body differs from the plain one (%v)", err)
+	}
+	if again := get("Accept-Encoding", "gzip", "If-None-Match", zipped.Header().Get("ETag")); again.Code != http.StatusNotModified {
+		t.Fatalf("the weak ETag sent back: %d, want 304", again.Code)
+	}
+	held := httptest.NewRequest(http.MethodGet, "/api/graph?wait=1", nil)
+	held.Header.Set("If-None-Match", zipped.Header().Get("ETag"))
+	start := time.Now()
+	rec := httptest.NewRecorder()
+	s.load(rec, held)
+	if time.Since(start) < 900*time.Millisecond {
+		t.Fatalf("a request with the weak ETag of the same graph came back at once (%d)", rec.Code)
 	}
 }

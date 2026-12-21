@@ -76,9 +76,13 @@ func typeOf(name string) string {
 	return mime.TypeByExtension(path.Ext(name))
 }
 
-func gzipped(data []byte) ([]byte, error) {
+func gzipped(data []byte) ([]byte, error) { return gzipAt(data, gzip.BestCompression) }
+
+// gzipAt compresses data at level, and returns nil if that would not make it
+// clearly smaller.
+func gzipAt(data []byte, level int) ([]byte, error) {
 	var b bytes.Buffer
-	z, err := gzip.NewWriterLevel(&b, gzip.BestCompression)
+	z, err := gzip.NewWriterLevel(&b, level)
 	if err != nil {
 		return nil, err
 	}

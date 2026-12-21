@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -32,6 +33,32 @@ type reading struct {
 	err           error
 	started, done time.Time
 	seq           uint64 // the write count when the read started
+
+	zipOnce sync.Once
+	zipped  []byte // body gzipped, made the first time a browser asks for it; nil if it would not be smaller
+}
+
+// gzipped is body, gzipped once for every browser that asks. The default level
+// does a large graph in tens of milliseconds and makes it about a tenth the size.
+func (r *reading) gzipped() []byte {
+	r.zipOnce.Do(func() {
+		if z, err := gzipAt(r.body, gzip.DefaultCompression); err == nil {
+			r.zipped = z
+		}
+	})
+	return r.zipped
+}
+
+// encoded is the body to send for req, with its ETag and Content-Encoding.
+// Gzipped, it is the same graph in other bytes: a weak ETag, which etagMatches
+// still takes for ours. A 304 needs no body, so nothing is compressed for it.
+func (r *reading) encoded(req *http.Request) (body []byte, etag, encoding string) {
+	if acceptsGzip(req) && !etagMatches(req.Header.Get("If-None-Match"), r.etag) {
+		if z := r.gzipped(); z != nil {
+			return z, "W/" + r.etag, "gzip"
+		}
+	}
+	return r.body, r.etag, ""
 }
 
 // watcher reads the graph for all the browsers at once: one read every
@@ -290,8 +317,14 @@ func (s *server) load(w http.ResponseWriter, r *http.Request) {
 		s.reply(w, nil, err)
 		return
 	}
-	w.Header().Set("ETag", got.etag)
-	w.Header().Set("Content-Type", "application/json")
-	w.Header().Set("Cache-Control", "no-cache")
-	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(got.body))
+	h := w.Header()
+	h.Set("Content-Type", "application/json")
+	h.Set("Cache-Control", "no-cache")
+	h.Add("Vary", "Accept-Encoding")
+	body, etag, encoding := got.encoded(r)
+	if encoding != "" {
+		h.Set("Content-Encoding", encoding)
+	}
+	h.Set("ETag", etag)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
 }
