@@ -32,6 +32,7 @@ function pushOffEdges(points: Spot[], links: Link[]) {
     for (const [a, b] of links) {
       if (p === a || p === b) continue;
       // Most pairs are far apart, and this is much cheaper than measuring.
+      // The ends move as this goes, so the box is measured each time.
       if (p.x < Math.min(a.x, b.x) - GAP || p.x > Math.max(a.x, b.x) + GAP || p.y < Math.min(a.y, b.y) - GAP || p.y > Math.max(a.y, b.y) + GAP) continue;
       const c = nearest(p, a, b);
       if (c.distance >= GAP - 1) continue;
@@ -52,19 +53,42 @@ function pushOffEdges(points: Spot[], links: Link[]) {
   return n;
 }
 
+const cellKey = (x: number, y: number) => `${x},${y}`;
+
+/** Moves overlapping points apart. Returns whether any pair overlapped. */
 function pushApart(points: Spot[]) {
+  if (points.length < 2) return false;
+  const cells = new Map<string, number[]>();
   for (let i = 0; i < points.length; i++) {
-    for (let j = i + 1; j < points.length; j++) {
-      const [p, q] = [points[i] as Spot, points[j] as Spot];
-      let [x, y] = [q.x - p.x, q.y - p.y];
-      let d = Math.hypot(x, y);
-      if (d >= APART) continue;
-      if (d < 0.01) [x, y, d] = [Math.cos(i + j), Math.sin(i + j), 1];
-      const push = (APART - Math.min(d, APART)) / d / 2;
-      p.x -= x * push; p.y -= y * push;
-      q.x += x * push; q.y += y * push;
+    const p = points[i] as Spot;
+    const key = cellKey(Math.floor(p.x / APART), Math.floor(p.y / APART));
+    let bucket = cells.get(key);
+    if (!bucket) cells.set(key, bucket = []);
+    bucket.push(i);
+  }
+  let moved = false;
+  for (let i = 0; i < points.length; i++) {
+    const p = points[i] as Spot;
+    const cx = Math.floor(p.x / APART);
+    const cy = Math.floor(p.y / APART);
+    for (let ox = -1; ox <= 1; ox++) {
+      for (let oy = -1; oy <= 1; oy++) {
+        for (const j of cells.get(cellKey(cx + ox, cy + oy)) ?? []) {
+          if (j <= i) continue;
+          const q = points[j] as Spot;
+          let [x, y] = [q.x - p.x, q.y - p.y];
+          let d = Math.hypot(x, y);
+          if (d >= APART) continue;
+          if (d < 0.01) [x, y, d] = [Math.cos(i + j), Math.sin(i + j), 1];
+          const push = (APART - Math.min(d, APART)) / d / 2;
+          p.x -= x * push; p.y -= y * push;
+          q.x += x * push; q.y += y * push;
+          moved = true;
+        }
+      }
     }
   }
+  return moved;
 }
 
 /** Gives points that are packed too tightly the room they need, in place. */
@@ -74,7 +98,7 @@ export function spread(points: Spot[]) {
   const scale = Math.sqrt((points.length * APART * APART * 1.6) / Math.max(1, area));
   if (scale > 1) for (const p of points) { p.x *= scale; p.y *= scale; }
   const rounds = Math.min(60, Math.ceil(1e8 / points.length ** 2));
-  for (let i = 0; i < rounds; i++) pushApart(points);
+  for (let i = 0; i < rounds; i++) if (!pushApart(points)) break;
 }
 
 /**

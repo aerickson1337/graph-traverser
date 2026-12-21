@@ -4,6 +4,7 @@ import type cytoscape from 'cytoscape';
 import { emit, isVertex, state } from '../model/state.ts';
 import { $ } from '../lib/dom.ts';
 import { cy, keyOf } from './engine.ts';
+import { clearFaded } from './selection.ts';
 import type { Point, VKey } from '../model/types.ts';
 
 export const connecting = {
@@ -99,7 +100,7 @@ export function startConnect(from: VKey, done: (to: VKey) => void) {
   connecting.from = from;
   connecting.done = (key) => { stopConnect(); done(key); };
   pointer = null;
-  cy.elements().removeClass('faded'); // any of them may be the target
+  clearFaded(); // any of them may be the target
   cy.getElementById(from).addClass('source');
   cy.autounselectify(true);
   cy.autoungrabify(true);

@@ -23,6 +23,14 @@ export function fitting(items: Spot[], limit = most(items.length), height = 20) 
   return new Set(taken.map((t) => t.id));
 }
 
+// What the last relabel named, so the next one only touches what changes.
+let lastNamed = new Set<string>();
+
+/** Forget labels applied to a previous graph instance. */
+export function resetLabels() {
+  lastNamed = new Set();
+}
+
 /** Sets the class "named" on what gets a label, for where the screen is now. */
 export function relabel(cy: cytoscape.Core, mode: 'auto' | 'all' | 'none') {
   const zoom = cy.zoom();
@@ -49,11 +57,18 @@ export function relabel(cy: cytoscape.Core, mode: 'auto' | 'all' | 'none') {
     }
   }
   cy.batch(() => {
-    cy.elements('.named').forEach((el) => { if (!named.has(el.id())) el.removeClass('named'); });
+    for (const id of lastNamed) {
+      if (!named.has(id)) {
+        const el = cy.getElementById(id);
+        if (el.nonempty()) el.removeClass('named');
+      }
+    }
     for (const id of named) {
       const el = cy.getElementById(id);
+      if (el.empty()) continue;
       if (el.data('grow') !== grow) el.data({ grow, font: (el.isNode() ? 11 : 9) * grow });
       if (!el.hasClass('named')) el.addClass('named');
     }
   });
+  lastNamed = named;
 }

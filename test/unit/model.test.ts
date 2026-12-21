@@ -4,7 +4,7 @@ import { save, saved, state, toEdge, toVertex } from '../../web/src/model/state.
 import { keysFor, mixedTypes } from '../../web/src/model/catalog.ts';
 import { matches, matchingProp, parse } from '../../web/src/model/query.ts';
 import { caption, captions, nameOf } from '../../web/src/model/look.ts';
-import { shown } from '../../web/src/model/scope.ts';
+import { missingNeighbors, shown } from '../../web/src/model/scope.ts';
 import { compareValues } from '../../web/src/views/table.ts';
 import { edgesFor } from '../../web/src/views/generate.ts';
 import { show } from '../../web/src/lib/value.ts';
@@ -37,6 +37,13 @@ test('an edge from a vertex to itself does not make it connected, and a selected
   assert.deepEqual(seen(), ['1,2,4', '1,2', 1]);
   state.selection = ['v:int:3'] satisfies Key[];
   assert.deepEqual(seen(), ['1,2,3,4', '1,2,3', 0]);
+});
+
+test('neighbour counts outside a narrowed view count each vertex once, not self loops', () => {
+  const edges = [edge(1, 1, 'a', 2), edge(2, 1, 'b', 2), edge(3, 1, 'c', 4), edge(4, 3, 'self', 3)];
+  const counts = missingNeighbors(['v:int:1', 'v:int:3'], edges, new Set<VKey>(['v:int:1', 'v:int:2']));
+  assert.equal(counts.get('v:int:1'), 1, 'vertex 4 is outside, vertex 2 is inside, duplicate edge to 2 counts once');
+  assert.equal(counts.get('v:int:3'), 0, 'a self loop is not a neighbour');
 });
 
 test('keys come most common first, with their usual type', () => {

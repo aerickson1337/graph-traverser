@@ -52,3 +52,10 @@ test('spreading a pile leaves hardly any overlap', () => {
   p.forEach((a, i) => p.slice(i + 1).forEach((b) => { if (Math.hypot(a.x - b.x, a.y - b.y) < 30) close++; }));
   assert.ok(close < 10, `${close} pairs overlap`);
 });
+
+test('spreading an already spaced grid leaves it alone', () => {
+  const p = Array.from({ length: 100 }, (_, i) => point((i % 10) * 100, Math.floor(i / 10) * 100));
+  const before = structuredClone(p);
+  spread(p);
+  assert.deepEqual(p, before);
+});

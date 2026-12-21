@@ -1,7 +1,7 @@
 // Draws the graph, and turns clicks on it into actions.
 import type cytoscape from 'cytoscape';
 import { emit, on, state, type Placed } from '../model/state.ts';
-import { neighbors, select, shown } from '../model/scope.ts';
+import { missingNeighbors, select, shown } from '../model/scope.ts';
 import { caption, styleOf } from '../model/look.ts';
 import { $ } from '../lib/dom.ts';
 import { cy, create, keyOf, restyle, suit, visibleOnScreen } from './engine.ts';
@@ -9,7 +9,9 @@ import { arrange, arrangeWanted, arranging } from './arrange.ts';
 import { busy, large, painted } from './busy.ts';
 import { fit, follow, lookAt } from './camera.ts';
 import { connecting, startHandle } from './connect.ts';
-import { relabel } from './labels.ts';
+import { relabel, resetLabels } from './labels.ts';
+import { diffData, type Data } from './data.ts';
+import { applySelection } from './selection.ts';
 import { note } from './note.ts';
 import { place, places, returning } from './place.ts';
 import { goInto } from './reach.ts';
@@ -21,6 +23,7 @@ let rearranging: ReturnType<typeof setTimeout> | undefined;
 
 export function start() {
   create($('#canvas'));
+  resetLabels();
   startHandle();
   watchClicks();
   cy.on('viewport', labelsLater);
@@ -36,8 +39,8 @@ export function start() {
     showSelection(how?.reveal);
   });
   on('connected', () => showSelection());
-  on('captions', () => sync());
-  on('theme', () => { restyle(); sync(); });
+  on('captions', () => sync([], { labels: true }));
+  on('theme', () => { restyle(); sync([], { labels: true }); });
 }
 
 function watchClicks() {
@@ -80,7 +83,7 @@ async function redraw({ refit = false, slow = false } = {}) {
     busy(back ? 'Bringing back the whole graph…' : 'Updating…');
     await painted();
   }
-  const known = sync();
+  const known = sync([], { labels: true });
   if (back && known) { busy(null); cy.resize(); fit(); } else if (refit) void arrange();
   else if (!arranging()) busy(null);
 }
@@ -90,20 +93,25 @@ function labelsLater() {
   labelling = setTimeout(() => relabel(cy, state.prefs.labels), 80);
 }
 
-/** What a vertex or edge is on the canvas. */
-interface Data { id: string; text: string; source?: string; target?: string; color?: string; shape?: string }
+function relabelNow() {
+  clearTimeout(labelling);
+  relabel(cy, state.prefs.labels);
+}
 
 /** What should be on the canvas, as Cytoscape data by key. */
 function wanted({ vertices, edges }: { vertices: Vertex[]; edges: Edge[] }) {
   const want = new Map<string, Data>();
   const visible = state.visible;
+  const missing = visible ? missingNeighbors(vertices.map((v) => v.key), state.edges.values(), visible) : null;
   for (const v of vertices) {
-    const more = visible ? [...neighbors(v.key)].filter((k) => !visible.has(k)).length : 0;
+    const more = missing?.get(v.key) ?? 0;
     want.set(v.key, { id: v.key, text: caption(v) + (more ? `  +${more}` : ''), ...styleOf(v.label) });
   }
   for (const e of edges) want.set(e.key, { id: e.key, source: e.from, target: e.to, text: e.label });
   return want;
 }
+
+const applied = new Map<string, Data>();
 
 /** Adds, updates and removes. at has the places that are known. Returns the keys without one. */
 function apply(want: Map<string, Data>, at: Map<string, Point>, returned: Map<string, Point>) {
@@ -114,31 +122,36 @@ function apply(want: Map<string, Data>, at: Map<string, Point>, returned: Map<st
   const stays = (el: cytoscape.SingularElementArgument) => { const d = want.get(el.id()); return d && d.source === el.data('source') && d.target === el.data('target'); };
   const gone = cy.elements().filter((el) => !stays(el));
   gone.remove();
+  gone.forEach((el) => { applied.delete(el.id()); });
+  let changed = gone.nonempty();
   for (const [key, data] of want) {
     const el = cy.getElementById(key);
     const back = returned.get(key);
     if (el.nonempty()) {
-      el.data(data);
+      const patch = diffData(applied.get(key), data);
+      if (patch) { el.data(patch); changed = true; }
       if (places.scattered && back) el.position({ ...back });
-    } else if (data.source) added.push({ group: 'edges', data: { ...data, font: 9 } });
+    } else if (data.source) { added.push({ group: 'edges', data: { ...data, font: 9 } }); changed = true; }
     else {
       const n = fresh.length;
       if (!at.has(key)) fresh.push(key as VKey);
       added.push({ group: 'nodes', data: { ...data, font: 11 }, position: { ...(at.get(key) ?? { x: 70 * (n % columns), y: 70 * Math.floor(n / columns) }) } });
+      changed = true;
     }
+    applied.set(key, data);
   }
   cy.add(added);
-  return { fresh, moved: added.length > 0 || gone.nonempty() };
+  return { fresh, moved: added.length > 0 || gone.nonempty(), changed };
 }
 
 /** Makes the canvas show what it should. Returns whether nearly all of it has a place already. */
-function sync(changes: (Change | Placed)[] = [], { still = false } = {}) {
+function sync(changes: (Change | Placed)[] = [], { still = false, labels = false } = {}) {
   const now = shown();
   const first = cy.nodes().empty();
   const returned = returning();
   const at = new Map<string, Point>([...returned, ...changes.flatMap((c) => (c.what === 'placed' ? [[c.key, c.at] as const] : []))]);
   suit(now.edges.length);
-  let result = { fresh: [] as VKey[], moved: false };
+  let result = { fresh: [] as VKey[], moved: false, changed: false };
   syncing = true;
   cy.batch(() => {
     result = apply(wanted(now), at, returned);
@@ -152,7 +165,8 @@ function sync(changes: (Change | Placed)[] = [], { still = false } = {}) {
     rearranging = setTimeout(() => void arrange({ keep: true }), 150);
   }
   flash(changes);
-  showSelection();
+  const selectionChanged = showSelection(false, { force: moved });
+  if ((labels || first || result.changed || changes.length > 0) && !selectionChanged) labelsLater();
   note(now.vertices.length, now.unconnected);
   if (!now.vertices.length) busy(null);
   return returned.size > 0 && fresh.length <= now.vertices.length / 10;
@@ -167,21 +181,11 @@ function flash(changes: (Change | Placed)[]) {
   }
 }
 
-function showSelection(reveal = false) {
-  const want = new Set<string>(state.selection);
+function showSelection(reveal = false, { force = false } = {}) {
   syncing = true;
-  cy.batch(() => {
-    cy.elements().forEach((el) => {
-      if (want.has(el.id()) !== el.selected()) { if (want.has(el.id())) el.select(); else el.unselect(); }
-    });
-    cy.elements().removeClass('faded near');
-    if (want.size === 1 && !connecting.from) {
-      const el = cy.$(':selected');
-      if (el.nonempty()) cy.elements().not(el.closedNeighborhood()).not(el.connectedNodes()).addClass('faded');
-      el.connectedEdges().addClass('near');
-    }
-  });
+  const result = applySelection(state.selection, { connecting: Boolean(connecting.from), force });
   syncing = false;
-  labelsLater();
-  if (reveal && want.size) lookAt(cy.$(':selected'));
+  if (result.changed) relabelNow();
+  if (reveal && result.selected.nonempty()) lookAt(result.selected);
+  return result.changed;
 }

@@ -1,7 +1,7 @@
 // What is selected, and which part of the graph is on screen.
 import { element, emit, isVertex, setView, state } from './state.ts';
 import { fetchMore } from './sync.ts';
-import type { Key, VKey } from './types.ts';
+import type { Edge, Key, VKey } from './types.ts';
 
 export function select(keys: Key[], { reveal = false } = {}) {
   state.selection = keys.filter((k) => element(k));
@@ -27,6 +27,25 @@ export function neighbors(key: VKey) {
   }
   out.delete(key);
   return out;
+}
+
+/** For each key, how many of its neighbours are not in the narrowed view. */
+export function missingNeighbors(keys: Iterable<VKey>, edges: Iterable<Edge>, visible: Set<VKey>) {
+  const linked = new Map<VKey, Set<VKey>>();
+  const link = (a: VKey, b: VKey) => {
+    if (a === b) return;
+    let set = linked.get(a);
+    if (!set) linked.set(a, set = new Set());
+    set.add(b);
+  };
+  for (const edge of edges) { link(edge.from, edge.to); link(edge.to, edge.from); }
+  const counts = new Map<VKey, number>();
+  for (const key of keys) {
+    let n = 0;
+    for (const other of linked.get(key) ?? []) if (!visible.has(other)) n++;
+    counts.set(key, n);
+  }
+  return counts;
 }
 
 // What was shown before each change of what is shown, newest last, for Back.

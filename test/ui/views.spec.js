@@ -48,3 +48,41 @@ ui('a double click shows only that vertex and its neighbors, and Back goes back'
   await expect(back).toBeDisabled();
   await expect(app.page.locator('#show-all'), 'all is shown').toBeDisabled();
 });
+
+ui('a narrowed view counts hidden neighbours after the caption', people(), async (app) => {
+  await app.doubleClickOn('Ada');
+  const texts = await app.page.evaluate(() => [...document.querySelector('#canvas')._cyreg.cy.nodes()].map((n) => n.data('text')));
+  expect(texts).toEqual(['Ada', 'Ben  +1', 'Core']);
+});
+
+ui('focus fading and near edges follow selection changes and connect mode', people(), async (app) => {
+  const classes = () => app.page.evaluate(() => {
+    const cy = document.querySelector('#canvas')._cyreg.cy;
+    const at = (id) => ({ faded: cy.getElementById(id).hasClass('faded'), near: cy.getElementById(id).hasClass('near') });
+    return { ada: at('v:int:1'), ben: at('v:int:2'), cy: at('v:int:3'), core: at('v:int:4'), knows1: at('e:int:10'), knows2: at('e:int:11'), member: at('e:int:12') };
+  });
+  const clean = { faded: false, near: false };
+  await app.clickOn('Ada');
+  expect(await classes()).toEqual({
+    ada: clean, ben: clean, cy: { faded: true, near: false }, core: clean,
+    knows1: { faded: false, near: true }, knows2: { faded: true, near: false }, member: { faded: false, near: true },
+  });
+  await app.page.waitForTimeout(500); // keep the next click from being read as a double click
+  await app.clickOn('Ben');
+  expect(await classes()).toEqual({
+    ada: clean, ben: clean, cy: clean, core: { faded: true, near: false },
+    knows1: { faded: false, near: true }, knows2: { faded: false, near: true }, member: { faded: true, near: false },
+  });
+  await app.page.keyboard.press('c');
+  expect(await classes(), 'connect mode makes every vertex a possible target').toEqual({
+    ada: clean, ben: clean, cy: clean, core: clean,
+    knows1: { faded: false, near: true }, knows2: { faded: false, near: true }, member: clean,
+  });
+  await app.button('Cancel').click();
+  await expect.poll(async () => (await classes()).core.faded, 'the fade returns when connect mode ends').toBe(true);
+  await app.page.evaluate(() => { document.querySelector('#canvas')._cyreg.cy.elements().unselect(); });
+  await expect.poll(async () => {
+    const found = await classes();
+    return [found.ada, found.ben, found.cy, found.core, found.knows1, found.knows2, found.member].every((x) => !x.faded && !x.near);
+  }, 'clearing the selection removes fade and near classes').toBe(true);
+});
