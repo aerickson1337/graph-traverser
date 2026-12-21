@@ -1,13 +1,16 @@
 // The clip of the home page's hero: TinkerPop's modern graph in the viewer, as
 // another program writes to it. The hero first shows the graph as Gremlin prints
 // it, then draws it where the clip has its vertices, then plays the clip. So this
-// scene also writes hero.json: the size of the clip, each vertex's place, colour
+// scene also writes hero-THEME.json: the size of the clip, each vertex's place, colour
 // and shape in its first frame, the edges, the console's lines, and the captions
 // with their times in the clip.
 import { writeFileSync } from 'node:fs';
 import { CLIPS, beat, gremlin, resetModern, seen } from '../lib.mjs';
 
 const SIZE = { width: 960, height: 1000 };
+// Where each vertex goes: a layout is another one each time, and the two themes should
+// show the same, as a reader can switch in the middle of the clip.
+const PLACES = { marko: [419, 342], vadas: [426, 184], lop: [283, 302], josh: [315, 460], ripple: [460, 469], peter: [282, 141] };
 
 /** The modern graph as the Gremlin Console prints it. */
 async function consoleLines() {
@@ -54,7 +57,6 @@ export async function liveChanges(app, rec) {
 
 const hero = {
   name: 'hero',
-  themes: ['dark'],
   async run(s) {
     await resetModern();
     const app = await s.open('modern', { video: true, viewport: SIZE });
@@ -63,8 +65,10 @@ const hero = {
     const toggle = app.page.locator('#history-toggle');
     if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
     if (await app.page.locator('#console-toggle').getAttribute('aria-expanded') === 'true') await app.page.locator('#console-toggle').click();
-    await app.page.locator('#relayout').click();
-    await app.settled();
+    await app.page.evaluate((places) => {
+      const { cy } = document.querySelector('#canvas')._cyreg;
+      cy.nodes().forEach((n) => { const [x, y] = places[n.data('text')]; n.position({ x, y }); });
+    }, PLACES);
     await app.fit();
     await app.page.waitForTimeout(2500); // the note "ready" goes
     const graph = await app.page.evaluate(() => {
@@ -83,9 +87,10 @@ const hero = {
 
     const rec = await s.record(app);
     await liveChanges(app, rec);
-    const cues = await s.clip(app, 'hero', rec, { themed: false });
-    writeFileSync(`${CLIPS}/hero.json`, `${JSON.stringify({ ...SIZE, ...graph, lines, cues }, null, 1)}\n`);
-    s.written.push(`${CLIPS}/hero.json`);
+    const cues = await s.clip(app, 'hero', rec);
+    const file = `${CLIPS}/hero-${s.theme}.json`; // each recording has its own places, colours and times
+    writeFileSync(file, `${JSON.stringify({ ...SIZE, ...graph, lines, cues }, null, 1)}\n`);
+    s.written.push(file);
     await resetModern();
   },
 };

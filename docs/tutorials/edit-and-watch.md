@@ -15,8 +15,8 @@ We use TinkerPop's "modern" graph: four people and the two programs they wrote, 
 vertices in all. It is small enough to see every change.
 
 <figure class="gt-shot">
-  <video class="only-light" src="../assets/clips/watch-live-light.webm" poster="../../assets/clips/watch-live-light.webp" autoplay loop muted playsinline aria-label="Nobody touches the viewer. Josh's vertex glows blue as his age changes, a new vertex grace glows green with a new edge to lop, and vadas disappears. Each change appears as a line in the History panel."></video>
-  <video class="only-dark" src="../assets/clips/watch-live-dark.webm" poster="../../assets/clips/watch-live-dark.webp" autoplay loop muted playsinline aria-label="Nobody touches the viewer. Josh's vertex glows blue as his age changes, a new vertex grace glows green with a new edge to lop, and vadas disappears. Each change appears as a line in the History panel."></video>
+  <video class="only-light" src="../assets/clips/watch-live-light.webm" poster="../../assets/clips/watch-live-light.webp" preload="none" loop muted playsinline aria-label="Nobody touches the viewer. Josh's vertex glows blue as his age changes, a new vertex grace glows green with a new edge to lop, and vadas disappears. Each change appears as a line in the History panel."></video>
+  <video class="only-dark" src="../assets/clips/watch-live-dark.webm" poster="../../assets/clips/watch-live-dark.webp" preload="none" loop muted playsinline aria-label="Nobody touches the viewer. Josh's vertex glows blue as his age changes, a new vertex grace glows green with a new edge to lop, and vadas disappears. Each change appears as a line in the History panel."></video>
   <figcaption>Where we are going: another program writes to the graph, and the viewer shows each change as it comes, green for added, blue for changed, red in the history for removed.</figcaption>
 </figure>
 
@@ -83,8 +83,8 @@ Ada worked on `lop`. Let us draw that edge.
 3. Release over `lop`.
 
 <figure class="gt-shot gt-shot--half">
-  <video class="only-light" src="../assets/clips/edit-connect-light.webm" poster="../../assets/clips/edit-connect-light.webp" autoplay loop muted playsinline aria-label="A vertex is selected, a drag from the small circle next to it draws a dashed line to another vertex, and the New edge form opens with the label created already filled in."></video>
-  <video class="only-dark" src="../assets/clips/edit-connect-dark.webm" poster="../../assets/clips/edit-connect-dark.webp" autoplay loop muted playsinline aria-label="A vertex is selected, a drag from the small circle next to it draws a dashed line to another vertex, and the New edge form opens with the label created already filled in."></video>
+  <video class="only-light" src="../assets/clips/edit-connect-light.webm" poster="../../assets/clips/edit-connect-light.webp" preload="none" loop muted playsinline aria-label="A vertex is selected, a drag from the small circle next to it draws a dashed line to another vertex, and the New edge form opens with the label created already filled in."></video>
+  <video class="only-dark" src="../assets/clips/edit-connect-dark.webm" poster="../../assets/clips/edit-connect-dark.webp" preload="none" loop muted playsinline aria-label="A vertex is selected, a drag from the small circle next to it draws a dashed line to another vertex, and the New edge form opens with the label created already filled in."></video>
   <figcaption>Drawing an edge with the connect handle. Here from josh to ripple; you go from ada to lop.</figcaption>
 </figure>
 

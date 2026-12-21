@@ -1,22 +1,35 @@
 /* The home page: the hero (docs-overrides/home.html) and the sections under
-   it (docs/index.md). The hero uses the app's dark theme in both schemes, as
-   a window onto the app; the sections follow the scheme. Every class starts
-   with gt-hero, gt-rado or gt-home. */
+   it (docs/index.md). All of it follows the scheme, in the app's own colours
+   for it (extra.css). Every class starts with gt-hero, gt-rado or gt-home. */
 
 .gt-hero,
-.gt-lost__figure {
-  --h-canvas: #0d1420;
-  --h-grid: #142033;
-  --h-panel: #131d2d;
-  --h-raised: #1d2a3f;
-  --h-line: #26344a;
-  --h-ink: #eaf0f7;
-  --h-dim: #9fb0c3;
-  --h-wire: #56708f;
-  --h-accent: #ffb86b;
-  --h-accent-ink: #231402;
-  --h-added: #57e08f;
-  --h-danger: #ff8d8d;
+.gt-lost__figure,
+.gt-start {
+  --h-canvas: var(--gt-canvas);
+  --h-grid: var(--gt-grid);
+  --h-panel: var(--gt-panel);
+  --h-raised: var(--gt-raised);
+  --h-line: var(--gt-line);
+  --h-ink: var(--gt-ink);
+  --h-soft: #33435c; /* text between ink and dim */
+  --h-dim: var(--gt-dim);
+  --h-wire: var(--gt-wire);
+  --h-accent: var(--gt-accent);
+  --h-accent-text: #9a5200; /* amber is too light for text on a light ground */
+  --h-accent-title: #b85c00; /* large type can be a little lighter */
+  --h-accent-hover: #ffc375;
+  --h-accent-ink: var(--gt-accent-ink);
+  --h-added: var(--gt-added);
+  --h-danger: var(--gt-danger);
+  --h-shadow: 0 14px 34px -22px rgb(15 27 47 / 0.3), 0 0 0 6px rgb(15 27 47 / 0.03);
+}
+
+[data-md-color-scheme="slate"] :is(.gt-hero, .gt-lost__figure, .gt-start) {
+  --h-soft: #c9d4e2;
+  --h-accent-text: var(--gt-accent);
+  --h-accent-title: var(--gt-accent);
+  --h-accent-hover: #ffc98c;
+  --h-shadow: 0 30px 70px -24px rgb(0 0 0 / 0.7), 0 0 0 6px rgb(255 184 107 / 0.05);
 }
 
 .gt-hero {
@@ -40,8 +53,8 @@
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 70% 90% at 72% 50%, transparent 40%, rgb(13 20 32 / 0.75) 100%),
-    linear-gradient(180deg, rgb(13 20 32 / 0.4), transparent 22%, transparent 78%, rgb(13 20 32 / 0.6));
+    radial-gradient(ellipse 70% 90% at 72% 50%, transparent 40%, color-mix(in srgb, var(--h-canvas) 75%, transparent) 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--h-canvas) 40%, transparent), transparent 22%, transparent 78%, color-mix(in srgb, var(--h-canvas) 60%, transparent));
 }
 
 .gt-hero__inner {
@@ -83,7 +96,6 @@
   height: 0.55rem;
   border-radius: 50%;
   background: var(--h-added);
-  box-shadow: 0 0 0 0 rgb(87 224 143 / 0.6);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -93,8 +105,8 @@
 }
 
 @keyframes gt-pulse {
-  0% { box-shadow: 0 0 0 0 rgb(87 224 143 / 0.55); }
-  70%, 100% { box-shadow: 0 0 0 0.55rem rgb(87 224 143 / 0); }
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--h-added) 55%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 0.55rem transparent; }
 }
 
 .gt-hero__title {
@@ -108,13 +120,13 @@
 }
 
 .gt-hero__title-accent {
-  color: var(--h-accent);
+  color: var(--h-accent-title);
 }
 
 .gt-hero__pitch {
   margin: 0;
   max-width: 34em;
-  color: #c9d4e2;
+  color: var(--h-soft);
   font-size: 0.92rem;
   line-height: 1.55;
   text-wrap: pretty;
@@ -161,12 +173,51 @@
 
 .gt-btn--primary:hover,
 .gt-btn--primary:focus-visible {
-  background: #ffc98c;
+  background: var(--h-accent-hover);
   color: var(--h-accent-ink);
 }
 
+/* How to install and run it, ready to copy. */
+.gt-cmd {
+  display: flex;
+  align-items: flex-start;
+  align-self: flex-start;
+  max-width: 100%;
+  border: 1px solid var(--h-line);
+  border-radius: 8px;
+  background: var(--h-panel);
+}
 
+.gt-cmd__text {
+  overflow-x: auto;
+  padding: 0.5rem 0.4rem 0.5rem 0.8rem;
+  color: var(--h-soft);
+  font-family: var(--gt-mono);
+  font-size: 0.62rem;
+  line-height: 1.75;
+  white-space: pre;
+}
 
+.gt-cmd__line::before {
+  content: "$ ";
+  color: var(--h-dim);
+  user-select: none;
+}
+
+.gt-cmd__copy {
+  flex: none;
+  margin: 0.4rem;
+}
+
+.gt-cmd__then {
+  margin: -0.5rem 0 0;
+  color: var(--h-dim);
+  font-size: 0.68rem;
+}
+
+.gt-cmd__then a {
+  color: var(--h-accent-text);
+}
 
 .gt-rado {
   position: relative;
@@ -182,10 +233,6 @@
   overflow: visible;
   font-family: var(--gt-sans);
   touch-action: manipulation;
-}
-
-.gt-rado__gridline {
-  fill: none;
 }
 
 .gt-rado__edge {
@@ -275,7 +322,7 @@
 }
 
 .gt-rado__node.is-nb .gt-rado__label {
-  fill: #c9d4e2;
+  fill: var(--h-soft);
 }
 
 .gt-rado__node:focus-visible .gt-rado__halo {
@@ -355,7 +402,7 @@
   padding: 0.7rem 0.85rem;
   border: 1px solid var(--h-line);
   border-radius: 10px;
-  background: rgb(19 29 45 / 0.88);
+  background: var(--h-panel);
   color: var(--h-dim);
   font-size: 0.66rem;
   line-height: 1.5;
@@ -383,7 +430,7 @@
   flex-direction: column;
   gap: 0.2rem;
   min-height: 3.6em;
-  color: #c9d4e2;
+  color: var(--h-soft);
 }
 
 .gt-rado__now b {
@@ -404,7 +451,7 @@
 }
 
 .gt-rado__z {
-  color: var(--h-accent);
+  color: var(--h-accent-text);
   font-weight: 700;
 }
 
@@ -443,6 +490,11 @@
 
 /* On a phone, the stage starts in the first screen. */
 @media screen and (max-width: 30em) {
+  .gt-cmd,
+  .gt-cmd__then {
+    display: none;
+  }
+
   .gt-hero__inner {
     padding-top: 1.1rem;
   }
@@ -513,6 +565,12 @@
   height: 100%;
   object-fit: cover;
   object-position: top left;
+}
+
+/* The right pane is taller than its frame: show it from Properties on, down to
+   the end of a property. */
+.md-typeset .gt-tour__media .gt-tour__pane {
+  object-position: 0 39.2%;
 }
 
 .md-typeset .gt-tour__body {
@@ -632,7 +690,7 @@
   color: var(--md-default-fg-color--light);
 }
 
-/* The last block: start it in one line. Dark in both schemes, as the hero. */
+/* The last block: start it in one line. */
 .md-typeset .gt-start {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
@@ -640,10 +698,10 @@
   align-items: center;
   margin: 1rem 0 2.5rem;
   padding: 1.6rem 1.6rem;
-  border: 1px solid #26344a;
+  border: 1px solid var(--h-line);
   border-radius: 14px;
-  background: #0d1420;
-  color: #eaf0f7;
+  background: var(--h-canvas);
+  color: var(--h-ink);
 }
 
 @media screen and (max-width: 50em) {
@@ -654,27 +712,27 @@
 
 .md-typeset .gt-start h2 {
   margin: 0 0 0.4rem;
-  color: #eaf0f7;
+  color: var(--h-ink);
   font-size: 1.2rem;
 }
 
 .md-typeset .gt-start p {
   margin: 0;
-  color: #9fb0c3;
+  color: var(--h-dim);
   font-size: 0.76rem;
 }
 
 .md-typeset .gt-start a {
-  color: #ffb86b;
+  color: var(--h-accent-text);
 }
 
 .md-typeset .gt-start .gt-start__code {
   overflow-x: auto;
   padding: 0.9rem 1rem;
-  border: 1px solid #26344a;
+  border: 1px solid var(--h-line);
   border-radius: 10px;
-  background: #131d2d;
-  color: #eaf0f7;
+  background: var(--h-panel);
+  color: var(--h-ink);
   font-family: var(--gt-mono);
   font-size: 0.64rem;
   line-height: 1.7;
@@ -682,7 +740,7 @@
 }
 
 .md-typeset .gt-start .gt-start__dim {
-  color: #7f91a8;
+  color: var(--h-dim);
 }
 
 .gt-rado__b {
@@ -714,7 +772,7 @@
   border: 1px solid var(--h-line);
   border-radius: 12px;
   background: var(--h-canvas);
-  box-shadow: 0 30px 70px -24px rgb(0 0 0 / 0.7), 0 0 0 6px rgb(255 184 107 / 0.05);
+  box-shadow: var(--h-shadow);
 }
 
 .gt-stage__video,
@@ -742,12 +800,12 @@
 
 .is-intro.is-live .gt-stage__video {
   opacity: 1;
-  transition: opacity 1.1s ease;
+  transition: opacity 0.7s ease;
 }
 
 .is-intro.is-live .gt-stage__svg {
   opacity: 0;
-  transition: opacity 1.1s ease;
+  transition: opacity 0.7s ease;
 }
 
 .gt-stage__canvas {
@@ -761,7 +819,7 @@
 }
 
 .gt-stage__line {
-  fill: #c9d4e2;
+  fill: var(--h-soft);
   font-size: 26px;
   transition: opacity 0.2s;
 }
@@ -771,12 +829,12 @@
 }
 
 .gt-stage__token {
-  fill: var(--h-accent);
+  fill: var(--h-accent-text);
   font-size: 26px;
   font-weight: 700;
   transform-box: fill-box;
   transform-origin: center;
-  transition: opacity 0.2s, fill 0.8s ease 0.6s, transform 1.5s cubic-bezier(0.65, 0.05, 0.25, 1);
+  transition: opacity 0.2s, fill 0.6s ease 0.5s, transform 1.2s cubic-bezier(0.65, 0.05, 0.25, 1);
 }
 
 .gt-stage__console {
@@ -796,7 +854,7 @@
   transform: scale(0.2);
   transform-box: fill-box;
   transform-origin: center;
-  transition: opacity 0.4s ease 0.9s, transform 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) 0.9s;
+  transition: opacity 0.3s ease 0.7s, transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 0.7s;
 }
 
 .is-morph .gt-stage__node {
@@ -809,67 +867,41 @@
   stroke-width: 2;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.9s ease 1.3s;
+  transition: stroke-dashoffset 0.7s ease 1.1s;
 }
 
 .is-morph .gt-stage__edge {
   stroke-dashoffset: 0;
 }
 
+/* Under the stage: the step, what happens now, and the buttons. It has room
+   for its longest text from the start, so nothing under it moves. */
 .gt-stage__bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.4rem 0.8rem;
+  gap: 0.8rem;
   width: 100%;
   max-width: 32rem;
-  margin: 0 auto;
-  color: var(--h-dim);
-  font-size: 0.62rem;
+  min-height: 2.9em;
+  margin: 0.2rem auto 0;
+  color: var(--h-soft);
+  font-size: 0.68rem;
+  font-style: normal;
+  line-height: 1.45;
+  text-align: left;
 }
 
-/* Progress under the stage: a dot for each step. */
-.gt-stage__dots {
-  display: inline-flex;
-  gap: 0.35rem;
-}
-
-.gt-stage__dots i {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 50%;
-  background: var(--h-line);
-  transition: background-color 0.4s;
-}
-
-.gt-stage__dots i.is-on {
-  background: var(--h-accent);
-}
-
-/* The caption over the stage: the step, its title, and what happens now. */
-.gt-cue--stage {
-  position: absolute;
-  top: 2.5%;
-  right: 2.5%;
-  left: 2.5%;
-  z-index: 2;
+.gt-cue {
   display: flex;
   align-items: flex-start;
   gap: 0.55rem;
-  padding: 0.5rem 0.7rem;
-  border: 1px solid var(--h-line);
-  border-radius: 10px;
-  background: rgb(13 20 32 / 0.86);
-  backdrop-filter: blur(6px);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
-  color: #c9d4e2;
-  font-size: 0.66rem;
-  line-height: 1.45;
+  min-width: 0;
 }
 
-.gt-cue--stage[hidden] {
-  display: none;
+/* Without script there are no steps to tell of. */
+.gt-stage:not([data-ready]) .gt-cue {
+  visibility: hidden;
 }
 
 .gt-cue__step {
@@ -878,7 +910,6 @@
   place-items: center;
   width: 1.35rem;
   height: 1.35rem;
-  margin-top: 0.05rem;
   border-radius: 50%;
   background: var(--h-accent);
   color: var(--h-accent-ink);
@@ -889,6 +920,7 @@
 
 .gt-cue__body {
   min-width: 0;
+  text-wrap: balance;
 }
 
 .gt-cue__title {
@@ -903,16 +935,32 @@
 }
 
 @media screen and (max-width: 30em) {
-  .gt-cue--stage {
-    gap: 0.45rem;
-    padding: 0.4rem 0.55rem;
-    font-size: 0.6rem;
+  .gt-stage__bar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    font-size: 0.66rem;
   }
 
-  .gt-cue__step {
-    width: 1.15rem;
-    height: 1.15rem;
-    font-size: 0.55rem;
+  .gt-cue {
+    flex: 1 0 100%;
+    min-height: 2.9em;
+  }
+}
+
+/* How far the clip is. */
+.gt-stage__progress {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 4;
+  height: 3px;
+  background: var(--h-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .is-live .gt-stage__progress {
+    transition: transform 0.3s linear;
   }
 }
 
@@ -927,7 +975,7 @@
   justify-content: center;
   gap: 0.6rem;
   padding: 1.2rem;
-  background: rgb(13 20 32 / 0.78);
+  background: color-mix(in srgb, var(--h-canvas) 82%, transparent);
   backdrop-filter: blur(3px);
   text-align: center;
   animation: gt-end-in 0.6s ease both;
@@ -955,7 +1003,7 @@
 
 .gt-stage__end-text {
   max-width: 22em;
-  color: #c9d4e2;
+  color: var(--h-soft);
   font-size: 0.72rem;
   line-height: 1.5;
 }
@@ -975,24 +1023,28 @@
   cursor: pointer;
 }
 
-
 .gt-stage__buttons {
+  flex: none;
   display: inline-flex;
   gap: 0.35rem;
 }
 
-.gt-stage__button {
+.gt-stage__button,
+.gt-cmd__copy {
   padding: 0.2rem 0.6rem;
   border: 1px solid var(--h-line);
   border-radius: 6px;
   background: var(--h-raised);
   color: var(--h-ink);
   font: inherit;
+  font-size: 0.62rem;
   cursor: pointer;
 }
 
 .gt-stage__button:hover,
-.gt-stage__button:focus-visible {
+.gt-stage__button:focus-visible,
+.gt-cmd__copy:hover,
+.gt-cmd__copy:focus-visible {
   border-color: var(--h-accent);
 }
 

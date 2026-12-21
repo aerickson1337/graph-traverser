@@ -3,20 +3,22 @@
  * vertex is, and the graph draws itself. Then the real viewer fades in around
  * it, and its clip plays: another program writes, and the viewer shows it.
  *
- * The clip and its first frame's layout come from `make docs-shots`
- * (scripts/docs-shots/scenes/home.mjs writes hero.webm and hero.json). The
- * drawing uses the clip's own size as its viewBox, so a vertex lands where the
- * clip has it. Without script, or with reduced motion, the page shows the clip.
+ * The clips and their first frames' layouts come from `make docs-shots`
+ * (scripts/docs-shots/scenes/home.mjs writes hero-THEME.webm and .json), one for
+ * each scheme of the page, which can change at any time. The drawing uses the
+ * clip's own size as its viewBox, so a vertex lands where the clip has it.
+ * Without script, or with reduced motion, the page shows the clip.
  *
- * A bar over the stage says what each step and each change is, with the times
- * of hero.json. At the end, a card says so. Also, on every page: a looping clip plays only while it is on screen.
+ * The line under the stage says what each step and each change is, with the
+ * times of the clip's .json. At the end, a card says so. Also, on every page: a
+ * looping clip loads and plays only while it is on screen.
  */
 (() => {
   'use strict';
 
   const SVG = 'http://www.w3.org/2000/svg';
   const LINE = 42; // the console's line height, in the clip's pixels
-  const TOP = 280; // under the caption bar, which takes three lines on a phone
+  const TOP = 230; // so the lines are in the middle
   const STEPS = {
     1: ['What Gremlin prints', 'Your graph, as the Gremlin Console shows it: lines of ids and maps.'],
     2: ['What it means', 'The same six vertices and six edges, drawn.'],
@@ -25,6 +27,7 @@
   const LEFT = 44;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+  const scheme = () => (document.body.dataset.mdColorScheme === 'slate' ? 'dark' : 'light');
 
   const el = (name, attrs, parent) => {
     const e = document.createElementNS(SVG, name);
@@ -87,60 +90,85 @@
     figure.dataset.ready = '1';
     const video = figure.querySelector('video');
     const svg = figure.querySelector('svg');
-    const dots = [...figure.querySelectorAll('[data-step]')];
     const caption = figure.querySelector('[data-stage-caption]');
     const end = figure.querySelector('[data-stage-end]');
     const pause = figure.querySelector('[data-stage-pause]');
-    const say = (text) => { caption.querySelector('[data-step-text]').textContent = text; };
-    let run = 0;
+    const progress = figure.querySelector('[data-stage-progress]');
+    const passed = (part) => { progress.style.transform = `scaleX(${part})`; };
+    const say = (text) => {
+      const line = caption.querySelector('[data-step-text]');
+      if (line.textContent !== text) line.textContent = text; // it is read out when it changes
+    };
+    let run = 0; // goes up with each start, which ends the one before
     let cues = [];
+    let paused = still;
 
     const step = (n) => {
-      dots.forEach((d) => d.classList.toggle('is-on', Number(d.dataset.step) <= n));
       caption.querySelector('[data-step-n]').textContent = String(n);
       caption.querySelector('[data-step-title]').textContent = STEPS[n][0];
       say(STEPS[n][1]);
     };
-    const setPaused = (paused) => {
-      if (paused) video.pause(); else void video.play().catch(() => {});
+    const live = () => figure.classList.contains('is-live');
+    const setPaused = (value) => {
+      paused = value;
+      if (live() && !paused) void video.play().catch(() => {}); else video.pause();
       pause.textContent = paused ? 'Play' : 'Pause';
-      pause.setAttribute('aria-pressed', String(paused));
+    };
+    /** Waits, and stands still while the reader has paused. */
+    const hold = async (ms) => {
+      for (let left = ms; left > 0;) {
+        const from = performance.now();
+        await wait(Math.min(left, 50));
+        if (!paused) left -= performance.now() - from;
+      }
+    };
+
+    /** Gets the clip of the page's scheme, and what is known about it. */
+    const load = async () => {
+      const [layout, clip, poster] = figure.dataset[scheme()].split(/\s+/);
+      video.poster = poster;
+      video.preload = still ? 'none' : 'auto';
+      video.src = clip;
+      const res = await fetch(layout);
+      if (!res.ok) throw new Error(`${layout}: ${res.status}`);
+      return res.json();
     };
 
     // The clip plays once, then the card at its end says that it is over.
-    video.loop = false;
     video.addEventListener('timeupdate', () => {
+      if (live() && video.duration) passed(video.currentTime / video.duration);
       const cue = cues.find((c) => video.currentTime >= c.start && video.currentTime < c.end);
-      if (cue && figure.classList.contains('is-live')) say(cue.text);
+      if (cue && live()) say(cue.text);
     });
     video.addEventListener('ended', () => {
-      caption.hidden = true;
+      passed(1);
       end.hidden = false;
       pause.hidden = true;
     });
 
-    async function play(data) {
+    async function play() {
       const me = ++run;
-      const live = () => me === run;
+      const over = () => me !== run;
       end.hidden = true;
-      caption.hidden = false;
+      passed(0);
       pause.hidden = false;
-      video.pause();
-      video.currentTime = 0;
       figure.classList.remove('is-live', 'is-morph');
       figure.classList.add('is-intro');
-      await document.fonts.ready; // the console's lines are measured
-      const { rows, tokens } = draw(svg, data);
+      setPaused(false);
       step(1);
+      const [data] = await Promise.all([load(), document.fonts.ready]); // the console's lines are measured
+      if (over()) return;
+      cues = data.cues ?? [];
+      const { rows, tokens } = draw(svg, data);
       // 1. The lines come in, as the console prints them, and stay to be read.
       for (const row of rows) for (const part of row.parts) part.style.opacity = '0';
       for (const row of rows) {
-        await wait(row.prompt ? 420 : 90);
-        if (!live()) return;
+        await hold(row.prompt ? 300 : 50);
+        if (over()) return;
         for (const part of row.parts) part.style.opacity = '';
       }
-      await wait(2800);
-      if (!live()) return;
+      await hold(1500);
+      if (over()) return;
       // 2. The names fly to their vertices, and the graph draws itself.
       step(2);
       for (const t of tokens) {
@@ -149,39 +177,49 @@
         t.token.style.transform = `translate(${dx}px, ${dy}px) scale(0.66)`;
       }
       figure.classList.add('is-morph');
-      await wait(4000);
-      if (!live()) return;
+      await hold(2300);
+      if (over()) return;
       // 3. The real viewer, live.
       step(3);
       figure.classList.add('is-live');
       setPaused(false);
     }
 
-    fetch(figure.dataset.layout)
-      .then((r) => r.json())
-      .then((data) => {
-        cues = data.cues ?? [];
-        const again = () => { void play(data); };
-        figure.querySelectorAll('[data-stage-replay], [data-stage-again]').forEach((b) => { b.hidden = false; b.addEventListener('click', again); });
-        pause.addEventListener('click', () => setPaused(!video.paused));
-        caption.hidden = false;
-        if (still) {
-          figure.classList.add('is-live');
-          step(3);
-          setPaused(true);
-          return;
-        }
-        again();
-      })
-      .catch(() => { video.loop = true; figure.classList.add('is-live'); });
+    /** Shows the clip alone, from a moment in it. */
+    async function show(at) {
+      const me = ++run;
+      figure.classList.add('is-live');
+      const data = await load();
+      if (me !== run) return;
+      cues = data.cues ?? [];
+      if (at) video.currentTime = at;
+      if (end.hidden) setPaused(paused);
+    }
+
+    // Nothing that the page needs hangs on the clip: if it cannot be had, its place stays quiet.
+    const start = (how) => how.catch((e) => { console.warn('The clip did not load:', e); });
+    const again = () => start(play());
+    figure.querySelectorAll('[data-stage-replay], [data-stage-again]').forEach((b) => { b.hidden = false; b.addEventListener('click', again); });
+    pause.addEventListener('click', () => setPaused(!paused));
+    // Another scheme: the clip goes on from where it is, and the steps before it start again.
+    let shown = scheme();
+    new MutationObserver(() => {
+      if (scheme() === shown) return;
+      shown = scheme();
+      if (live()) start(show(video.currentTime)); else again();
+    }).observe(document.body, { attributes: true, attributeFilter: ['data-md-color-scheme'] });
+
+    if (!still) { again(); return; }
+    step(3);
+    pause.hidden = false;
+    start(show(0));
   }
 
-  /** A looping clip plays only while it is on screen: kinder to phones and batteries. */
+  /** A looping clip loads and plays only while it is on screen: kinder to phones and batteries. The one of the other scheme never is. */
   function onScreenOnly(video) {
     if (video.dataset.watched || !('IntersectionObserver' in window)) return;
     video.dataset.watched = '1';
     new IntersectionObserver(([entry]) => {
-      if (video.closest('.gt-stage') && (!video.closest('.is-live') || video.ended)) return;
       if (entry.isIntersecting && !still) void video.play().catch(() => {});
       else video.pause();
     }, { threshold: 0.25 }).observe(video);

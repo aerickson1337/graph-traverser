@@ -12,8 +12,8 @@ with the whole graph, a cloud of more than a thousand vertices, and end with one
 its products and its shipper. On the way you will meet each part of the screen.
 
 <figure class="gt-shot">
-  <video class="only-light" src="../assets/clips/first-look-light.webm" poster="../../assets/clips/first-look-light.webp" autoplay loop muted playsinline aria-label="A search for alfreds selects a customer. A double-click shows the customer and its six orders. Expand adds an order's products, employee and shipper. Show all brings back the whole graph, and Back returns to the customer and its orders."></video>
-  <video class="only-dark" src="../assets/clips/first-look-dark.webm" poster="../../assets/clips/first-look-dark.webp" autoplay loop muted playsinline aria-label="A search for alfreds selects a customer. A double-click shows the customer and its six orders. Expand adds an order's products, employee and shipper. Show all brings back the whole graph, and Back returns to the customer and its orders."></video>
+  <video class="only-light" src="../assets/clips/first-look-light.webm" poster="../../assets/clips/first-look-light.webp" preload="none" loop muted playsinline aria-label="A search for alfreds selects a customer. A double-click shows the customer and its six orders. Expand adds an order's products, employee and shipper. Show all brings back the whole graph, and Back returns to the customer and its orders."></video>
+  <video class="only-dark" src="../assets/clips/first-look-dark.webm" poster="../../assets/clips/first-look-dark.webp" preload="none" loop muted playsinline aria-label="A search for alfreds selects a customer. A double-click shows the customer and its six orders. Expand adds an order's products, employee and shipper. Show all brings back the whole graph, and Back returns to the customer and its orders."></video>
   <figcaption>Where we are going: find a customer, focus on it, expand one of its orders, show everything, and step back.</figcaption>
 </figure>
 

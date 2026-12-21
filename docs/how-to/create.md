@@ -62,8 +62,8 @@ shows its message, and nothing is created.
 6. Click **Create**.
 
 <figure class="gt-shot gt-shot--half">
-  <video class="only-light" src="../assets/clips/edit-connect-light.webm" poster="../../assets/clips/edit-connect-light.webp" autoplay loop muted playsinline aria-label="A drag from the small circle next to the vertex josh to the vertex ripple opens the New edge form with the label created already filled in. A weight of 0.4 is typed and Create is clicked."></video>
-  <video class="only-dark" src="../assets/clips/edit-connect-dark.webm" poster="../../assets/clips/edit-connect-dark.webp" autoplay loop muted playsinline aria-label="A drag from the small circle next to the vertex josh to the vertex ripple opens the New edge form with the label created already filled in. A weight of 0.4 is typed and Create is clicked."></video>
+  <video class="only-light" src="../assets/clips/edit-connect-light.webm" poster="../../assets/clips/edit-connect-light.webp" preload="none" loop muted playsinline aria-label="A drag from the small circle next to the vertex josh to the vertex ripple opens the New edge form with the label created already filled in. A weight of 0.4 is typed and Create is clicked."></video>
+  <video class="only-dark" src="../assets/clips/edit-connect-dark.webm" poster="../../assets/clips/edit-connect-dark.webp" preload="none" loop muted playsinline aria-label="A drag from the small circle next to the vertex josh to the vertex ripple opens the New edge form with the label created already filled in. A weight of 0.4 is typed and Create is clicked."></video>
   <figcaption>An edge from josh to ripple, drawn with the connect handle.</figcaption>
 </figure>
 

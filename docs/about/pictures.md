@@ -38,11 +38,12 @@ scripts/docs-shots/run.sh first-look debug
 3. runs `scripts/docs-shots/shots.mjs`, which drives Chrome through each scene;
 4. stops and removes all of it at the end, also when a scene fails.
 
-The home page's hero is a scene too (`scenes/home.mjs`). It records one clip in the dark
-theme, `hero.webm`, and writes `hero.json`: the clip's size, where each vertex is in its
-first frame, and the graph as the Gremlin Console prints it. The hero
-(`assets/javascripts/stage.js`) draws the console's lines, moves each name to its
-vertex, and fades into the clip at the same places.
+The home page's hero is a scene too (`scenes/home.mjs`). For each theme it records a clip,
+`hero-light.webm` and `hero-dark.webm`, and writes a `.json` next to it: the clip's size,
+where each vertex is in its first frame, and the graph as the Gremlin Console prints it.
+The hero (`assets/javascripts/stage.js`) takes the pair of the page's theme. It draws the
+console's lines, moves each name to its vertex, and fades into the clip at the same
+places.
 
 A scene is a short script in `scripts/docs-shots/scenes/`, written with the same helpers
 as the browser tests (`test/support/app.js`). It does what a person does: it searches,

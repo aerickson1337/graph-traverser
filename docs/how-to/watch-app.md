@@ -9,8 +9,8 @@ viewer open next to it, each write shows on the canvas and in the **History**, w
 old and the new value. You see what your program did, instead of what you think it did.
 
 <figure class="gt-shot">
-  <video class="only-light" src="../assets/clips/watch-live-light.webm" poster="../../assets/clips/watch-live-light.webp" autoplay loop muted playsinline aria-label="Another program writes to the graph: a vertex glows blue as a property changes, a new vertex glows green, and a vertex disappears. Each change appears as a line in the History panel."></video>
-  <video class="only-dark" src="../assets/clips/watch-live-dark.webm" poster="../../assets/clips/watch-live-dark.webp" autoplay loop muted playsinline aria-label="Another program writes to the graph: a vertex glows blue as a property changes, a new vertex glows green, and a vertex disappears. Each change appears as a line in the History panel."></video>
+  <video class="only-light" src="../assets/clips/watch-live-light.webm" poster="../../assets/clips/watch-live-light.webp" preload="none" loop muted playsinline aria-label="Another program writes to the graph: a vertex glows blue as a property changes, a new vertex glows green, and a vertex disappears. Each change appears as a line in the History panel."></video>
+  <video class="only-dark" src="../assets/clips/watch-live-dark.webm" poster="../../assets/clips/watch-live-dark.webp" preload="none" loop muted playsinline aria-label="Another program writes to the graph: a vertex glows blue as a property changes, a new vertex glows green, and a vertex disappears. Each change appears as a line in the History panel."></video>
   <figcaption>Writes from another program, seen as they happen.</figcaption>
 </figure>
 

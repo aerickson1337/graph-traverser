@@ -1,7 +1,8 @@
 {#-
   The home page (docs/index.md sets template: home.html): the hero under the
   tabs, across the whole width, then the page's own Markdown. The hero's stage
-  is drawn by assets/javascripts/stage.js; without script it shows the clip.
+  is drawn by assets/javascripts/stage.js, in the colours of the page's scheme;
+  without script it shows the clip.
 -#}
 {% extends "main.html" %}
 
@@ -12,17 +13,27 @@
       <div class="gt-hero__text">
         <p class="gt-hero__kicker"><span class="gt-hero__live" aria-hidden="true"></span>A live viewer for Apache TinkerPop graphs</p>
         <h1 id="gt-hero-title" class="gt-hero__title">Stop picturing your graph.<br><span class="gt-hero__title-accent">Open it.</span></h1>
-        <p class="gt-hero__pitch">graph-traverser puts a live Gremlin graph in your browser. Search it, follow its edges, update a property, explore its type, and watch your applications graph writes as they happen.</p>
+        <p class="gt-hero__pitch">graph-traverser puts a live Gremlin graph in your browser. Search it, follow its edges, update a property, explore its types, and watch your application's writes as they happen.</p>
         <p class="gt-hero__pitch gt-hero__pitch--small">One binary with the UI inside. Nothing to install next to it.</p>
         <div class="gt-hero__cta">
           <a class="gt-btn gt-btn--primary" href="{{ 'tutorials/first-look/' | url }}">Explore your first graph</a>
           <a class="gt-btn" href="{{ 'how-to/install/' | url }}">Install</a>
         </div>
+        <div class="gt-cmd">
+          <code class="gt-cmd__text" data-copy-text tabindex="0"><span class="gt-cmd__line">go install github.com/aerickson1337/graph-traverser@latest</span>
+<span class="gt-cmd__line">graph-traverser -url ws://localhost:8182/gremlin</span></code>
+          <button type="button" class="gt-cmd__copy" data-copy aria-live="polite" hidden>Copy</button>
+        </div>
+        <p class="gt-cmd__then">With a Gremlin Server on port 8182. Then open <a href="http://localhost:8183">localhost:8183</a>.</p>
       </div>
-      <figure class="gt-stage" data-stage data-layout="{{ 'assets/clips/hero.json' | url }}">
+      <figure class="gt-stage" data-stage
+        data-light="{{ 'assets/clips/hero-light.json' | url }} {{ 'assets/clips/hero-light.webm' | url }} {{ 'assets/clips/hero-light.webp' | url }}"
+        data-dark="{{ 'assets/clips/hero-dark.json' | url }} {{ 'assets/clips/hero-dark.webm' | url }} {{ 'assets/clips/hero-dark.webp' | url }}">
         <div class="gt-stage__frame">
-          <video class="gt-stage__video" src="{{ 'assets/clips/hero.webm' | url }}" poster="{{ 'assets/clips/hero.webp' | url }}" autoplay loop muted playsinline aria-label="TinkerPop's modern graph in graph-traverser. Another program writes to it: josh glows blue as his age changes, grace appears in green with an edge to lop, peter changes, and vadas disappears. Each change appears in the History under the graph, with the old and the new value."></video>
+          <video class="gt-stage__video" muted playsinline preload="none" aria-label="TinkerPop's modern graph in graph-traverser. Another program writes to it: josh glows blue as his age changes, grace appears in green with an edge to lop, peter changes, and vadas disappears. Each change appears in the History under the graph, with the old and the new value."></video>
+          <noscript><video class="gt-stage__video" src="{{ 'assets/clips/hero-light.webm' | url }}" poster="{{ 'assets/clips/hero-light.webp' | url }}" autoplay loop muted playsinline aria-label="TinkerPop's modern graph in graph-traverser. Another program writes to it: josh glows blue as his age changes, grace appears in green with an edge to lop, peter changes, and vadas disappears. Each change appears in the History under the graph, with the old and the new value."></video></noscript>
           <svg class="gt-stage__svg" viewBox="0 0 960 1000" aria-hidden="true" focusable="false"></svg>
+          <div class="gt-stage__progress" data-stage-progress aria-hidden="true"></div>
           <div class="gt-stage__end" data-stage-end hidden>
             <p class="gt-stage__end-title">That's your graph, live.</p>
             <p class="gt-stage__end-text">Every write shows as it happens, with the old and the new value.</p>
@@ -31,18 +42,17 @@
               <a class="gt-btn gt-btn--primary" href="{{ 'tutorials/first-look/' | url }}">Try it yourself</a>
             </p>
           </div>
-          <div class="gt-cue gt-cue--stage" data-stage-caption aria-live="polite" hidden>
+        </div>
+        <figcaption class="gt-stage__bar">
+          <span class="gt-cue" data-stage-caption aria-live="polite">
             <span class="gt-cue__step" data-step-n>1</span>
             <span class="gt-cue__body"><span class="gt-cue__title" data-step-title></span> <span data-step-text></span></span>
-          </div>
-        </div>
-        <div class="gt-stage__bar">
-          <span class="gt-stage__dots" aria-hidden="true"><i data-step="1"></i><i data-step="2"></i><i data-step="3"></i></span>
+          </span>
           <span class="gt-stage__buttons">
             <button type="button" class="gt-stage__button" data-stage-replay hidden>Replay</button>
-            <button type="button" class="gt-stage__button" data-stage-pause>Pause</button>
+            <button type="button" class="gt-stage__button" data-stage-pause hidden>Pause</button>
           </span>
-        </div>
+        </figcaption>
       </figure>
     </div>
   </section>

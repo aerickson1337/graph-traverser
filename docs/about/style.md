@@ -89,12 +89,13 @@ The alt text says what the picture shows, for a reader who cannot see it. The ca
 adds what to notice.
 
 A clip is a `<video>` for each theme, muted, looping, without sound, and with its first
-frame as poster:
+frame as poster. It says `preload="none"` and not `autoplay`: `stage.js` loads and plays
+it once it is on screen, so a reader never downloads the clip of the other theme:
 
 ```html
 <figure class="gt-shot">
-  <video class="only-light" src="../assets/clips/first-look-light.webm" poster="../../assets/clips/first-look-light.webp" autoplay loop muted playsinline aria-label="..."></video>
-  <video class="only-dark" src="../assets/clips/first-look-dark.webm" poster="../../assets/clips/first-look-dark.webp" autoplay loop muted playsinline aria-label="..."></video>
+  <video class="only-light" src="../assets/clips/first-look-light.webm" poster="../../assets/clips/first-look-light.webp" preload="none" loop muted playsinline aria-label="..."></video>
+  <video class="only-dark" src="../assets/clips/first-look-dark.webm" poster="../../assets/clips/first-look-dark.webp" preload="none" loop muted playsinline aria-label="..."></video>
   <figcaption>...</figcaption>
 </figure>
 ```

@@ -18,9 +18,9 @@ dev_addr = "127.0.0.1:8000"
 # Abort the build on any warning, such as a broken link or anchor.
 strict = true
 extra_css = ["assets/stylesheets/fonts.css", "assets/stylesheets/extra.css", "assets/stylesheets/home.css"]
-# stage.js: the home page's hero, and clips that play only on screen. rado.js:
-# the Rado graph on the 404 page.
-extra_javascript = ["assets/javascripts/stage.js", "assets/javascripts/rado.js"]
+# stage.js: the home page's hero, and clips that play only on screen. copy.js:
+# the hero's Copy button. rado.js: the Rado graph on the 404 page.
+extra_javascript = ["assets/javascripts/stage.js", "assets/javascripts/copy.js", "assets/javascripts/rado.js"]
 
 nav = [
   { "Home" = "index.md" },

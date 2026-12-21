@@ -1,0 +1,182 @@
+{
+ "width": 960,
+ "height": 1000,
+ "nodes": [
+  {
+   "id": "v:long:1",
+   "name": "marko",
+   "x": 542.9152542372881,
+   "y": 443.4971751412429,
+   "size": 34.07909604519774,
+   "color": "rgb(51,140,237)",
+   "shape": "ellipse"
+  },
+  {
+   "id": "v:long:2",
+   "name": "vadas",
+   "x": 552.0903954802259,
+   "y": 236.4011299435028,
+   "size": 34.07909604519774,
+   "color": "rgb(51,140,237)",
+   "shape": "ellipse"
+  },
+  {
+   "id": "v:long:3",
+   "name": "lop",
+   "x": 364.6553672316384,
+   "y": 391.06779661016947,
+   "size": 34.07909604519774,
+   "color": "rgb(231,102,36)",
+   "shape": "round-rectangle"
+  },
+  {
+   "id": "v:long:4",
+   "name": "josh",
+   "x": 406.59887005649716,
+   "y": 598.1638418079096,
+   "size": 34.07909604519774,
+   "color": "rgb(51,140,237)",
+   "shape": "ellipse"
+  },
+  {
+   "id": "v:long:5",
+   "name": "ripple",
+   "x": 596.6553672316384,
+   "y": 609.9604519774011,
+   "size": 34.07909604519774,
+   "color": "rgb(231,102,36)",
+   "shape": "round-rectangle"
+  },
+  {
+   "id": "v:long:6",
+   "name": "peter",
+   "x": 363.3446327683616,
+   "y": 180.03954802259886,
+   "size": 34.07909604519774,
+   "color": "rgb(51,140,237)",
+   "shape": "ellipse"
+  }
+ ],
+ "edges": [
+  {
+   "from": "v:long:1",
+   "to": "v:long:2"
+  },
+  {
+   "from": "v:long:1",
+   "to": "v:long:4"
+  },
+  {
+   "from": "v:long:1",
+   "to": "v:long:3"
+  },
+  {
+   "from": "v:long:4",
+   "to": "v:long:5"
+  },
+  {
+   "from": "v:long:4",
+   "to": "v:long:3"
+  },
+  {
+   "from": "v:long:6",
+   "to": "v:long:3"
+  }
+ ],
+ "lines": [
+  {
+   "text": "gremlin> g.V().valueMap(true)",
+   "prompt": true
+  },
+  {
+   "before": "==>[id:1, label:person, name:[",
+   "token": "marko",
+   "after": "], age:[29]]",
+   "vertex": "v:long:1"
+  },
+  {
+   "before": "==>[id:2, label:person, name:[",
+   "token": "vadas",
+   "after": "], age:[27]]",
+   "vertex": "v:long:2"
+  },
+  {
+   "before": "==>[id:3, label:software, name:[",
+   "token": "lop",
+   "after": "], lang:[java]]",
+   "vertex": "v:long:3"
+  },
+  {
+   "before": "==>[id:4, label:person, name:[",
+   "token": "josh",
+   "after": "], age:[32]]",
+   "vertex": "v:long:4"
+  },
+  {
+   "before": "==>[id:5, label:software, name:[",
+   "token": "ripple",
+   "after": "], lang:[java]]",
+   "vertex": "v:long:5"
+  },
+  {
+   "before": "==>[id:6, label:person, name:[",
+   "token": "peter",
+   "after": "], age:[35]]",
+   "vertex": "v:long:6"
+  },
+  {
+   "text": "gremlin> g.E()",
+   "prompt": true
+  },
+  {
+   "text": "==>e[7][1-knows->2]"
+  },
+  {
+   "text": "==>e[8][1-knows->4]"
+  },
+  {
+   "text": "==>e[9][1-created->3]"
+  },
+  {
+   "text": "==>e[10][4-created->5]"
+  },
+  {
+   "text": "==>e[11][4-created->3]"
+  },
+  {
+   "text": "==>e[12][6-created->3]"
+  }
+ ],
+ "cues": [
+  {
+   "start": -0.01,
+   "end": 2.62,
+   "text": "Another program writes to this graph. Nobody touches the viewer."
+  },
+  {
+   "start": 2.62,
+   "end": 6.85,
+   "text": "josh's age changes, so he glows blue. The History lists 32 → 33."
+  },
+  {
+   "start": 6.85,
+   "end": 11.28,
+   "text": "grace is added, with an edge to lop. New things glow green."
+  },
+  {
+   "start": 11.28,
+   "end": 14.91,
+   "text": "peter's age changes too: 35 → 36."
+  },
+  {
+   "start": 14.91,
+   "end": 19.11,
+   "text": "vadas is removed, with his edge. The History keeps what he was."
+  },
+  {
+   "start": 19.11,
+   "end": 22.82,
+   "text": "Every change, with the old and the new value, as it happens."
+  }
+ ]
+}

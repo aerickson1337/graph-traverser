@@ -5,55 +5,55 @@
   {
    "id": "v:long:1",
    "name": "marko",
-   "x": 563.7404440177389,
-   "y": 493.0675615364124,
-   "size": 33.663803209038946,
-   "color": "rgb(51,140,237)",
+   "x": 542.9152542372881,
+   "y": 443.4971751412429,
+   "size": 34.07909604519774,
+   "color": "rgb(31,116,209)",
    "shape": "ellipse"
   },
   {
    "id": "v:long:2",
    "name": "vadas",
-   "x": 563.9925241539136,
-   "y": 320.8939682909955,
-   "size": 33.663803209038946,
-   "color": "rgb(51,140,237)",
+   "x": 552.0903954802259,
+   "y": 236.4011299435028,
+   "size": 34.07909604519774,
+   "color": "rgb(31,116,209)",
    "shape": "ellipse"
   },
   {
    "id": "v:long:3",
    "name": "lop",
-   "x": 396.00747584608644,
-   "y": 523.8044030973224,
-   "size": 33.663803209038946,
-   "color": "rgb(231,102,36)",
+   "x": 364.6553672316384,
+   "y": 391.06779661016947,
+   "size": 34.07909604519774,
+   "color": "rgb(212,86,15)",
    "shape": "round-rectangle"
   },
   {
    "id": "v:long:4",
    "name": "josh",
-   "x": 450.5364274051026,
-   "y": 357.6251752580303,
-   "size": 33.663803209038946,
-   "color": "rgb(51,140,237)",
+   "x": 406.59887005649716,
+   "y": 598.1638418079096,
+   "size": 34.07909604519774,
+   "color": "rgb(31,116,209)",
    "shape": "ellipse"
   },
   {
    "id": "v:long:5",
    "name": "ripple",
-   "x": 457.05760690781267,
-   "y": 179.8319016045195,
-   "size": 33.663803209038946,
-   "color": "rgb(231,102,36)",
+   "x": 596.6553672316384,
+   "y": 609.9604519774011,
+   "size": 34.07909604519774,
+   "color": "rgb(212,86,15)",
    "shape": "round-rectangle"
   },
   {
    "id": "v:long:6",
    "name": "peter",
-   "x": 524.0748610259405,
-   "y": 610.1680983954806,
-   "size": 33.663803209038946,
-   "color": "rgb(51,140,237)",
+   "x": 363.3446327683616,
+   "y": 180.03954802259886,
+   "size": 34.07909604519774,
+   "color": "rgb(31,116,209)",
    "shape": "ellipse"
   }
  ],
@@ -149,33 +149,33 @@
  ],
  "cues": [
   {
-   "start": -0.01,
-   "end": 2.62,
+   "start": -0.02,
+   "end": 2.64,
    "text": "Another program writes to this graph. Nobody touches the viewer."
   },
   {
-   "start": 2.62,
-   "end": 6.86,
+   "start": 2.64,
+   "end": 6.9,
    "text": "josh's age changes, so he glows blue. The History lists 32 → 33."
   },
   {
-   "start": 6.86,
-   "end": 11.28,
+   "start": 6.9,
+   "end": 11.35,
    "text": "grace is added, with an edge to lop. New things glow green."
   },
   {
-   "start": 11.28,
-   "end": 14.91,
+   "start": 11.35,
+   "end": 15,
    "text": "peter's age changes too: 35 → 36."
   },
   {
-   "start": 14.91,
-   "end": 19.12,
+   "start": 15,
+   "end": 19.2,
    "text": "vadas is removed, with his edge. The History keeps what he was."
   },
   {
-   "start": 19.12,
-   "end": 22.82,
+   "start": 19.2,
+   "end": 22.91,
    "text": "Every change, with the old and the new value, as it happens."
   }
  ]

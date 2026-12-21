@@ -74,7 +74,7 @@ without a release, run the workflow by hand from the **Actions** tab.
 | `docs/` | the pages, as Markdown |
 | `docs/assets/shots/`, `docs/assets/clips/` | the pictures and clips, made by `make docs-shots` |
 | `docs/assets/files/` | files that the tutorials download, such as `shop.json` |
-| `docs/assets/stylesheets/`, `docs/assets/javascripts/` | the site's own styles; the home page's hero (`stage.js`), and the Rado graph of the 404 page (`rado.js`) |
+| `docs/assets/stylesheets/`, `docs/assets/javascripts/` | the site's own styles; the home page's hero (`stage.js`, and `copy.js` for its Copy button), and the Rado graph of the 404 page (`rado.js`) |
 | `docs/assets/fonts/` | the app's two typefaces, with their licenses |
 | `docs/examples/graph-admin/` | the program of the Go tutorial |
 | `docs-overrides/` | the templates of the home page, with its hero, and of the 404 page |
