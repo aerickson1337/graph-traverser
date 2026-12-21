@@ -50,7 +50,12 @@ func edgesAmong(s *session, vertices []*graph.Vertex, truncated bool) (*graph.Sn
 		return snapshot(nil, nil, truncated), nil
 	}
 	all := graph.IDs(vertices)
-	edges, err := s.edges(s.g.V(all...).OutE().Where(anon.InV().HasId(gremlingo.P.Within(all...))).Limit(maxEdges + 1))
+	// The server looks an end up in the set it made of these vertices. Given the ids
+	// instead, it goes through the whole list for each edge: 0.8 s where this takes 0.03.
+	// UNTESTED ON NEPTUNE: measured and tested on TinkerGraph (Gremlin Server 3.7.4) only.
+	// If this is slow or fails there, the form before it was
+	// OutE().Where(anon.InV().HasId(gremlingo.P.Within(all...))).
+	edges, err := s.edges(s.g.V(all...).Aggregate("these").OutE().Where(anon.InV().Where(gremlingo.P.Within("these"))).Limit(maxEdges + 1))
 	if err != nil {
 		return nil, err
 	}

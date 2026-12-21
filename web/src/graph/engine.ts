@@ -48,13 +48,30 @@ export let cy: cytoscape.Core;
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- the caller knows which kind of element it has
 export const keyOf = <K extends Key = Key>(el: { id(): string }) => el.id() as K;
 
+// Until it is mounted, the graph is there but nothing draws or styles it. A large
+// one takes a second or more to draw, for nothing while it has no places yet.
+let mounted = false;
+
 export function create(container: HTMLElement) {
-  cy = cytoscape({ container, style: look(), minZoom: 0.05, maxZoom: 4, boxSelectionEnabled: true });
+  mounted = false;
+  cy = cytoscape({ container, headless: true, styleEnabled: true, style: [], minZoom: 0.05, maxZoom: 4, boxSelectionEnabled: true });
   // The grid behind the graph moves along with it.
   cy.on('pan', () => { const { x, y } = cy.pan(); if (container.parentElement) container.parentElement.style.backgroundPosition = `${x % 80}px ${y % 80}px`; });
 }
 
-export const restyle = () => cy.style(look());
+export const restyle = () => { if (mounted) cy.style(look()); };
+
+/** Puts the graph on screen, where it has its places. */
+export function reveal() {
+  const container = $('#canvas');
+  if (!mounted) {
+    mounted = true;
+    cy.mount(container);
+    Object.assign(container, { _cyreg: { cy } }); // as before: mount() drops it, and the tests find the graph there
+    restyle();
+  }
+  container.classList.remove('blank');
+}
 
 /** Switches between the plain look and the full one, by how many edges there are. */
 export function suit(edges: number) {

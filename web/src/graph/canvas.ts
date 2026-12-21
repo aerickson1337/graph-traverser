@@ -1,16 +1,17 @@
 // Draws the graph, and turns clicks on it into actions.
 import type cytoscape from 'cytoscape';
-import { emit, on, state, type Placed } from '../model/state.ts';
+import { emit, on, saved, state, type Placed } from '../model/state.ts';
 import { missingNeighbors, select, shown } from '../model/scope.ts';
 import { caption, styleOf } from '../model/look.ts';
 import { $ } from '../lib/dom.ts';
-import { cy, create, keyOf, restyle, suit, visibleOnScreen } from './engine.ts';
-import { arrange, arrangeWanted, arranging } from './arrange.ts';
+import { cy, create, keyOf, restyle, reveal as unveil, suit, visibleOnScreen } from './engine.ts';
+import { arrange, arrangeSoon, arrangeWanted, arranging, keepPlaces, moved as movedByHand, notSoon, prepare } from './arrange.ts';
 import { busy, large, painted } from './busy.ts';
-import { fit, follow, lookAt } from './camera.ts';
+import { fit, fitted, follow, land, lookAt } from './camera.ts';
 import { connecting, startHandle } from './connect.ts';
 import { relabel, resetLabels } from './labels.ts';
 import { diffData, type Data } from './data.ts';
+import { remembered } from './memory.ts';
 import { applySelection } from './selection.ts';
 import { note } from './note.ts';
 import { place, places, returning } from './place.ts';
@@ -19,7 +20,6 @@ import type { Change, Edge, Point, VKey, Vertex } from '../model/types.ts';
 
 let syncing = false; // while we select and add things ourselves, which is not news
 let labelling: ReturnType<typeof setTimeout> | undefined;
-let rearranging: ReturnType<typeof setTimeout> | undefined;
 
 export function start() {
   create($('#canvas'));
@@ -27,6 +27,10 @@ export function start() {
   startHandle();
   watchClicks();
   cy.on('viewport', labelsLater);
+  cy.on('drag', 'node', movedByHand);
+  // Whoever scrolls or presses takes over from a view that is still on its way.
+  for (const type of ['wheel', 'pointerdown']) $('#canvas').addEventListener(type, land, { capture: true, passive: true });
+  if (!saved<unknown>('places', null)) prepare(); // a first visit will need a layout
   new ResizeObserver(() => { if (visibleOnScreen()) { follow(); if (arrangeWanted()) void arrange(); } }).observe($('#canvas'));
   $('#fit').onclick = fit;
   $('#relayout').onclick = () => arrange();
@@ -79,12 +83,13 @@ function watchClicks() {
 
 async function redraw({ refit = false, slow = false } = {}) {
   const back = refit && !state.visible;
+  if (refit) notSoon();
   if (large() && (refit || slow)) {
     busy(back ? 'Bringing back the whole graph…' : 'Updating…');
     await painted();
   }
   const known = sync([], { labels: true });
-  if (back && known) { busy(null); cy.resize(); fit(); } else if (refit) void arrange();
+  if (back && known) { notSoon(); busy(null); cy.resize(); fit(); } else if (refit) void arrange();
   else if (!arranging()) busy(null);
 }
 
@@ -144,12 +149,32 @@ function apply(want: Map<string, Data>, at: Map<string, Point>, returned: Map<st
   return { fresh, moved: added.length > 0 || gone.nonempty(), changed };
 }
 
+/** The places of the last visit, if this is the first look and they are of any use. */
+function fromLastVisit(first: boolean, vertices: Vertex[]) {
+  return first && !state.visible && visibleOnScreen() ? remembered(vertices) : new Map<string, Point>();
+}
+
+/** Shows the graph with the places it had, and finds some for what is new since. */
+function showAsLeft(fresh: VKey[]) {
+  cy.viewport(fitted());
+  cy.batch(() => { place(fresh); });
+  unveil();
+  busy(null);
+}
+
+/** An empty canvas can be used too: a double click adds a vertex. */
+function showNothing() {
+  if (state.loaded) unveil();
+  busy(null);
+}
+
 /** Makes the canvas show what it should. Returns whether nearly all of it has a place already. */
 function sync(changes: (Change | Placed)[] = [], { still = false, labels = false } = {}) {
   const now = shown();
   const first = cy.nodes().empty();
   const returned = returning();
-  const at = new Map<string, Point>([...returned, ...changes.flatMap((c) => (c.what === 'placed' ? [[c.key, c.at] as const] : []))]);
+  const known = fromLastVisit(first, now.vertices);
+  const at = new Map<string, Point>([...known, ...returned, ...changes.flatMap((c) => (c.what === 'placed' ? [[c.key, c.at] as const] : []))]);
   suit(now.edges.length);
   let result = { fresh: [] as VKey[], moved: false, changed: false };
   syncing = true;
@@ -159,16 +184,15 @@ function sync(changes: (Change | Placed)[] = [], { still = false, labels = false
   });
   syncing = false;
   const { fresh, moved } = result;
-  if (first || fresh.length > Math.max(20, cy.nodes().length / 2)) void arrange();
-  else if (moved && !still && state.prefs.autoArrange) {
-    clearTimeout(rearranging);
-    rearranging = setTimeout(() => void arrange({ keep: true }), 150);
-  }
+  if (known.size) showAsLeft(fresh);
+  else if (first || fresh.length > Math.max(20, cy.nodes().length / 2)) void arrange();
+  else if (moved && !still && state.prefs.autoArrange) arrangeSoon();
   flash(changes);
   const selectionChanged = showSelection(false, { force: moved });
   if ((labels || first || result.changed || changes.length > 0) && !selectionChanged) labelsLater();
   note(now.vertices.length, now.unconnected);
-  if (!now.vertices.length) busy(null);
+  if (!now.vertices.length) showNothing();
+  if (moved) keepPlaces();
   return returned.size > 0 && fresh.length <= now.vertices.length / 10;
 }
 

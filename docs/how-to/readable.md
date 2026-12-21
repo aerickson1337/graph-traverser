@@ -69,7 +69,13 @@ The **Labels** menu, under **Layout**, decides which vertices show a caption:
 - Press ++f++, or click **Fit**, to fit everything into the canvas.
 
 Without **Auto-arrange**, new vertices go to a free place near a neighbour, and the rest
-of the picture stays where it is. You can also drag any vertex to a new place.
+of the picture stays where it is. You can also drag any vertex to a new place. The
+browser remembers the places, so the picture is the same at your next visit, unless much
+of the graph has changed.
+
+A large graph shows a rough layout first, with the note **Tidying up…** until the better
+one is ready. You can search, click and zoom in the meantime. Dragging a vertex keeps the
+places as they are.
 
 <figure class="gt-shot" markdown="span">
   ![The Northwind graph without orders and customers, with lone vertices hidden and captions only on hover: products in clusters around their categories and suppliers.](../assets/shots/readable-tidy-light.webp#only-light){ width="1280" height="800" loading=lazy }

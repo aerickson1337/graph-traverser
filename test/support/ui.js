@@ -5,13 +5,13 @@ import { edge, serve, vertex } from './stub.js';
 
 export { expect };
 
-/** Declares a test that gets an App showing graph, and the stand-in server behind it. */
-export function ui(name, graph, run) {
+/** Declares a test that gets an App showing graph, and the stand-in server behind it. With open false, the test opens it. */
+export function ui(name, { open = true, ...graph }, run) {
   test(name, async ({ page }) => {
     const server = await serve(graph);
     const app = new App(page);
     try {
-      await app.open(`http://gt.test:${server.port}`);
+      if (open) await app.open(`http://gt.test:${server.port}`);
       await run(app, server);
       expect(app.errors).toEqual([]);
     } finally { server.close(); }

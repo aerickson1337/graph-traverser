@@ -1,6 +1,6 @@
 // Starts everything, and keeps it up to date.
 import { state, on, emit, isVertex, saved, save } from './model/state.ts';
-import { loadInfo, refresh } from './model/sync.ts';
+import { askFirst, loadInfo, refresh } from './model/sync.ts';
 import { $ } from './lib/dom.ts';
 import { start as startCanvas } from './graph/canvas.ts';
 import { arrange } from './graph/arrange.ts';
@@ -21,6 +21,8 @@ import { status } from './top/status.ts';
 const EVERY = 3000; // milliseconds between looks at a part of the graph, or after a failed one
 const WAIT = 25; // seconds the server may hold a look at the whole graph, until it changes
 const GAP = 1000; // the fewest milliseconds between looks, even while it keeps changing
+
+const asked = askFirst();
 
 on('status', status);
 on('view', views);
@@ -104,8 +106,8 @@ addEventListener('keydown', (ev) => {
 });
 
 status();
-await loadInfo();
-await refresh();
+await loadInfo(asked.info); // first, since it says what to write under the vertices
+await refresh({ asked: asked.graph });
 const pause = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
 // Keep trying while disconnected, even with auto-refresh off.
 const watching = () => !document.hidden && (state.error !== null || auto.checked);

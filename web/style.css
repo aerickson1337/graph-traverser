@@ -124,7 +124,8 @@ aside { overflow: auto; padding: 12px; }
 .spinner.small { width: 12px; height: 12px; border-width: 2px; flex: none; }
 @keyframes spin { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 4s; } }
-#busy.done { top: auto; bottom: 12px; transform: translate(-50%, 0); padding: 6px 14px; font-size: 13px; }
+#busy:is(.done, .aside) { top: auto; bottom: 12px; transform: translate(-50%, 0); padding: 6px 14px; font-size: 13px; }
+#busy.aside .spinner { width: 12px; height: 12px; border-width: 2px; }
 #busy.done .spinner { animation: none; border: 0; width: auto; height: auto; }
 #busy.done .spinner::before { content: "✓"; color: var(--added); font-weight: 700; }
 #connect-line { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

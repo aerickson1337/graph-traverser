@@ -104,6 +104,9 @@ and do not repeat these numbers.
 | Change halo | 4 s | The green or blue ring around an element that was added or changed | no |
 | Information messages | 4 s | Messages at the bottom of the page | no |
 | Error messages | 15 s | Messages at the bottom of the page, in red | no |
+| Rough layout first | above 1500 vertices and edges | The better layout replaces it when it is ready. | no |
+| Rough layout only | above 10,000 vertices and edges | The better layout would take too long. **Auto-arrange** then only finds a place for what is new. | no |
+| Places remembered | 10,000 vertices | A graph whose vertices for 90% have a place from the last visit, and about as many edges, shows without a new layout. | no |
 | Note "ready" | 1.8 s | The note at the bottom of the canvas after a layout | no |
 | Height of the bottom panels | 310 px at first, 170 px at least, 65% of the page at most | The splitter. The panels also stay within 60% of the window height. | the splitter |
 | Bottom panels open at first | window of 1500 × 900 px or more | A smaller window starts with them folded. | **History** |

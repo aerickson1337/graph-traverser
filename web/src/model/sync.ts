@@ -13,9 +13,16 @@ let lastTag: string | null = null; // of the whole graph, as the server last sen
 
 const error = (e: unknown) => { state.error = e instanceof Error ? e : new Error(String(e)); emit('status'); };
 
-export async function loadInfo() {
+/** Asks for all that the page starts with, which can be on its way while the page gets ready. */
+export function askFirst() {
+  const asked = { info: get('info'), graph: getGraph(null) };
+  for (const p of Object.values(asked)) p.catch(() => undefined); // who waits for it later hears of it
+  return asked;
+}
+
+export async function loadInfo(asked = get('info')) {
   try {
-    state.info = await get('info');
+    state.info = await asked;
     state.error = state.info.connected ? null : new Error(state.info.error);
   } catch (e) { error(e); return; }
   emit('status');
@@ -28,20 +35,21 @@ const loadedIds = () => [...state.vertices.values()].map((v) => v.id);
  * different. wait lets the server hold the request for that many seconds,
  * until the graph is not as it was; it works for the whole graph only. An
  * answer that comes when still() is false, such as after auto-refresh was
- * turned off, is dropped.
+ * turned off, is dropped. asked is a request for the whole graph made before.
  */
-export async function refresh({ quiet = false, full = false, wait = 0, still = (): boolean => true } = {}) {
+export async function refresh({ quiet = false, full = false, wait = 0, still = (): boolean => true, asked = undefined as ReturnType<typeof getGraph> | undefined } = {}) {
   for (;;) {
     const started = epoch;
     const known = state.partial && !full; // a large graph: look only at what is loaded
     let res: Look;
     const sent = Date.now();
     try {
-      res = known ? await postText('subgraph', { ids: loadedIds() }) : await getGraph(full ? null : lastTag, wait);
+      res = known ? await postText('subgraph', { ids: loadedIds() }) : await (asked ?? getGraph(full ? null : lastTag, wait));
     } catch (e) {
       error(e);
       return false;
     }
+    asked = undefined;
     if (started !== epoch) continue;
     if (!still()) return true;
     const wasDown = state.error !== null;

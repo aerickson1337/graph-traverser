@@ -156,6 +156,8 @@ address, such as `/northwind/` and `/shop/`, keep their own, apart from the them
   history strip goes;
 - the colour and shape of each label, and the captions you chose;
 - the **Layout** settings;
+- where each vertex was, so the graph is there at once, as you left it. The browser keeps
+  a hash of each vertex's id and label, not the id or the label;
 - the saved searches, and the last 100 queries of the console;
 - the hidden columns of each table.
 

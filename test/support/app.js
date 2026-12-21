@@ -25,7 +25,7 @@ export class App {
     await this.page.waitForFunction(() => {
       const el = document.querySelector('#canvas');
       const cy = el._cyreg?.cy;
-      return !el.matches('.blank, .waiting') && cy?.nodes().length > 0 && !cy.animated() && !cy.nodes().is(':animated');
+      return !el.matches('.blank, .waiting') && !document.querySelector('#busy.aside:not([hidden])') && cy?.nodes().length > 0 && !cy.animated() && !cy.nodes().is(':animated');
     }, null, { timeout: 30_000 });
     await this.page.waitForTimeout(150);
   }
