@@ -201,6 +201,26 @@ func TestReading(t *testing.T) {
 	if f := must(db.Search(ctx, graph.Query{Text: "hub", Terms: []graph.Term{{Key: "name", Op: graph.OpMore, Value: "3"}}}, 10))(t); len(f.Vertices) != 0 {
 		t.Errorf("text is more than a number: %+v", f)
 	}
+	// Dates and numbers are found by what the viewer shows, not by how Java writes them.
+	script(t, db, "g.addV('order').property('at', new Date(836438400000L)).property('price', 12.0d).property('label', 5).iterate()") // 1996-07-04
+	for _, c := range []struct {
+		want int
+		q    graph.Query
+	}{
+		{1, graph.Query{Text: "1996-07"}},
+		{1, graph.Query{Terms: []graph.Term{{Key: "at", Op: graph.OpContains, Value: "1996-07-04"}}}},
+		{1, graph.Query{Terms: []graph.Term{{Key: "at", Op: graph.OpIs, Value: "1996-07-04t00:00:00.000z"}}}},
+		{1, graph.Query{Terms: []graph.Term{{Key: "at", Op: graph.OpIs, Value: "1996-07-04T00:00:00.000Z"}}}},
+		{0, graph.Query{Terms: []graph.Term{{Key: "at", Op: graph.OpIs, Value: "1996-07-04"}}}},
+		{0, graph.Query{Terms: []graph.Term{{Key: "at", Op: graph.OpContains, Value: "1996-08"}}}},
+		{1, graph.Query{Terms: []graph.Term{{Key: "price", Op: graph.OpIs, Value: "12"}}}},
+		{0, graph.Query{Terms: []graph.Term{{Key: "label", Op: graph.OpMore, Value: "3"}}}}, // not the property of that name
+	} {
+		if f := must(db.Search(ctx, c.q, 10))(t); len(f.Vertices) != c.want {
+			t.Errorf("%+v found %d vertices, not %d", c.q, len(f.Vertices), c.want)
+		}
+	}
+	script(t, db, "g.V().hasLabel('order').drop().iterate()")
 	s = must(db.Subgraph(ctx, nil, hits.Vertices[0].ID, 4))(t)
 	if !s.Truncated || len(s.Vertices) != 5 || len(s.Edges) != 4 {
 		t.Errorf("expand gave %d, %d, %v", len(s.Vertices), len(s.Edges), s.Truncated)

@@ -126,6 +126,7 @@ function apply(want: Map<string, Data>, at: Map<string, Point>, returned: Map<st
   // An edge cannot be given other ends, so one whose id was used again is replaced.
   const stays = (el: cytoscape.SingularElementArgument) => { const d = want.get(el.id()); return d && d.source === el.data('source') && d.target === el.data('target'); };
   const gone = cy.elements().filter((el) => !stays(el));
+  if (state.visible) gone.nodes().forEach((n) => { places.left.set(n.id(), { ...n.position() }); });
   gone.remove();
   gone.forEach((el) => { applied.delete(el.id()); });
   let changed = gone.nonempty();

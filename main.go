@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"runtime/debug"
 	"strings"
 	"syscall"
 
@@ -25,7 +26,17 @@ var (
 	goLicenses string
 )
 
+// version is set by make build and make release.
 var version = "dev"
+
+// builtVersion is the version, or the one that Go knows: go install and go build in
+// a clone set none, but Go notes the release or the commit.
+func builtVersion() string {
+	if info, ok := debug.ReadBuildInfo(); ok && version == "dev" && strings.HasPrefix(info.Main.Version, "v") {
+		return info.Main.Version
+	}
+	return version
+}
 
 // licenses prints this program's license, then those of the code built into it, which
 // they require to come with every copy.

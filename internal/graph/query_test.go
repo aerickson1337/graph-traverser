@@ -38,3 +38,31 @@ func TestBound(t *testing.T) {
 		}
 	}
 }
+
+func TestDateSpan(t *testing.T) {
+	for text, want := range map[string][2]string{
+		"1996":                     {"1996-01-01T00:00:00Z", "1997-01-01T00:00:00Z"},
+		"1996-12":                  {"1996-12-01T00:00:00Z", "1997-01-01T00:00:00Z"},
+		"1996-07-04":               {"1996-07-04T00:00:00Z", "1996-07-05T00:00:00Z"},
+		"1996-07-04t09:30":         {"1996-07-04T09:30:00Z", "1996-07-04T09:31:00Z"},
+		"1996-07-04T09:30:15.250Z": {"1996-07-04T09:30:15.25Z", "1996-07-04T09:30:15.251Z"},
+	} {
+		from, to, ok := DateSpan(text)
+		if got := [2]string{from.Format(time.RFC3339Nano), to.Format(time.RFC3339Nano)}; !ok || got != want {
+			t.Errorf("%s: %v, %v", text, got, ok)
+		}
+	}
+	for _, text := range []string{"", "12", "1996-13", "07-04", "Chai", "1996-07-04 "} {
+		if _, _, ok := DateSpan(text); ok {
+			t.Errorf("%q is a date", text)
+		}
+	}
+}
+
+func TestExact(t *testing.T) {
+	for text, want := range map[string]bool{"12": true, "-1.5": true, "2026-01-31T09:30:00Z": true, "2026-01-31": false, "Chai": false} {
+		if _, ok := (Term{Value: text}).Exact(); ok != want {
+			t.Errorf("%s: %v", text, ok)
+		}
+	}
+}

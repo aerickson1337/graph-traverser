@@ -74,11 +74,12 @@ Hiding changes only the canvas. The graph keeps the elements.
 ## Step back
 
 - Press ++b++, or click **Back**, to return to what the canvas showed before the last
-  Focus, double-click, **Show only these** or **Show all**. **Expand** and **Hide** add
-  to the step you are in, and make no step of their own. The viewer remembers 50 steps.
+  **Focus**, double-click, **Expand**, **Hide**, **Show only these** or **Show all**. The
+  viewer remembers 50 steps.
 - Press ++s++, or click **Show all**, to show every loaded vertex again.
 
-Vertices return to where they were before you narrowed the canvas.
+Vertices return to where they were before you narrowed the canvas. A step back over
+**Expand** or **Hide** moves nothing else.
 
 ## Related
 

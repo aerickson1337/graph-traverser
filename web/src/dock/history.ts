@@ -81,11 +81,17 @@ function draw() {
   drawTimeline(range, chosen?.batch);
 }
 
+/** The local time, as in the names of the server's files: 20261231-235959. */
+function stamp(d: Date) {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}${two(d.getSeconds())}`;
+}
+
 function download() {
   const { start, batches } = state.history;
   const iso = (t: number | null | undefined) => (t ? new Date(t).toISOString() : t);
   const bare = (el: Element | undefined) => el && { id: el.id, label: el.label, ...('out' in el && { out: el.out, in: el.in }), props: el.props };
-  saveFile(`history-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}.json`, JSON.stringify({
+  saveFile(`history-${stamp(new Date())}.json`, JSON.stringify({
     from: iso(start), to: iso(Date.now()),
     notWatched: state.history.gapsUntil(Date.now(), 'not watching').map((g) => ({ from: iso(g.from), to: iso(g.to), why: g.why })),
     changes: batches.toReversed().flatMap((b) => b.changes.map((c) => ({ seen: iso(b.at), notBefore: iso(b.since), byYou: b.you, what: c.what, kind: isVertex(c.key) ? 'vertex' : 'edge', name: c.name, before: bare(c.before), after: bare(c.after) }))),

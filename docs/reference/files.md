@@ -7,7 +7,7 @@ history file and the CSV file of the Table view.
 |---|---|---|---|
 | [Graph](#graph-graphson) | **Export** | **Import**, and TinkerPop's `g.io()` | `graph-YYYYMMDD-HHMMSS.json` |
 | [Schema](#schema-file) | **Export schema** | **Generate test data…** | `schema-YYYYMMDD-HHMMSS.json` |
-| [History](#history-file) | **Save as file** in the History panel | nothing in the viewer | `history-YYYY-MM-DDTHH-MM-SS.json` |
+| [History](#history-file) | **Save as file** in the History panel | nothing in the viewer | `history-YYYYMMDD-HHMMSS.json` |
 | [CSV](#csv) | **Export CSV** in the Table view | nothing in the viewer | `{label}.csv` |
 
 The time in the names of the graph and the schema files is the local time of the computer
@@ -86,7 +86,7 @@ The file has no form for values of type `other`, which the viewer cannot read, n
 `java.time.Duration`. When the graph holds such values, **Export** asks first:
 
 > **Some values cannot be exported**
-> The file has no form for N values of types that the viewer cannot read, in
+> The file has no form for N values of these types, in
 > `{label.key, …}`. Export everything else?
 
 **Export without them** writes the file without those properties. Through the API, this

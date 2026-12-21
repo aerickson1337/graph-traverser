@@ -72,6 +72,7 @@ const PATTERNS: Record<string, [RegExp, string]> = {
   bigint: [/^-?\d+$/, 'Whole numbers only'],
   bigdecimal: [DECIMAL, 'Not a number'],
   uuid: [/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i, 'Not a UUID'],
+  bytes: [/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/, 'Bytes are written in Base64, such as aGVsbG8='],
 };
 
 function scalar(type: string, text: string): Value {
@@ -82,8 +83,12 @@ function scalar(type: string, text: string): Value {
   if (type === 'date') return date(s);
   const [pattern, problem] = PATTERNS[type] ?? [/^/, ''];
   if (!pattern.test(s)) throw new Error(problem);
+  if ((type === 'float' || type === 'double') && tooLarge(type, s)) throw new Error(`Too large for ${type}. Try ${type === 'float' ? 'double' : 'bigdecimal'}`);
   return { t: type, v: type === 'uuid' ? s.toLowerCase() : s } as Value;
 }
+
+/** Whether a number becomes infinite in this type, though it was not written so. */
+const tooLarge = (type: 'float' | 'double', s: string) => /\d/.test(s) && !Number.isFinite(type === 'float' ? Math.fround(Number(s)) : Number(s));
 
 function integer(type: Int, s: string): Value {
   if (!/^[+-]?\d+$/.test(s)) throw new Error('Whole numbers only');

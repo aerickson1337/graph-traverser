@@ -28,6 +28,11 @@ export function readRows(rows: Row[]): Prop[] | null {
   return ok ? props : null;
 }
 
+/** Whether a property is there more than once, which only a vertex can have. */
+export const repeats = (props: Prop[]) => new Set(props.map((p) => p.key)).size !== props.length;
+
+export const ONE_VALUE = 'An edge can hold only one value per property name.';
+
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 
 /** The box for a value: a list for booleans, one line for most types, and more for text. */
@@ -86,7 +91,7 @@ function rowEditor(r: Row, { kind, label, changed, locked = false }: Opts, remov
   box.append(h('div', { class: 'head' }, name, type,
     !locked && h('button', { class: 'icon', title: 'Remove this property', 'aria-label': `Remove ${called}`, onclick: removed }, '×')), valueBox);
   if (r.meta?.length) box.append(h('div', { class: 'meta' }, r.meta.map((m) => h('span', {}, `${m.key}: ${show(m.value)}`))));
-  if (r.orig?.t === 'other') box.append(h('div', { class: 'meta' }, 'A type that the viewer cannot read, shown as text. Saving leaves it as it is.'));
+  if (r.orig?.t === 'other') box.append(h('div', { class: 'meta' }, 'A type that the viewer can only show, as text. Saving leaves it as it is.'));
   if (r.error) box.append(h('div', { class: 'error' }, r.error));
   return box;
 }

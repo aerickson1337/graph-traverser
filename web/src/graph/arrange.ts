@@ -108,6 +108,7 @@ const among = (points: Map<string, Point>) => cy.nodes().filter((n) => points.ha
 
 function settle(points: Map<string, Point>, blank: boolean) {
   if (state.visible) places.scattered = true;
+  places.left.clear();
   land();
   if (!blank) stay(points);
   if (calm || blank || cy.nodes().length > 400) {

@@ -23,7 +23,7 @@ These keys work on the whole page, with these exceptions:
 | ++a++ | **Arrange**: lays the graph out again. | Graph view |
 | ++e++ | **Expand**: adds the neighbours of the selected vertex. | One vertex is selected, and the canvas shows part of the loaded graph or the graph is larger than the limit. |
 | ++c++ | **Connect**: starts a new edge at the selected vertex. The next vertex you click is its other end. Opens the Graph view. | One vertex is selected. Not in a read-only viewer. |
-| ++b++ | **Back**: shows what the canvas showed before the last Focus or **Show all**. | Graph view |
+| ++b++ | **Back**: shows what the canvas showed before the last step, such as Focus, **Expand**, **Hide** or **Show all**. | Graph view |
 | ++s++ | **Show all**: shows every loaded vertex again. | Graph view, while the canvas shows part of the loaded graph |
 | ++delete++ or ++backspace++ | Deletes what is selected, after a confirmation. | Something is selected. Not in a read-only viewer. |
 | ++escape++ | In a field: leaves the field. Elsewhere: cancels the form for a new vertex or edge. With no form open, it clears the selection. | Always |

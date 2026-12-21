@@ -3,6 +3,7 @@ package graph
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -36,12 +37,49 @@ func (t Term) Bound() (any, error) {
 	if f, err := strconv.ParseFloat(t.Value, 64); err == nil {
 		return f, nil
 	}
-	for _, layout := range []string{time.RFC3339, "2006-01-02"} {
-		if d, err := time.Parse(layout, t.Value); err == nil {
+	for _, layout := range []string{time.RFC3339, time.DateOnly} {
+		if d, err := time.Parse(layout, strings.ToUpper(t.Value)); err == nil {
 			return d, nil
 		}
 	}
 	return nil, fmt.Errorf("%s%s%s: %q is not a number or a date", t.Key, t.Op, t.Value, t.Value)
+}
+
+// Exact returns the number or the moment that OpIs asks for, if the value is one. A
+// date alone is not: the viewer writes dates with their time.
+func (t Term) Exact() (any, bool) {
+	bound, err := t.Bound()
+	if _, date := bound.(time.Time); date {
+		return bound, len(t.Value) > len(time.DateOnly)
+	}
+	return bound, err == nil
+}
+
+// DateSpan returns the time that the start of a date stands for, as the viewer writes
+// dates: all of July for 1996-07. It ends before to.
+func DateSpan(text string) (from, to time.Time, ok bool) {
+	text = strings.ToUpper(text)
+	for _, s := range []struct {
+		layout              string
+		years, months, days int
+		rest                time.Duration
+	}{
+		{"2006", 1, 0, 0, 0},
+		{"2006-01", 0, 1, 0, 0},
+		{time.DateOnly, 0, 0, 1, 0},
+		{"2006-01-02T15", 0, 0, 0, time.Hour},
+		{"2006-01-02T15:04", 0, 0, 0, time.Minute},
+		{"2006-01-02T15:04:05", 0, 0, 0, time.Second},
+		{"2006-01-02T15:04:05.000Z", 0, 0, 0, time.Millisecond},
+	} {
+		if len(s.layout) != len(text) {
+			continue // Parse takes more than the layout says, such as fractions of a second
+		}
+		if start, err := time.Parse(s.layout, text); err == nil {
+			return start, start.AddDate(s.years, s.months, s.days).Add(s.rest), true
+		}
+	}
+	return from, to, false
 }
 
 // Validate reports what is wrong with the query, if anything.

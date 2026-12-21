@@ -1,6 +1,7 @@
 // Keeps the state in step with the graph: reads, and the results of our own writes.
 import { element, emit, isVertex, state, toEdge, toVertex, type Placed } from './state.ts';
 import { caption, edgeTitle, nameOf } from './look.ts';
+import { forServer } from './query.ts';
 import { compare, joined, type Loaded } from './diff.ts';
 import { get, getGraph, post, postText } from '../lib/api.ts';
 import type * as api from '../api.gen.ts';
@@ -123,7 +124,9 @@ export async function fetchMore(ids: Value[], around?: Value): Promise<boolean> 
 export type Hit = Vertex | (Edge & { title?: string });
 
 /** Searches the whole graph. */
-export async function findRemote(query: api.Query): Promise<Hit[]> {
+export async function findRemote(typed: api.Query): Promise<Hit[]> {
+  const query = forServer(typed);
+  if (!query) return [];
   const found = await post('search', query);
   const ends = new Map(found.ends.map(toVertex).map((v) => [v.key, caption(v)]));
   const title = (e: Edge) => edgeTitle(ends.get(e.from) ?? '?', e.label, ends.get(e.to) ?? '?');

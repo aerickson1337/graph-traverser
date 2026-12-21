@@ -86,7 +86,7 @@ the original's edges.
 | **Give it a label first.** | The **Label** field is empty. | Type a label. |
 | **An edge can hold only one value per property name.** | You saved an edge with two rows of the same name. | Remove one of them. |
 | The database refuses the id | The graph accepts only another kind of id. | Choose another **Id type**, or leave the id empty. |
-| **Not copied, because the viewer cannot read the type: …** | **Duplicate** left out properties of a type that the viewer cannot read. | Add them with Gremlin, if you need them. |
+| **Not copied, because the viewer can only show values of this type: …** | **Duplicate** left out properties of a type that the viewer cannot write, such as `null`. | Add them with Gremlin, if you need them. |
 
 ## Related
 

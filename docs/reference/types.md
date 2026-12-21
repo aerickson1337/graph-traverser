@@ -48,6 +48,8 @@ fit its type gets a message under its row, in red, and nothing is saved.
 | `Too large for long` | `long` | The number is out of the range of a long. |
 | `Not a number` | `float`, `double`, `bigdecimal` | The value is not a number. `bigdecimal` does not take `NaN` or `Infinity`. |
 | `true or false` | `bool` | The value is not `true` or `false`. |
+| `Too large for float. Try double` | `float`, `double` | The number is out of the range of the type. |
+| `Bytes are written in Base64, such as aGVsbG8=` | `bytes` | The value is not Base64. |
 | `Not a UUID` | `uuid` | The value is not a UUID. |
 | `Use a UTC time like 2026-01-31T09:30:00Z` | `date` | The browser cannot read the value as a time. |
 | `Not valid JSON. Example: ["a", "b"]` | `list`, `set` | The value is not JSON. |
@@ -132,12 +134,12 @@ More rules:
 | Type | Means | In the editor |
 |---|---|---|
 | `null` | The property holds a null value. | Shown as `null`. The value and the type cannot be changed. |
-| `other` | A value of a type that the viewer cannot read, such as a `java.time.Instant`. Its text comes from the Gremlin server. | Shown as text with the note "A type that the viewer cannot read, shown as text. Saving leaves it as it is." The value and the type cannot be changed. |
+| `other` | A value of a type that the viewer cannot read, such as a `java.time.Instant`. Its text comes from the Gremlin server. | Shown as text with the note "A type that the viewer can only show, as text. Saving leaves it as it is." The value and the type cannot be changed. |
 
 A `java.time.Duration` also shows as `other`, as text such as `PT1H30M`.
 
 **Duplicate** and **Create it again…** do not copy values of type `null` or `other`. A
-message names the properties that they leave out. The types that the viewer cannot read are listed in
+message names the properties that they leave out. The types are listed in
 [Compatibility](compatibility.md).
 
 Inside a `list`, `set` or `map`, an item can be `null`.

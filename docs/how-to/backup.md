@@ -24,7 +24,7 @@ a file from `g.io()` loads into the viewer.
 The browser downloads a file named like `graph-20261219-093000.json`. It holds the whole
 graph, also the part that is not loaded when the graph is larger than the limit.
 
-If some values have a Java type that the viewer cannot read, the dialog **Some values
+If some values have a Java type that the file has no form for, the dialog **Some values
 cannot be exported** names their properties. Click **Export without them** to save
 everything else, or **Cancel**.
 

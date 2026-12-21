@@ -43,34 +43,70 @@ func (db *DB) Search(ctx context.Context, q graph.Query, limit int) (*graph.Foun
 
 func anywhere(t *gremlingo.GraphTraversal, text string) *gremlingo.GraphTraversal {
 	has := gremlingo.TextP.Containing(strings.ToLower(text))
-	return t.Or(
+	tests := []any{
 		anon.Label().ToLower().Is(has),
 		anon.Id().AsString().ToLower().Is(has),
 		anon.Properties().Value().AsString().ToLower().Is(has),
 		anon.Properties().Key().ToLower().Is(has),
-	)
+	}
+	if from, to, ok := graph.DateSpan(text); ok {
+		tests = append(tests, anon.Properties().Value().Is(gremlingo.P.Between(from, to)))
+	}
+	return t.Or(tests...)
 }
 
-// fits is true for elements that a valid term is true for.
+// fits is true for elements that a valid term is true for. It has to agree with
+// web/src/model/query.ts, which searches what is loaded.
 func fits(t graph.Term) *gremlingo.GraphTraversal {
-	value := anon.Properties(t.Key).Value()
-	if t.Op == graph.OpMore || t.Op == graph.OpLess {
-		bound, _ := t.Bound()
-		if t.Op == graph.OpMore {
-			return value.Is(gremlingo.P.Gt(bound))
-		}
-		return value.Is(gremlingo.P.Lt(bound))
-	}
-	text := value.AsString()
 	switch t.Key {
 	case "label":
-		text = anon.Label()
+		return named(anon.Label(), t)
 	case "id":
-		text = anon.Id().AsString()
+		return named(anon.Id().AsString(), t)
 	}
+	value := func() *gremlingo.GraphTraversal { return anon.Properties(t.Key).Value() }
+	bound, _ := t.Bound()
+	switch t.Op {
+	case graph.OpMore:
+		return value().Is(gremlingo.P.Gt(bound))
+	case graph.OpLess:
+		return value().Is(gremlingo.P.Lt(bound))
+	}
+	// Gremlin writes numbers and dates as Java does, 12.0 and Thu Jul 04, and the viewer
+	// as 12 and 1996-07-04. So these are compared as what they are, too.
+	like := text(value().AsString(), t)
+	if same := asItself(t); same != nil {
+		return anon.Or(like, value().Is(same))
+	}
+	return like
+}
+
+// named compares a label or an id. They are text, which has no order.
+func named(name *gremlingo.GraphTraversal, t graph.Term) *gremlingo.GraphTraversal {
+	if t.Op == graph.OpMore || t.Op == graph.OpLess {
+		return anon.Not(anon.Identity())
+	}
+	return text(name, t)
+}
+
+func text(have *gremlingo.GraphTraversal, t graph.Term) *gremlingo.GraphTraversal {
 	want := strings.ToLower(t.Value)
 	if t.Op == graph.OpIs {
-		return text.ToLower().Is(want)
+		return have.ToLower().Is(want)
 	}
-	return text.ToLower().Is(gremlingo.TextP.Containing(want))
+	return have.ToLower().Is(gremlingo.TextP.Containing(want))
+}
+
+// asItself is what a number or a date has to be to fit, or nil if the term names none.
+func asItself(t graph.Term) gremlingo.Predicate {
+	if t.Op == graph.OpIs {
+		if exact, ok := t.Exact(); ok {
+			return gremlingo.P.Eq(exact)
+		}
+		return nil
+	}
+	if from, to, ok := graph.DateSpan(t.Value); ok {
+		return gremlingo.P.Between(from, to)
+	}
+	return nil
 }

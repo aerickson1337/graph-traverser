@@ -106,7 +106,29 @@ func TestFrameAncestorsOption(t *testing.T) {
 	if err != nil || len(opt.server.FrameAncestors) != 2 || opt.server.FrameAncestors[1] != "https://admin.example.com" {
 		t.Fatalf("from the environment: %+v, %v", opt, err)
 	}
+	if _, err := parseOptions([]string{"-frame-ancestors", "self"}); err == nil || !strings.Contains(err.Error(), `"'self'"`) {
+		t.Errorf("self without its quotes: %v", err)
+	}
 	if _, err := parseOptions([]string{"-frame-ancestors", "https://a.example;script-src"}); err == nil {
 		t.Error("a ; gave no error")
+	}
+}
+
+func TestHealthAddress(t *testing.T) {
+	for listen, want := range map[string]string{
+		"127.0.0.1:8183":    "127.0.0.1:8183",
+		"192.168.1.25:8183": "192.168.1.25:8183",
+		"box:8183":          "box:8183",
+		":8183":             "127.0.0.1:8183",
+		"0.0.0.0:8183":      "127.0.0.1:8183",
+		"[::]:8183":         "127.0.0.1:8183",
+		"[::1]:8183":        "[::1]:8183",
+	} {
+		if got, err := healthAddress(listen); err != nil || got != want {
+			t.Errorf("%s: %s, %v", listen, got, err)
+		}
+	}
+	if _, err := healthAddress("8183"); err == nil {
+		t.Error("an address without a port gave no error")
 	}
 }

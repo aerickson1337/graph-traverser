@@ -171,8 +171,8 @@ Now press ++b++, the key of **Back**. The canvas shows the customer, its orders 
 the order's neighbours again: what it showed before **Show all**.
 
 **Back** remembers each time the canvas was narrowed or widened, by **Focus**, a
-double-click, **Show all** and other ways. **Expand** does not make a step of its own: it
-adds to the step you are in.
+double-click, **Expand**, **Hide**, **Show all** and other ways. Press ++b++ once more, and
+the canvas is as it was before you expanded the order.
 
 Press ++s++ again to see the whole graph.
 

@@ -40,7 +40,8 @@ The viewer completes the address that you give it:
 | `http://db:8182` | `ws://db:8182/gremlin` |
 | `https://db:8182` | `wss://db:8182/gremlin` |
 | `wss://db:8182/custom` | `wss://db:8182/custom` |
-| `db` | `ws://db/gremlin`, on port 80. Give the port. |
+| `db` | `ws://db:8182/gremlin` |
+| `ws://db` | `ws://db/gremlin`, on port 80: with a scheme, the port is that of the scheme. |
 | nothing | `ws://localhost:8182/gremlin` |
 
 Any other scheme stops the viewer with `-url must start with ws:// or wss://`.
@@ -189,7 +190,7 @@ it still running?**
 | The banner says `connection refused` | No server listens at that host and port. | Check the port, and that the server runs. |
 | The banner says `no such host` | The host name is wrong, or this machine cannot resolve it. | Check the name, or give an IP address. |
 | The banner says `The traversal source [g] for alias [g] is not configured on the server.` | The server has no source named `g`. `/api/info` still says `"connected":true`. | Give the right name with `-source`. |
-| `-url db.example.com` does not connect | Without a port, the viewer uses port 80. | Give the port: `-url db.example.com:8182`. |
+| `-url ws://db.example.com` does not connect | A URL with a scheme and no port means port 80, or 443 for `wss://`. | Give the port: `-url ws://db.example.com:8182`. |
 | The banner mentions a certificate | The server's certificate is self-signed, or from an authority that the viewer does not know. | Trust the authority, as in [Use TLS](#use-tls). |
 | The banner mentions authentication | The user name or password is wrong, or `GRAPH_TRAVERSER_PASSWORD` is not exported. | Check both. Run `export GRAPH_TRAVERSER_PASSWORD` again. |
 | Queries stop with `no answer from the Gremlin server after …` | The query took longer than the timeout. | Use a longer `-query-timeout`. |

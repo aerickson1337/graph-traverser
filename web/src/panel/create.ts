@@ -9,7 +9,7 @@ import { isEditable } from '../lib/value.ts';
 import { fromText } from '../lib/parse.ts';
 import { startConnect, stopConnect } from '../graph/connect.ts';
 import { endsOf, pane } from './parts.ts';
-import { readRows, rowList, suggest, toRow, type RowList } from './properties.ts';
+import { ONE_VALUE, readRows, repeats, rowList, suggest, toRow, type RowList } from './properties.ts';
 import type * as api from '../api.gen.ts';
 import type { Element, Kind, Point, Row, VKey } from '../model/types.ts';
 
@@ -54,7 +54,7 @@ export function newVertex({ at, copy, label: asked }: { at?: Point; copy?: Eleme
 /** The properties of an element as new ones, but for those of a type that cannot be written. */
 function copyRows(el: Element): Row[] {
   const left = el.props.filter((p) => !isEditable(p.value.t)).map((p) => p.key);
-  if (left.length) toast(`Not copied, because the viewer cannot read the type: ${left.join(', ')}.`, 'error');
+  if (left.length) toast(`Not copied, because the viewer can only show values of this type: ${left.join(', ')}.`, 'error');
   return el.props.filter((p) => isEditable(p.value.t)).map((p) => ({ ...toRow(p), id: undefined, isNew: true }));
 }
 
@@ -89,6 +89,7 @@ function drawNewVertex(m: Making & { kind: 'vertex' }) {
 async function create(m: Making) {
   const props = readRows(m.rows);
   if (!props) { m.list?.redraw(); return; }
+  if (m.kind === 'edge' && repeats(props)) { toast(ONE_VALUE, 'error'); return; }
   if (!m.label.trim()) { toast('Give it a label first.', 'error'); focusLabel(); return; }
   try {
     const id = m.id.trim() ? fromText(m.idType, m.id.trim()) : undefined;

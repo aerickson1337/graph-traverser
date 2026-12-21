@@ -65,15 +65,14 @@ text holds digits.
 | `float`, `double`, `bigdecimal` | a number, such as `-1.5` | numbers |
 | `date` | `YYYY-MM-DD`, such as `2026-01-31`, or a time with a zone, such as `2026-01-31T09:30:00Z` | times. `YYYY-MM-DD` is midnight UTC. |
 
-A bound that is not a number or a date matches nothing. On a graph larger than the
-limit, the server also refuses it, and the viewer shows an error.
+A bound that is not a number or a date matches nothing, and neither do `label:>…` and
+`id:>…`. A time without a zone is in the time zone of your browser.
 
 To find values in a range, give two terms: `age:>30 age:<40`.
 
 !!! tip
-    For dates and numbers, use `:>` and `:<`. A text match with `:` or `:=` compares
-    the value as text, and that text can differ between the loaded part of the graph and
-    the rest.
+    `:` finds a date by its start, so `shipped:1996-07` finds all of July 1996. Other
+    parts of a date, such as `07-04`, are only found in the loaded part of the graph.
 
 ### Quotes
 

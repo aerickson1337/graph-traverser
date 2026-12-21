@@ -49,6 +49,42 @@ ui('a double click shows only that vertex and its neighbors, and Back goes back'
   await expect(app.page.locator('#show-all'), 'all is shown').toBeDisabled();
 });
 
+ui('Back undoes Expand and Hide, one at a time, and moves nothing else', people(), async (app) => {
+  const places = () => app.page.evaluate(() => Object.fromEntries([...document.querySelector('#canvas')._cyreg.cy.nodes()].map((n) => [n.data('text').split(' ')[0], n.position()])));
+  const back = app.page.locator('#back');
+  await app.doubleClickOn('Ada');
+  await app.settled();
+  const focused = await places();
+  await app.clickOn('Ben');
+  await app.page.keyboard.press('e');
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
+  await app.page.keyboard.press('e'); // nothing is left to add, so this is no step
+  const expanded = await places();
+  await app.clickOn('Core');
+  await app.button('Hide').click();
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Cy']);
+  await back.click();
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
+  expect(await places(), 'what was hidden is where it was').toEqual(expanded);
+  await back.click();
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core']);
+  expect(await places()).toEqual(focused);
+  await back.click();
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
+  await expect(back).toBeDisabled();
+});
+
+ui('Back shows again what was hidden from the whole graph, where it was', people(), async (app) => {
+  const places = () => app.page.evaluate(() => Object.fromEntries([...document.querySelector('#canvas')._cyreg.cy.nodes()].map((n) => [n.id(), n.position()])));
+  const before = await places();
+  await app.clickOn('Core');
+  await app.button('Hide').click();
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Cy']);
+  await app.page.keyboard.press('b');
+  await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
+  expect(await places()).toEqual(before);
+});
+
 ui('a narrowed view counts hidden neighbours after the caption', people(), async (app) => {
   await app.doubleClickOn('Ada');
   const texts = await app.page.evaluate(() => [...document.querySelector('#canvas')._cyreg.cy.nodes()].map((n) => n.data('text')));

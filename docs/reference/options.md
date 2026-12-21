@@ -38,7 +38,7 @@ capitals, with `_` for `-`.
 | `-caption` | `GRAPH_TRAVERSER_CAPTION` | the label | What to write under each vertex. See [Captions](#captions). |
 | `-allow-host` | `GRAPH_TRAVERSER_ALLOW_HOST` | none | Domain names that the viewer may be reached under, separated by commas. See [Host names](#host-names). |
 | `-frame-ancestors` | `GRAPH_TRAVERSER_FRAME_ANCESTORS` | none | Pages that may show the viewer in a frame, separated by spaces. See [Frames](#frames). |
-| `-version` | none | | Print the version and exit. A build that does not set the version, such as one from `go install`, prints `dev`. |
+| `-version` | none | | Print the version and exit. A binary from `go install` prints the release, and one from `go build` in a clone a version that names the commit. |
 
 One variable has no flag:
 
@@ -162,15 +162,12 @@ The repository has a whole example in `examples/all-in-one/Dockerfile`.
 
 ## healthcheck
 
-`graph-traverser healthcheck` asks `http://127.0.0.1:PORT/healthz`, with `PORT` from
-`-listen` or `GRAPH_TRAVERSER_LISTEN`. It exits with 0 if the viewer answers `200` within
+`graph-traverser healthcheck` asks `/healthz` at the address of `-listen` or
+`GRAPH_TRAVERSER_LISTEN`, so give it the same one as the viewer. For a viewer that listens
+on every address, such as `0.0.0.0:8183`, it asks `127.0.0.1`. It exits with 0 if the viewer answers `200` within
 3 seconds, and with 1 otherwise.
 
 `/healthz` says that the viewer runs. It does not check the database.
-
-!!! note
-    The check always asks `127.0.0.1`. A viewer that listens on one other address, such
-    as `-listen 192.168.1.25:8183`, fails it.
 
 ## licenses
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'vitest';
 import { save, saved, state, toEdge, toVertex } from '../../web/src/model/state.ts';
 import { keysFor, mixedTypes } from '../../web/src/model/catalog.ts';
-import { matches, matchingProp, parse } from '../../web/src/model/query.ts';
+import { forServer, matches, matchingProp, parse } from '../../web/src/model/query.ts';
 import { caption, captions, nameOf } from '../../web/src/model/look.ts';
 import { missingNeighbors, shown } from '../../web/src/model/scope.ts';
 import { compareValues } from '../../web/src/views/table.ts';
@@ -127,4 +127,15 @@ test('viewers below different paths keep their settings apart', () => {
   save('probe', location.pathname);
   history.replaceState(null, '', '/');
   assert.deepEqual([elsewhere, saved('probe', 'nothing')], ['nothing', '/']);
+});
+
+test('the server is asked only for what can match, in the form that it reads', () => {
+  const ask = (key: string, op: ':' | ':>', value: string) => forServer({ text: '', terms: [{ key, op, value }] })?.terms[0]?.value ?? null;
+  assert.equal(ask('age', ':>', '30'), '30');
+  assert.equal(ask('born', ':>', '2001-02-03'), '2001-02-03');
+  assert.equal(ask('born', ':>', '2001-02-03T10:00'), new Date('2001-02-03T10:00').toISOString(), 'local time, as for what is loaded');
+  assert.equal(ask('age', ':>', 'old'), null);
+  assert.equal(ask('age', ':>', ''), null, 'still typing');
+  assert.equal(ask('label', ':>', '3'), null, 'a label has no order');
+  assert.equal(ask('label', ':', 'person'), 'person');
 });

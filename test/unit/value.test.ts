@@ -69,3 +69,12 @@ test('null inside a list or map stays null', () => {
   assert.deepEqual(fromText('list', toText(old), old), old);
   assert.deepEqual(fromText('map', '{"a":null}'), { t: 'map', v: [[s('a'), { t: 'null', v: null }]] });
 });
+
+test('a number that its type cannot hold, and bytes that are not Base64, are refused before they are sent', () => {
+  assert.throws(() => fromText('float', '3.5e38'), /Too large for float. Try double/);
+  assert.throws(() => fromText('double', '1e400'), /Too large for double. Try bigdecimal/);
+  assert.deepEqual(fromText('float', '3.4e38'), { t: 'float', v: '3.4e38' });
+  assert.deepEqual(fromText('double', 'Infinity'), { t: 'double', v: 'Infinity' });
+  assert.throws(() => fromText('bytes', 'hello'), /Base64/);
+  assert.deepEqual(fromText('bytes', 'aGVsbG8='), { t: 'bytes', v: 'aGVsbG8=' });
+});

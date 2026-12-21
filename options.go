@@ -64,7 +64,7 @@ func parseOptions(args []string) (*options, error) {
 		return nil, err
 	}
 	if *showVersion {
-		fmt.Println(version)
+		fmt.Println(builtVersion())
 		return nil, errDone
 	}
 	opt.command = fl.Args()
@@ -84,7 +84,7 @@ func parseOptions(args []string) (*options, error) {
 	}
 	opt.db.URL, err = gremlinURL(opt.db.URL, embedded)
 	opt.db.Password = os.Getenv("GRAPH_TRAVERSER_PASSWORD")
-	opt.server.GremlinURL, opt.server.AllowedHosts, opt.server.Version = opt.db.URL, splitList(*hosts), version
+	opt.server.GremlinURL, opt.server.AllowedHosts, opt.server.Version = opt.db.URL, splitList(*hosts), builtVersion()
 	opt.server.Source = opt.db.TraversalSource
 	return opt, err
 }
@@ -123,12 +123,16 @@ func gremlinURL(s string, embedded bool) (string, error) {
 	if s == "" {
 		return "ws://" + defaultHost(embedded) + ":8182/gremlin", nil
 	}
-	if !strings.Contains(s, "://") {
+	bare := !strings.Contains(s, "://")
+	if bare {
 		s = "ws://" + s
 	}
 	u, err := url.Parse(s)
 	if err != nil || u.Host == "" {
 		return "", errors.New("-url is not a valid URL")
+	}
+	if bare && u.Port() == "" {
+		u.Host = strings.TrimSuffix(u.Host, ":") + ":8182" // a URL with a scheme means that scheme's port
 	}
 	scheme, ok := map[string]string{"ws": "ws", "wss": "wss", "http": "ws", "https": "wss"}[u.Scheme]
 	if !ok {

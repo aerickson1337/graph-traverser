@@ -13,7 +13,7 @@ test('a graph with an enum and an Instant opens, and the rest can be edited', as
   await app.clickOn('Backup');
   await expect(app.value('unit')).toHaveValue('DAYS');
   await expect(app.value('unit')).not.toBeEditable();
-  await expect(app.panel).toContainText('cannot read');
+  await expect(app.panel).toContainText('can only show');
   await app.value('size').fill('6');
   await app.save();
   expect(await gremlin("v = g.V().has('name', 'Backup').next(); [v.value('size'), v.value('unit').getClass().getSimpleName(), v.value('when').getClass().getSimpleName()]")).toEqual([6, 'TimeUnit', 'Instant']);

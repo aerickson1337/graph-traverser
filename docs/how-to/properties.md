@@ -102,7 +102,7 @@ If the element changes in the database while you edit it, the right pane says so
 
 ## Values you cannot edit
 
-Some values show the note **A type that the viewer cannot read, shown as text. Saving
+Some values show the note **A type that the viewer can only show, as text. Saving
 leaves it as it is.** These are Java types that the Gremlin driver cannot read, such as
 `Instant` or an enum. You can save the element's other properties. The viewer does not
 touch that one.

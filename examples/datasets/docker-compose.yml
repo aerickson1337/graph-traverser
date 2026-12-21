@@ -11,6 +11,8 @@ x-viewer: &viewer
 x-environment: &environment
   GRAPH_TRAVERSER_URL: ws://gremlin-server:8182/gremlin
   GRAPH_TRAVERSER_ALLOW_HOST: ${GRAPH_TRAVERSER_ALLOW_HOST:-}
+  GRAPH_TRAVERSER_READ_ONLY: ${GRAPH_TRAVERSER_READ_ONLY:-}
+  GRAPH_TRAVERSER_CONSOLE: ${GRAPH_TRAVERSER_CONSOLE:-}
   # Airports, countries and continents have a code, the rest a name.
   GRAPH_TRAVERSER_CAPTION: name,code
 

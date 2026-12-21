@@ -62,11 +62,10 @@ first: see [Back up and restore a graph](backup.md).
         GRAPH_TRAVERSER_READ_ONLY=true
         ```
 
-    3. For `-console traversals`, add this line to the `environment` of the
-       `graph-traverser` service in `docker-compose.yml`:
+    3. For `-console traversals`, add this line to `.env`:
 
-        ```yaml
-              GRAPH_TRAVERSER_CONSOLE: traversals
+        ```sh
+        GRAPH_TRAVERSER_CONSOLE=traversals
         ```
 
     4. Create the containers again:
@@ -77,8 +76,8 @@ first: see [Back up and restore a graph](backup.md).
 
     Docker then publishes the port on every IPv4 address of the machine, and on no IPv6
     address. The repository's `docker-compose.yml` reads only `GRAPH_TRAVERSER_BIND`,
-    `GRAPH_TRAVERSER_ALLOW_HOST` and `GRAPH_TRAVERSER_READ_ONLY` from `.env`. That is
-    why the console needs step 3 here.
+    `GRAPH_TRAVERSER_ALLOW_HOST`, `GRAPH_TRAVERSER_READ_ONLY` and
+    `GRAPH_TRAVERSER_CONSOLE` from `.env`.
 
 ## Find the address of the machine
 
@@ -163,7 +162,6 @@ full.
 | The other machine gets no answer, or `connection refused` | The viewer still listens on `127.0.0.1`. | Read the `open=` address in the viewer's output. For Compose, check that `.env` is next to `docker-compose.yml`. |
 | The other machine waits, then gives up | The firewall blocks the port. | Allow TCP port `8183` in the firewall of the viewer's machine. |
 | The page says `host "box.example.lan" is not allowed: start graph-traverser with -allow-host to accept it` | The name has a dot, and is not allowed. | Add it with `-allow-host`, as in [Accept a host name with a dot](#accept-a-host-name-with-a-dot). |
-| The console still runs Groovy in Compose | `GRAPH_TRAVERSER_CONSOLE` is in `.env` only, which the repository's file does not read. | Add it to the service's `environment`, as in [Listen on the network](#listen-on-the-network). |
 | A change in `.env` has no effect | The containers were not created again. | Run `docker compose up -d`. |
 
 ## Related

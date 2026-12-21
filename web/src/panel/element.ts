@@ -11,7 +11,7 @@ import { focus, widen } from '../graph/reach.ts';
 import { differing } from '../model/diff.ts';
 import { copyJSON, elementLink, endsOf, nowText, pane } from './parts.ts';
 import { past } from './past.ts';
-import { readRows, rowList, toRow } from './properties.ts';
+import { ONE_VALUE, readRows, repeats, rowList, toRow } from './properties.ts';
 import { remove } from './remove.ts';
 import type * as api from '../api.gen.ts';
 import type { Draft, Edge, Element, Key, VKey } from '../model/types.ts';
@@ -99,7 +99,7 @@ async function saveElement(key: Key, force = false) {
   const want = readRows(draft.rows);
   if (!want) { drawElement(el); return; }
   const kind = isVertex(key) ? 'vertex' : 'edge';
-  if (kind === 'edge' && new Set(want.map((p) => p.key)).size !== want.length) { toast('An edge can hold only one value per property name.', 'error'); return; }
+  if (kind === 'edge' && repeats(want)) { toast(ONE_VALUE, 'error'); return; }
   try {
     const saved = await post('update', { kind, id: el.id, base: draft.base, want, force });
     state.drafts.delete(key);

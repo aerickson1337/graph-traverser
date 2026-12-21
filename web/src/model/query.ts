@@ -44,6 +44,29 @@ function order(value: Value, text: string) {
   return NaN;
 }
 
+/** The number or date that a :> or :< term compares with, as the server reads it, or null if it is neither. */
+function bound(text: string) {
+  if (/^-?\d+$/.test(text)) return text;
+  if (text.trim() !== '' && !Number.isNaN(Number(text))) return String(Number(text));
+  if (!/^\d{4}-\d\d-\d\d/.test(text) || Number.isNaN(Date.parse(text))) return null;
+  return text.length === 10 ? text : new Date(text).toISOString(); // a time without a zone is that of this browser
+}
+
+/** The search to send to the server, or null if nothing can match, as here. */
+export function forServer({ text, terms }: Query): Query | null {
+  const out: Term[] = [];
+  for (const t of terms) {
+    const compares = t.op === ':>' || t.op === ':<';
+    if (compares && isName(t)) return null; // a label or an id is text, which has no order
+    const value = compares ? bound(t.value) : t.value;
+    if (value === null) return null;
+    out.push({ ...t, value });
+  }
+  return { text, terms: out };
+}
+
+const isName = (t: Term) => t.key === 'label' || t.key === 'id';
+
 function fits(value: Value, { op, value: text }: Term) {
   if (op === ':>') return order(value, text) > 0;
   if (op === ':<') return order(value, text) < 0;
@@ -65,7 +88,7 @@ function fitsTerm(el: Searchable, term: Term) {
 /** The property that makes an element match: that of a term, or the text in its value or else in its name. */
 export function matchingProp(el: Searchable, { text, terms }: Query) {
   const q = text.toLowerCase();
-  const term = terms.find((t) => t.key !== 'label' && t.key !== 'id');
+  const term = terms.find((t) => !isName(t));
   if (term) return el.props.find((p) => p.key === term.key && fits(p.value, term));
   if (!q) return undefined;
   return el.props.find((p) => has(show(p.value), q)) ?? el.props.find((p) => has(p.key, q));

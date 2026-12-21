@@ -130,6 +130,8 @@ func CheckFrameAncestors(sources []string) error {
 	for _, src := range sources {
 		switch {
 		case src == "'self'":
+		case src == "self":
+			return errors.New("frame ancestor self: write it with its single quotes, 'self', which a shell keeps inside double quotes: \"'self'\"")
 		case src == "" || strings.ContainsAny(src, " \t\r\n;,'\""):
 			return fmt.Errorf("frame ancestor %q: give one source, such as 'self' or https://admin.example.com", src)
 		}

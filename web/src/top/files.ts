@@ -70,7 +70,7 @@ export async function exportGraph() {
   try { await download('export'); } catch (e) {
     const refused = e instanceof ApiError && e.body && 'left' in e.body ? e.body as api.ExportFailure : null;
     if (!refused) { oops(e); return; }
-    const question = `The file has no form for ${plural(refused.count, 'value')} of types that the viewer cannot read, in ${refused.left.join(', ')}. Export everything else?`;
+    const question = `The file has no form for ${plural(refused.count, 'value')} of these types, in ${refused.left.join(', ')}. Export everything else?`;
     if (await confirm('Some values cannot be exported', question, 'Export without them')) await download('export?partial=true').catch(oops);
   }
 }

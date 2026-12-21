@@ -7,12 +7,14 @@ import type { Point, VKey } from '../model/types.ts';
 export const places = {
   wide: true, // whether the canvas last had everything on it
   home: new Map<VKey, Point>(), // where everything was before the view was narrowed
+  left: new Map<string, Point>(), // where vertices were that left a narrowed view, until it is arranged
   scattered: false, // whether a narrowed view was arranged, so places are no longer those
 };
 
-/** Where to put vertices that were there before the view was narrowed. */
+/** Where to put vertices that were there before the view was narrowed, or that left it since. */
 export function returning() {
-  const back = !state.visible && !places.wide ? places.home : new Map<VKey, Point>();
+  if (!state.visible || places.wide) places.left.clear();
+  const back: Map<string, Point> = !state.visible && !places.wide ? places.home : new Map(places.left);
   if (state.visible && places.wide) {
     places.home = new Map(cy.nodes().map((n) => [keyOf<VKey>(n), { ...n.position() }]));
     places.scattered = false;

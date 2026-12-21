@@ -139,7 +139,7 @@ could not be read at all. The viewer works around that in four steps:
    there, it finds them again. If someone cleaned them up, everything reads normally.
 
 A value read as text shows its text, with the type `other`, and the note **A type that
-the viewer cannot read, shown as text. Saving leaves it as it is.** A Java `Duration`
+the viewer can only show, as text. Saving leaves it as it is.** A Java `Duration`
 is shown the same way, as text such as `PT1H30M`.
 
 The rest of the viewer is careful around such values:
