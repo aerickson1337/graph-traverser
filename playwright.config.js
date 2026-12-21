@@ -21,5 +21,6 @@ export default defineConfig({
   projects: [
     { name: 'ui', testMatch: 'ui/**/*.spec.js' },
     { name: 'e2e', testMatch: 'e2e/**/*.spec.js' },
+    { name: 'docs', testMatch: 'docs/**/*.spec.js' },
   ],
 });

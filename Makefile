@@ -124,6 +124,7 @@ docs-build: $(ZENSICAL)
 docs-check: docs-build
 	node scripts/docs-check.mjs
 	cd docs/examples/graph-admin && go vet . && go build -o /dev/null .
+	$(CAPPED) npm run --silent test:docs
 
 # Needs Docker, ffmpeg and Chrome, and examples/datasets/fetch.sh run once.
 docs-shots: node_modules

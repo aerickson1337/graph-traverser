@@ -27,6 +27,7 @@ jobs:
       CI: 'true'
     steps:
       - uses: actions/checkout@v7
+        with: {fetch-depth: 0} # the tags: the docs name the latest release
 
       # The versions baked into the job image, so nothing is downloaded.
       - uses: actions/setup-go@v7

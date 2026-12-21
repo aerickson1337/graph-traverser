@@ -1,4 +1,5 @@
 ---
+render_macros: true
 description: Install graph-traverser as a binary from a release, as a Docker image, with go install, or from the source, and check the version.
 ---
 
@@ -25,13 +26,13 @@ installed next to it.
 ## A binary from a release
 
 The [latest release](https://github.com/aerickson1337/graph-traverser/releases/latest)
-is v0.4.0. It has these files:
+is {{ version }}. It has these files:
 
 | System | File |
 |---|---|
-| Linux | `graph-traverser_v0.4.0_linux_amd64.tar.gz`, `graph-traverser_v0.4.0_linux_arm64.tar.gz` |
-| macOS | `graph-traverser_v0.4.0_darwin_amd64.tar.gz` (Intel), `graph-traverser_v0.4.0_darwin_arm64.tar.gz` (Apple silicon) |
-| Windows | `graph-traverser_v0.4.0_windows_amd64.exe`, `graph-traverser_v0.4.0_windows_arm64.exe` |
+| Linux | `graph-traverser_{{ version }}_linux_amd64.tar.gz`, `graph-traverser_{{ version }}_linux_arm64.tar.gz` |
+| macOS | `graph-traverser_{{ version }}_darwin_amd64.tar.gz` (Intel), `graph-traverser_{{ version }}_darwin_arm64.tar.gz` (Apple silicon) |
+| Windows | `graph-traverser_{{ version }}_windows_amd64.exe`, `graph-traverser_{{ version }}_windows_arm64.exe` |
 | All | `SHA256SUMS`, the SHA-256 checksum of each file above |
 
 A `.tar.gz` holds a directory with the binary `graph-traverser`, `LICENSE` and
@@ -42,7 +43,7 @@ A `.tar.gz` holds a directory with the binary `graph-traverser`, `LICENSE` and
     1. Set the version and your processor. Use `ARCH=arm64` on a 64-bit ARM machine.
 
         ```sh
-        VERSION=v0.4.0 ARCH=amd64
+        VERSION={{ version }} ARCH=amd64
         ```
 
     2. Download the archive and the checksums:
@@ -83,7 +84,7 @@ A `.tar.gz` holds a directory with the binary `graph-traverser`, `LICENSE` and
     1. Set the version and your processor. Use `ARCH=amd64` on an Intel Mac.
 
         ```sh
-        VERSION=v0.4.0 ARCH=arm64
+        VERSION={{ version }} ARCH=arm64
         ```
 
     2. Download the archive and the checksums:
@@ -126,7 +127,7 @@ A `.tar.gz` holds a directory with the binary `graph-traverser`, `LICENSE` and
     1. Set the version and your processor. Use `arm64` on a 64-bit ARM machine.
 
         ```powershell
-        $v = "v0.4.0"; $arch = "amd64"
+        $v = "{{ version }}"; $arch = "amd64"
         ```
 
     2. Download the program and the checksums:
@@ -159,17 +160,17 @@ It waits for the server, and connects again when the server restarts.
 ## The Docker image
 
 The image is `ghcr.io/aerickson1337/graph-traverser`, for linux/amd64 and linux/arm64.
-Its tags are `latest`, `0.4` and `0.4.0`.
+Its tags are `latest`, `{{ minor }}` and `{{ number }}`.
 
 1. Download the image:
 
     ```sh
-    docker pull ghcr.io/aerickson1337/graph-traverser:0.4.0
+    docker pull ghcr.io/aerickson1337/graph-traverser:{{ number }}
     ```
 
 2. Follow [Run it with Docker](docker.md) to start it next to your Gremlin server.
 
-`latest` moves to each new release. Use `0.4.0` to stay on one release, or `0.4` to get
+`latest` moves to each new release. Use `{{ number }}` to stay on one release, or `{{ minor }}` to get
 its fixes.
 
 ## With go install
@@ -187,7 +188,7 @@ its fixes.
     ```
 
 If `$(go env GOPATH)/bin` is in your `PATH`, `graph-traverser` alone is enough. A
-binary from `go install` reports its version as `dev`.
+binary from `go install` reports the release it was built from.
 
 ## From the source
 
@@ -210,8 +211,8 @@ binary from `go install` reports its version as `dev`.
     ```
 
     `make build` writes `./graph-traverser`, and puts the output of `git describe` into
-    it as the version. Without `make`, `go build .` writes the same binary, with the
-    version `dev`.
+    it as the version. Without `make`, `go build .` writes the same binary, with a
+    version that Go makes from the commit.
 
 4. Start the viewer:
 
@@ -232,15 +233,15 @@ GNU `tar`.
 3. Check out the tag of the release:
 
     ```sh
-    git checkout v0.4.0
+    git checkout {{ version }}
     ```
 
 4. Find the Go version of the release: the `go-version` in
    `.github/workflows/release.yml`.
-5. Build the release files with that Go version, here 1.27.5:
+5. Build the release files with that Go version, here {{ go_version }}:
 
     ```sh
-    GOTOOLCHAIN=go1.27.5 make release VERSION=v0.4.0
+    GOTOOLCHAIN=go{{ go_version }} make release VERSION={{ version }}
     ```
 
 6. Compare your checksums with the downloaded `SHA256SUMS`:
@@ -259,8 +260,8 @@ No output means the files are the same.
     graph-traverser -version
     ```
 
-    A release prints its tag, such as `v0.4.0`. For the image, run
-    `docker run --rm ghcr.io/aerickson1337/graph-traverser:0.4.0 -version`.
+    A release prints its tag, such as `{{ version }}`. For the image, run
+    `docker run --rm ghcr.io/aerickson1337/graph-traverser:{{ number }} -version`.
 
 2. Start the viewer.
 3. Look for a line like this in its output, after the date and time:
@@ -281,7 +282,7 @@ No output means the files are the same.
 | macOS refuses to open the binary | It came through a browser, and the binary is not signed with an Apple developer ID. | Use `curl` as in the steps, or run `xattr -d com.apple.quarantine graph-traverser`. |
 | `command not found: graph-traverser` | The binary is not in a directory of your `PATH`. | Start it with its full path, or add `$(go env GOPATH)/bin` to `PATH`. |
 | `go install` says that it requires a newer Go | Your Go is older than 1.26, and cannot fetch a newer toolchain. | Install Go 1.26 or newer. |
-| `-version` prints `dev` | The binary comes from `go install` or `go build .`. | Use `make build`, or a release. |
+| `-version` prints `dev` | The binary was built without the repository's history, such as from an archive of the source. | Use `make build` in a clone, or a release. |
 | The page shows a hollow red ring and **Cannot read the graph at …** | The viewer runs, but cannot reach the Gremlin server. | Follow [Connect to your Gremlin server](connect.md). |
 
 ## Related

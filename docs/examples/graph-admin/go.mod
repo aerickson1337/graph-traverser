@@ -4,7 +4,7 @@ module example.com/graph-admin
 
 go 1.26.0
 
-require github.com/aerickson1337/graph-traverser v0.4.0
+require github.com/aerickson1337/graph-traverser v0.0.0
 
 require (
 	github.com/apache/tinkerpop/gremlin-go/v3 v3.7.8 // indirect

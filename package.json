@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:ui": "playwright test --project=ui",
-    "test:e2e": "playwright test --project=e2e"
+    "test:e2e": "playwright test --project=e2e",
+    "test:docs": "playwright test --project=docs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

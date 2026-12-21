@@ -145,6 +145,14 @@ accent = "custom"
 toggle.icon = "lucide/moon"
 toggle.name = "Switch to system preference"
 
+# {{ version }} and its like, from the release tags (scripts/docs_macros.py). Only in
+# pages that say render_macros: true, since a heading's {#id} looks like a comment to it.
+[project.plugins.macros]
+module_name = "scripts/docs_macros"
+render_by_default = false
+on_undefined = "strict"
+on_error_fail = true
+
 [project.markdown_extensions]
 abbr = {}
 admonition = {}

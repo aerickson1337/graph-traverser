@@ -12,3 +12,4 @@ node_modules
 # The documentation site: Zensical's output and cache (make docs-build)
 /site/
 /.cache/
+__pycache__/

@@ -1,4 +1,5 @@
 ---
+render_macros: true
 description: Run the viewer's Docker image against a Gremlin server on the host, next to one in Docker Compose, or in the same container as Gremlin Server.
 ---
 
@@ -6,7 +7,7 @@ description: Run the viewer's Docker image against a Gremlin server on the host,
 
 Use this guide to run the viewer as a container. The image is
 `ghcr.io/aerickson1337/graph-traverser`, for linux/amd64 and linux/arm64, with the tags
-`latest`, `0.4` and `0.4.0`. Choose the section that fits where your Gremlin server runs:
+`latest`, `{{ minor }}` and `{{ number }}`. Choose the section that fits where your Gremlin server runs:
 
 - [On the host](#a-gremlin-server-on-the-host), outside Docker.
 - [In Docker Compose](#next-to-a-gremlin-server-in-docker-compose), as another service.
@@ -87,7 +88,7 @@ instead:
           - "127.0.0.1:8182:8182"
 
       graph-traverser:
-        image: ghcr.io/aerickson1337/graph-traverser:0.4
+        image: ghcr.io/aerickson1337/graph-traverser:{{ minor }}
         environment:
           GRAPH_TRAVERSER_URL: ws://gremlin-server:8182/gremlin
         ports:

@@ -3,6 +3,8 @@
 //    themes, and every one in docs/assets is shown by a page;
 //  - every link and address in the built site/ leads to a file, also those in
 //    raw HTML (cards, videos), which Zensical does not check.
+//  - no page names a release by number, which would be old after the next one,
+//    or shows {{ version }} as it is written.
 // `make docs-check` runs it after the build; it needs nothing but Node.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, normalize } from 'node:path';
@@ -36,6 +38,18 @@ for (const [file, page] of used) {
 }
 for (const file of have) {
   if (!used.has(file)) problems.push(`docs/${file} is on no page: remove its scene, or show it`);
+}
+
+for (const page of pages(DOCS)) {
+  const text = readFileSync(page, 'utf8');
+  const fixed = text.match(/graph-traverser[:_@]v?\d+\.\d+[\d.]*/);
+  if (fixed) problems.push(`${page} names the release ${fixed[0]}: write {{ version }}, {{ number }} or {{ minor }}`);
+  const go = text.match(/\bgo1\.\d+\.\d+/);
+  if (go) problems.push(`${page} names ${go[0]}: write go{{ go_version }}`);
+  // The page about the docs shows how to write them.
+  if (/\{\{ (?:version|number|minor|go_version) \}\}/.test(text) && !/^render_macros: true$/m.test(text) && !page.endsWith('building-the-docs.md')) {
+    problems.push(`${page} uses {{ version }} but does not say render_macros: true`);
+  }
 }
 
 // The built site: links between pages, and the addresses of pictures, clips and
