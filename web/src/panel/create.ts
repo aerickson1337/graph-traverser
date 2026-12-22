@@ -1,6 +1,6 @@
 // The forms for a new vertex and a new edge.
 import { element, emit, isVertex, setView, state } from '../model/state.ts';
-import { putEdge, putVertex } from '../model/sync.ts';
+import { own, putEdge, putVertex } from '../model/sync.ts';
 import { select } from '../model/scope.ts';
 import { countLabels, keysFor } from '../model/catalog.ts';
 import { post } from '../lib/api.ts';
@@ -95,11 +95,11 @@ async function create(m: Making) {
     const id = m.id.trim() ? fromText(m.idType, m.id.trim()) : undefined;
     const body: api.NewElement = { ...(id && { id }), label: m.label, props };
     let key;
-    if (m.kind === 'vertex') key = putVertex(await post('vertex', body), m.at);
+    if (m.kind === 'vertex') key = await own(async () => putVertex(await post('vertex', body), m.at));
     else {
       const [from, to] = [element(m.from), m.to && element(m.to)];
       if (!from || !to) { toast('One of its ends was deleted from the graph in the meantime.', 'error'); return; }
-      key = putEdge(await post('edge', { ...body, out: from.id, in: to.id }));
+      key = await own(async () => putEdge(await post('edge', { ...body, out: from.id, in: to.id })));
     }
     mode = null;
     select([key], { reveal: m.kind === 'edge' || !m.at });

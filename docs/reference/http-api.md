@@ -23,7 +23,7 @@ relative to the prefix.
 | `GET` | `/api/schema` | The schema of the graph, with an `ETag`. | |
 | `GET` | `/api/export` | The whole graph as a GraphSON file. With `?partial=true`, it leaves out values that the file has no form for. | |
 | `GET` | `/api/export/schema` | The schema as a file. | |
-| `POST` | `/api/subgraph` | Some vertices and the edges between them, and with `expand` the neighbours of one vertex. | |
+| `POST` | `/api/subgraph` | Some vertices and the edges between them, and with `expand` the neighbours of one vertex. With `known`, the `ETag` of an earlier answer, it gives `204` if the answer would be the same. | |
 | `POST` | `/api/search` | Searches the whole graph: at most 50 vertices and 50 edges, and the ends of those edges. | |
 | `POST` | `/api/delete/preview` | How many edges would go with some vertices. | |
 | `POST` | `/api/schema/read` | Checks a schema file, and returns it as `/api/schema` would. | |

@@ -49,6 +49,22 @@ ui('a double click shows only that vertex and its neighbors, and Back goes back'
   await expect(app.page.locator('#show-all'), 'all is shown').toBeDisabled();
 });
 
+ui('two quick clicks on different vertices are no double click', people(), async (app) => {
+  const [ben, core] = [await app.spot('Ben'), await app.spot('Core')];
+  await app.page.mouse.click(...ben);
+  await app.page.mouse.click(...core);
+  await app.page.waitForTimeout(500);
+  expect(await app.names(), 'nothing is focused').toEqual(['Ada', 'Ben', 'Core', 'Cy']);
+  await expect(app.title()).toHaveText('Core');
+  const box = await app.page.locator('#canvas').boundingBox();
+  await app.page.mouse.click(box.x + 30, box.y + box.height - 40);
+  await app.page.mouse.click(box.x + box.width - 30, box.y + box.height - 40);
+  await app.page.waitForTimeout(500);
+  await expect(app.page.locator('#right [name=label]'), 'nor are two on the empty canvas').toHaveCount(0);
+  await app.page.mouse.dblclick(...core);
+  await expect.poll(() => app.names(), 'a real one still focuses').toEqual(['Ada', 'Core']);
+});
+
 ui('Back undoes Expand and Hide, one at a time, and moves nothing else', people(), async (app) => {
   const places = () => app.page.evaluate(() => Object.fromEntries([...document.querySelector('#canvas')._cyreg.cy.nodes()].map((n) => [n.data('text').split(' ')[0], n.position()])));
   const back = app.page.locator('#back');

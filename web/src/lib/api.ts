@@ -80,7 +80,13 @@ export const get = async <P extends keyof Gets>(path: P) => (await call<Gets[P]>
 
 export const post = async <P extends keyof Posts>(path: P, body: Posts[P][0]) => (await call<Posts[P][1]>('POST', path, JSON.stringify(body), true)).data;
 
-export const postText = <P extends keyof Posts>(path: P, body: Posts[P][0]) => call<Posts[P][1]>('POST', path, JSON.stringify(body), true);
+/** Those vertices and the edges between them, or null if it is still the answer with that ETag. */
+export async function getPart(ids: api.SubgraphRequest['ids'], etag: string | null) {
+  const body: api.SubgraphRequest = { ids, ...(etag && { known: etag }) };
+  const res = await send('subgraph', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+  if (res.status === 204) return null;
+  return { ...(await read<api.Snapshot>(res)), etag: res.headers.get('ETag') };
+}
 
 /** Sends a file. path may carry a query, as in import?replace=true. */
 export const upload = async <P extends keyof Uploads>(path: P | `${P}?${string}`, file: Blob | string) => (await call<Uploads[P]>('POST', path, file)).data;

@@ -47,6 +47,12 @@ export function start() {
   on('theme', () => { restyle(); sync([], { labels: true }); });
 }
 
+/** Whether two taps hit the same thing. For Cytoscape, any two quick ones are a double tap, also on two vertices. */
+function samePlace(a: cytoscape.EventObject, b: cytoscape.EventObject) {
+  if (a.target !== b.target) return false;
+  return a.target !== cy || Math.hypot(a.renderedPosition.x - b.renderedPosition.x, a.renderedPosition.y - b.renderedPosition.y) < 30;
+}
+
 function watchClicks() {
   let timer: ReturnType<typeof setTimeout> | undefined;
   cy.on('select unselect', () => {
@@ -59,17 +65,18 @@ function watchClicks() {
   // The browser's own double click keeps time even when a large graph is slow to
   // respond to the first one. Touch has only dbltap. Where both come, both
   // come after the same second tap, and one counts.
+  let first: cytoscape.EventObject | null = null;
   let tapped: cytoscape.EventObject | null = null;
   let used = false;
   const twice = () => {
-    if (!tapped || used || drawing()) return;
+    if (!first || !tapped || used || drawing() || !samePlace(first, tapped)) return;
     used = true;
     const { target } = tapped as { target: cytoscape.Core | cytoscape.SingularElementReturnValue };
     if (target === cy) {
       if (!state.info.readOnly) emit('new-vertex', { at: tapped.position });
     } else if ('isNode' in target && target.isNode()) void goInto(keyOf<VKey>(target));
   };
-  cy.on('tap', (ev) => { tapped = ev; used = false; });
+  cy.on('tap', (ev) => { first = tapped; tapped = ev; used = false; });
   cy.on('dbltap', twice);
   $('#canvas').addEventListener('dblclick', twice);
   cy.on('mouseover', 'node, edge', (ev) => {

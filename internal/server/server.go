@@ -102,7 +102,7 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	mux.HandleFunc("GET /api/schema", s.schema)
 	mux.HandleFunc("GET /api/export", s.export)
 	mux.HandleFunc("GET /api/export/schema", s.exportSchema)
-	mux.HandleFunc("POST /api/subgraph", answer(s, s.subgraph))
+	mux.HandleFunc("POST /api/subgraph", s.subgraph)
 	mux.HandleFunc("POST /api/search", answer(s, s.search))
 	mux.HandleFunc("POST /api/delete/preview", answer(s, s.previewDelete))
 	mux.HandleFunc("POST /api/schema/read", s.readSchema)

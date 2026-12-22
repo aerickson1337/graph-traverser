@@ -24,15 +24,23 @@ func bad(text string) error { return badRequest{errors.New(text)} }
 func answer[In any](s *server, f func(context.Context, *In) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		in := new(In)
-		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
-		dec.DisallowUnknownFields()
-		if err := dec.Decode(in); err != nil {
-			s.fail(w, http.StatusBadRequest, fmt.Errorf("bad request: %w", err))
+		if err := decode(w, r, in); err != nil {
+			s.reply(w, nil, err)
 			return
 		}
 		out, err := f(r.Context(), in)
 		s.reply(w, out, err)
 	}
+}
+
+// decode reads the JSON body of r into in.
+func decode(w http.ResponseWriter, r *http.Request, in any) error {
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(in); err != nil {
+		return badRequest{fmt.Errorf("bad request: %w", err)}
+	}
+	return nil
 }
 
 // id is the id of an element in a request. It may be missing.

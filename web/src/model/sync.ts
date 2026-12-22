@@ -3,14 +3,28 @@ import { element, emit, isVertex, state, toEdge, toVertex, type Placed } from '.
 import { caption, edgeTitle, nameOf } from './look.ts';
 import { forServer } from './query.ts';
 import { compare, joined, type Loaded } from './diff.ts';
-import { get, getGraph, post, postText } from '../lib/api.ts';
+import { get, getGraph, getPart, post } from '../lib/api.ts';
 import type * as api from '../api.gen.ts';
 import type { Change, Edge, Key, Point, Value, Vertex } from './types.ts';
 
 let epoch = 0; // goes up with each local write, to discard reads that started before it
 
+const writing = new Set<Promise<unknown>>(); // writes of ours that have not been taken in
+
+/**
+ * Does a write of ours and takes in its result. A read that sees the write before
+ * its answer is here waits for it, or it would be news from someone else.
+ */
+export async function own<T>(work: () => Promise<T>): Promise<T> {
+  const done = work();
+  writing.add(done);
+  try { return await done; } finally { writing.delete(done); }
+}
+
+const written = async () => { while (writing.size) await Promise.allSettled(writing); };
+
 let lastText: string | null = null;
-let lastTag: string | null = null; // of the whole graph, as the server last sent it
+let lastTag: string | null = null; // of the graph, or the part of it, as the server last sent it
 
 const error = (e: unknown) => { state.error = e instanceof Error ? e : new Error(String(e)); emit('status'); };
 
@@ -45,12 +59,13 @@ export async function refresh({ quiet = false, full = false, wait = 0, still = (
     let res: Look;
     const sent = Date.now();
     try {
-      res = known ? await postText('subgraph', { ids: loadedIds() }) : await (asked ?? getGraph(full ? null : lastTag, wait));
+      res = known ? await getPart(loadedIds(), lastTag) : await (asked ?? getGraph(full ? null : lastTag, wait));
     } catch (e) {
       error(e);
       return false;
     }
     asked = undefined;
+    await written();
     if (started !== epoch) continue;
     if (!still()) return true;
     const wasDown = state.error !== null;
@@ -64,7 +79,7 @@ export async function refresh({ quiet = false, full = false, wait = 0, still = (
   }
 }
 
-/** What a look at the graph gave: null if it is as it was. A part of the graph has no ETag. */
+/** What a look at the graph gave: null if it is as it was. */
 type Look = { data: api.Snapshot; text: string; etag?: string | null } | null;
 
 function keep(res: NonNullable<Look>, { full, ...how }: { known: boolean; full: boolean; quiet: boolean; since: number | undefined }) {

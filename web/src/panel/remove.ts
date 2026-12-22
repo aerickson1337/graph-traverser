@@ -1,6 +1,6 @@
 // Deleting what is selected, after asking.
 import { element, isVertex, state } from '../model/state.ts';
-import { dropElements } from '../model/sync.ts';
+import { dropElements, own } from '../model/sync.ts';
 import { nameOf } from '../model/look.ts';
 import { post } from '../lib/api.ts';
 import { confirm, oops, plural, toast } from '../lib/dom.ts';
@@ -21,8 +21,7 @@ export async function remove(keys: Key[]) {
     }
     const what = keys.length === 1 ? `“${nameOf(keys[0] as Key)}”` : countText(vertices.length, edges.length);
     if (!await confirm(`Delete ${what}?`, `This cannot be undone.${extra}`, 'Delete')) return;
-    await post('delete', { vertices: idsOf(vertices), edges: idsOf(edges) });
-    dropElements(keys);
+    await own(async () => { await post('delete', { vertices: idsOf(vertices), edges: idsOf(edges) }); dropElements(keys); });
     toast('Deleted');
   } catch (e) { oops(e); }
 }

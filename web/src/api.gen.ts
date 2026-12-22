@@ -196,11 +196,13 @@ export interface Snapshot extends Elements {
 
 /**
  * SubgraphRequest asks for vertices and the edges between them, and with
- * Expand for one vertex's neighbors as well.
+ * Expand for one vertex's neighbors as well. Known is the ETag of the answer
+ * that the browser has: if the new one is the same, 204 says so.
  */
 export interface SubgraphRequest {
   ids: Value[];
   expand?: Value;
+  known?: string;
 }
 
 /** Term is what one property, or "label" or "id", has to be like. */

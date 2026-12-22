@@ -95,6 +95,17 @@ ui('a double click narrows a partly loaded graph to the neighbors', star(60, { l
 });
 
 // Auto-refresh asks for what is loaded. One that was asked before the neighbors came must not undo them.
+ui('a part of a large graph is sent again only when it changed', star(60, { limit: 20, open: false }), async (app, { graph, port }) => {
+  const codes = [];
+  app.page.on('response', (r) => { if (r.url().endsWith('/api/subgraph')) codes.push(r.status()); });
+  await app.open(`http://gt.test:${port}`);
+  await expect.poll(() => codes.length, { timeout: 15_000 }).toBe(3);
+  expect(codes, 'the first gives the tag').toEqual([200, 204, 204]);
+  graph.vertices[2] = vertex(3, 'node', { name: 'renamed' });
+  await expect.poll(() => app.names(), { timeout: 10_000 }).toContain('renamed');
+  expect(codes.filter((c) => c === 200)).toHaveLength(2);
+});
+
 ui('a slow refresh does not report new neighbors as removed', star(60, { limit: 20, delay: (name, body) => (name === 'subgraph' && !body.expand ? 2500 : 0) }), async (app) => {
   await app.page.waitForTimeout(3300); // a refresh is now under way
   await app.choose('n3');

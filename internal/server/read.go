@@ -42,12 +42,50 @@ func (s *server) schema(w http.ResponseWriter, r *http.Request) {
 	s.sendTagged(w, r, out, err)
 }
 
-func (s *server) subgraph(ctx context.Context, in *SubgraphRequest) (any, error) {
+// subgraph answers POST /api/subgraph. Every page that shows a part of a large
+// graph asks for it every few seconds, and mostly nothing has changed.
+func (s *server) subgraph(w http.ResponseWriter, r *http.Request) {
+	in := new(SubgraphRequest)
+	if err := decode(w, r, in); err != nil {
+		s.reply(w, nil, err)
+		return
+	}
 	ids, err := given(in.IDs...)
 	if err != nil {
-		return nil, err
+		s.reply(w, nil, err)
+		return
 	}
-	return s.db.Subgraph(ctx, ids, in.Expand.value, neighborRows)
+	out, err := s.db.Subgraph(r.Context(), ids, in.Expand.value, neighborRows)
+	if err != nil {
+		s.reply(w, nil, err)
+		return
+	}
+	s.sendUnlessKnown(w, r, out, in.Known)
+}
+
+// sendUnlessKnown sends v with its ETag, gzipped if the browser takes that, or
+// only 204 if known is that ETag. HTTP has no 304 for a POST.
+func (s *server) sendUnlessKnown(w http.ResponseWriter, r *http.Request, v any, known string) {
+	body, etag, err := tagged(v)
+	if err != nil {
+		s.fail(w, http.StatusInternalServerError, err)
+		return
+	}
+	if known != "" && etagMatches(known, etag) {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", "application/json")
+	h.Add("Vary", "Accept-Encoding")
+	body, etag, encoding := (&reading{body: body, etag: etag}).encoded(r)
+	if encoding != "" {
+		h.Set("Content-Encoding", encoding)
+	}
+	h.Set("ETag", etag)
+	if _, err := w.Write(body); err != nil {
+		s.Logger.Debug("could not send the answer", "err", err) // the browser went away
+	}
 }
 
 func (s *server) search(ctx context.Context, in *graph.Query) (any, error) {

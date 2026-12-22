@@ -3,6 +3,8 @@ import type cytoscape from 'cytoscape';
 import { calm, cy } from './engine.ts';
 import type { Point } from '../model/types.ts';
 
+const CLEAR = 50; // so far from the edge, nothing is behind the buttons on the canvas
+
 const MAX_FIT = 1.5; // a handful of vertices should not fill the screen
 
 // Where vertices are on their way to, while they move there.
@@ -72,10 +74,10 @@ export function follow() {
   cy.resize();
   size = { w: cy.width(), h: cy.height() };
   if (!before || !all.length || (before.w === size.w && before.h === size.h)) return;
-  const holds = ({ w, h }: { w: number; h: number }) => all.every((p) => p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h);
+  const holds = ({ w, h }: { w: number; h: number }, edge = 0) => all.every((p) => p.x >= edge && p.y >= edge && p.x <= w - edge && p.y <= h - edge);
   const by = { x: (size.w - before.w) / 2, y: (size.h - before.h) / 2 };
-  const whole = holds(before);
+  const [whole, clear] = [holds(before), holds(before, CLEAR)];
   cy.panBy(by);
   for (const p of all) { p.x += by.x; p.y += by.y; }
-  if (whole && !holds(size)) cy.viewport(fitted());
+  if ((whole && !holds(size)) || (clear && !holds(size, CLEAR))) cy.viewport(fitted());
 }

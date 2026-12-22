@@ -38,10 +38,12 @@ type NewElement struct {
 }
 
 // SubgraphRequest asks for vertices and the edges between them, and with
-// Expand for one vertex's neighbors as well.
+// Expand for one vertex's neighbors as well. Known is the ETag of the answer
+// that the browser has: if the new one is the same, 204 says so.
 type SubgraphRequest struct {
-	IDs    []id `json:"ids"`
-	Expand id   `json:"expand,omitzero"`
+	IDs    []id   `json:"ids"`
+	Expand id     `json:"expand,omitzero"`
+	Known  string `json:"known,omitempty"`
 }
 
 // UpdateRequest is an edit of one element: the properties as the editor saw

@@ -332,6 +332,39 @@ func TestNotingCountsAWriteOnce(t *testing.T) {
 
 // A browser gets the graph gzipped, with a weak ETag that still holds a request
 // until the graph changes; a client that does not take gzip gets it plain.
+func TestSendUnlessKnown(t *testing.T) {
+	s := &server{}
+	send := func(text, known string, header ...string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/api/subgraph", nil)
+		if len(header) == 2 {
+			r.Header.Set(header[0], header[1])
+		}
+		rec := httptest.NewRecorder()
+		s.sendUnlessKnown(rec, r, map[string]string{"text": strings.Repeat(text, 2000)}, known)
+		return rec
+	}
+	plain := send("a vertex ", "")
+	zipped := send("a vertex ", "", "Accept-Encoding", "gzip")
+	if plain.Code != 200 || plain.Header().Get("Content-Encoding") != "" || zipped.Code != 200 || zipped.Header().Get("Content-Encoding") != "gzip" {
+		t.Fatalf("plain: %d %v, gzip: %d %v", plain.Code, plain.Header(), zipped.Code, zipped.Header())
+	}
+	z, err := gzip.NewReader(zipped.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body, err := io.ReadAll(z); err != nil || !bytes.Equal(body, plain.Body.Bytes()) {
+		t.Fatalf("gunzipped body differs from the plain one (%v)", err)
+	}
+	for _, known := range []string{plain.Header().Get("ETag"), zipped.Header().Get("ETag")} {
+		if same := send("a vertex ", known, "Accept-Encoding", "gzip"); same.Code != http.StatusNoContent || same.Body.Len() != 0 {
+			t.Errorf("known %s: %d with %d bytes, want an empty 204", known, same.Code, same.Body.Len())
+		}
+		if other := send("an edge ", known); other.Code != 200 || other.Body.Len() == 0 {
+			t.Errorf("another graph, known %s: %d with %d bytes", known, other.Code, other.Body.Len())
+		}
+	}
+}
+
 func TestLoadGzips(t *testing.T) {
 	big := map[string]string{"text": strings.Repeat("a vertex, and then another vertex ", 2000)}
 	w := newWatcher(func(context.Context) (any, error) { return big, nil })

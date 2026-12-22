@@ -36,6 +36,17 @@ ui('what was removed can be looked at, and made again', people(), async (app, { 
   await expect(entries(app), 'our own change is seen once').toHaveCount(2);
 });
 
+// The stand-in makes the vertex at once and answers late, so the watched graph shows it first.
+ui('our own change is ours, also when the watched graph shows it before the answer', { ...people(), delay: (name) => (name === 'vertex' ? 1000 : 0) }, async (app) => {
+  await open(app);
+  await app.page.keyboard.press('n');
+  await app.page.locator('#right [name=label]').fill('robot');
+  await app.button('Create').click();
+  await expect(entries(app)).toHaveText(/added.*you/);
+  await app.page.waitForTimeout(3300);
+  await expect(entries(app)).toHaveCount(1);
+});
+
 ui('escape leaves what was removed', people(), async (app, { graph }) => {
   await open(app);
   graph.edges.splice(0, 1);
@@ -136,6 +147,23 @@ ui('opening the bottom panel keeps the graph in view', star(40), async (app) => 
   const box = await app.page.locator('#canvas').boundingBox();
   const out = (await app.nodes()).filter((n) => n.y < 0 || n.y > box.height);
   expect(out).toEqual([]);
+});
+
+ui('opening the bottom panel leaves no vertex behind the buttons', people(), async (app) => {
+  const canvas = app.page.locator('#canvas');
+  await open(app);
+  const { height } = await canvas.boundingBox();
+  await open(app); // closes it again
+  await expect.poll(async () => (await canvas.boundingBox()).height).toBeGreaterThan(height + 100);
+  // Just as high as the canvas will be: all would still be on it, but the first behind a button.
+  await app.page.evaluate((h) => {
+    const { cy } = document.querySelector('#canvas')._cyreg;
+    cy.nodes().positions((n, i) => ({ x: (i % 2) * 60, y: -h / 2 + (i * h) / 3 }));
+    cy.viewport({ zoom: 1, pan: { x: cy.width() / 2, y: cy.height() / 2 } });
+  }, height - 40);
+  await open(app);
+  await app.settled();
+  expect((await app.nodes()).filter((n) => n.y < 45 || n.y > height)).toEqual([]);
 });
 
 ui('in a narrow window the history is as wide as the graph', people(), async (app) => {

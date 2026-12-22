@@ -1,6 +1,6 @@
 // The panel for one vertex or edge.
 import { element, emit, isEdge, isVertex, state } from '../model/state.ts';
-import { putEdge, putVertex, refresh } from '../model/sync.ts';
+import { own, putEdge, putVertex, refresh } from '../model/sync.ts';
 import { hide, select } from '../model/scope.ts';
 import { nameOf, styleOf } from '../model/look.ts';
 import { edgesOf } from '../model/catalog.ts';
@@ -101,9 +101,11 @@ async function saveElement(key: Key, force = false) {
   const kind = isVertex(key) ? 'vertex' : 'edge';
   if (kind === 'edge' && repeats(want)) { toast(ONE_VALUE, 'error'); return; }
   try {
-    const saved = await post('update', { kind, id: el.id, base: draft.base, want, force });
-    state.drafts.delete(key);
-    if (kind === 'vertex') putVertex(saved); else putEdge(saved as api.Edge);
+    await own(async () => {
+      const saved = await post('update', { kind, id: el.id, base: draft.base, want, force });
+      state.drafts.delete(key);
+      if (kind === 'vertex') putVertex(saved); else putEdge(saved as api.Edge);
+    });
     emit('panel');
     toast('Saved');
   } catch (e) {

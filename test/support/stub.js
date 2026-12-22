@@ -88,8 +88,10 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
       const name = path.slice(5);
       const body = text ? JSON.parse(text) : {};
       const answer = api[name]?.(body); // as it was when asked, even if it is sent later
+      const etag = name === 'subgraph' ? tag(JSON.stringify(answer)) : null;
       await new Promise((r) => { setTimeout(r, delay(name, body)); });
-      send(answer ? 200 : 404, 'application/json', JSON.stringify(answer ?? { error: `the stand-in has no ${name}` }));
+      if (etag && body.known === etag) { send(204, 'application/json', ''); return; }
+      send(answer ? 200 : 404, 'application/json', JSON.stringify(answer ?? { error: `the stand-in has no ${name}` }), etag ? { ETag: etag } : {});
       return;
     }
     const file = path === '/' ? 'index.html' : normalize(path).slice(1);
