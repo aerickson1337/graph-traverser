@@ -2,7 +2,8 @@
 import { expect, people, shop, star, ui } from '../support/ui.js';
 import { edge } from '../support/stub.js';
 
-const places = async (app) => Object.fromEntries((await app.nodes()).map((n) => [n.name, { x: Math.round(n.at.x), y: Math.round(n.at.y) }]));
+const rounded = (n) => Math.round(n) + 0; // + 0 makes 0 of -0, which toEqual tells apart
+const places = async (app) => Object.fromEntries((await app.nodes()).map((n) => [n.name, { x: rounded(n.at.x), y: rounded(n.at.y) }]));
 /** Counts the layouts that the page asks for from now on, also after a reload. */
 const countLayouts = (page) => page.addInitScript(() => {
   window.layouts = 0;
