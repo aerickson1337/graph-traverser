@@ -10,15 +10,31 @@ const BROKEN = new Set(['float', 'double', 'bigdecimal']);
 
 const TERM = /^([^\s:"]+)(:[=<>]?)("[^"]*"?|\S*)$/;
 
+const learned = new Map<string, string>(); // names that a search of the whole graph has met
+
+/** Remembers the names in a guess that the elements it found do have. */
+export function learn({ terms }: Query, found: readonly { props: readonly Prop[] }[]) {
+  const names = new Set(terms.map((t) => t.key.toLowerCase()));
+  for (const el of found) for (const p of el.props) if (names.has(p.key.toLowerCase())) learned.set(p.key.toLowerCase(), p.key);
+}
+
 /** The names that a term can start with, lowercase, with how they are really written. */
 function knownKeys() {
-  const out = new Map<string, string>();
+  const out = new Map(learned);
   for (const map of [state.vertices, state.edges]) for (const el of map.values()) for (const p of el.props) if (!out.has(p.key.toLowerCase())) out.set(p.key.toLowerCase(), p.key);
   return out.set('label', 'label').set('id', 'id');
 }
 
 /** Reads a search. Only a name that the graph has makes a term, so a time or an address is still text. */
-export function parse(typed: string): Query {
+export const parse = (typed: string) => read(typed, false);
+
+/** The same with every name taken for one that the graph has, or null if that is no different. */
+export function guess(typed: string): Query | null {
+  const query = read(typed, true);
+  return query.terms.some((t) => t.anyCase) ? query : null;
+}
+
+function read(typed: string, anyName: boolean): Query {
   const whole = typed.trim();
   const words = whole.match(/[^\s"]*"[^"]*"?|\S+/g) ?? [];
   const keys = whole.includes(':') ? knownKeys() : new Map<string, string>();
@@ -26,8 +42,8 @@ export function parse(typed: string): Query {
   const rest = words.filter((word) => {
     const [, name = '', op = '', value = ''] = TERM.exec(word) ?? [];
     const key = keys.get(name.toLowerCase());
-    if (!key) return true;
-    terms.push({ key, op: op as Term['op'], value: value.replaceAll('"', '') });
+    if (!key && !(anyName && name)) return true;
+    terms.push({ key: key ?? name, op: op as Term['op'], value: value.replaceAll('"', ''), ...(!key && { anyCase: true }) });
     return false;
   });
   return { text: terms.length ? rest.join(' ') : whole, terms };

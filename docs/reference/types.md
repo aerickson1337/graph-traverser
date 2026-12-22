@@ -129,17 +129,17 @@ More rules:
 - A change from `list` to `set`, or back, keeps the types of the items. A change to or
   from `map` does not.
 
-## Values that cannot be edited
+## Values that are edited differently
 
 | Type | Means | In the editor |
 |---|---|---|
-| `null` | The property holds a null value. | Shown as `null`. The value and the type cannot be changed. |
+| `null` | The property holds a null value. | Shown as `null`. Choose another type to give it a value. A value cannot be changed into `null`. |
 | `other` | A value of a type that the viewer cannot read, such as a `java.time.Instant`. Its text comes from the Gremlin server. | Shown as text with the note "A type that the viewer can only show, as text. Saving leaves it as it is." The value and the type cannot be changed. |
 
 A `java.time.Duration` also shows as `other`, as text such as `PT1H30M`.
 
-**Duplicate** and **Create it again…** do not copy values of type `null` or `other`. A
-message names the properties that they leave out. The types are listed in
+**Duplicate** and **Create it again…** do not copy values of type `other`. A message names
+the properties that they leave out. The types are listed in
 [Compatibility](compatibility.md).
 
 Inside a `list`, `set` or `map`, an item can be `null`.

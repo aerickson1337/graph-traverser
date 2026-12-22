@@ -176,8 +176,9 @@ limit allows, in the order the graph returns them. You reach the rest with searc
 On such a graph, each page has loaded a different part. One shared reading cannot serve
 them all. So each page re-reads its own part instead: every 3 seconds, it sends the ids
 of the vertices it has loaded, and gets back those vertices and the edges between them.
-If nothing changed since its last read, the answer says only that. The database still does
-the whole read.
+If nothing changed since its last read, the answer says only that, but the database still
+does the whole read.
+
 These reads are not shared. Five pages mean five reads every three seconds. Each read can
 be larger than the limit, since the loaded part grows with every **Expand** and search
 hit.

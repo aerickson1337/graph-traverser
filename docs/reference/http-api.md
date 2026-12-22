@@ -84,7 +84,7 @@ Each value is `{"t": type, "v": value}`. Scalars travel as text next to their ty
 | `limit` | number | The most vertices loaded at once |
 | `neighbors` | number | The most neighbours added at once: 200 |
 | `version` | string | The version of graph-traverser |
-| `connected` | bool | Whether the Gremlin server answered |
+| `connected` | bool | Whether the graph can be read: the Gremlin server answers, and knows the traversal source |
 | `transactions` | bool | Whether the graph supports transactions |
 | `error` | string | Why it is not connected. Left out when `connected` is `true`. |
 
@@ -161,15 +161,15 @@ Two answers have more fields:
 |---|---|
 | `400` | The viewer cannot read the request: bad JSON, an unknown field, a body over the limit, a missing id or label, a search with nothing to search for, a bad GraphSON or schema file, bad test-data options. |
 | `403` | Not allowed: an unknown host name, a read-only viewer, a console that is off, a refusal by the `Policy`, or a write from another site. |
-| `404` | The element is gone. Also a `GET` of a path that the viewer does not serve. |
-| `405` | A method that the path does not take, such as `POST` to an unknown path. |
+| `404` | The element is gone, or the viewer has no such path. |
+| `405` | The endpoint takes another method, which the header `Allow` names. |
 | `409` | Someone else changed the properties since the editor read them. The UI offers to overwrite. |
-| `422` | The Gremlin server refused the query, or did not answer in time. Also an import with ids that are in use, a collision with another write, and an export of values that the file has no form for. |
+| `422` | The Gremlin server refused the query. Also an import with ids that are in use, and an export of values that the file has no form for. |
 | `500` | An answer could not be encoded. This is a bug. |
-| `503` | The Gremlin server cannot be reached, or the viewer shuts down. |
+| `503` | The Gremlin server cannot be reached, or the viewer shuts down. Also a collision with another write at the same moment, with the header `Retry-After: 1`. |
+| `504` | The Gremlin server did not answer in time. A change that was under way may still be made. |
 
-The `403` for a write from another site, and the `404` and `405` of unknown paths, have
-a plain text body, not JSON.
+The `404` of a path outside `/api/` has a plain text body, not JSON.
 
 ## Cross-origin protection
 

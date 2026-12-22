@@ -64,7 +64,12 @@ func fits(t graph.Term) *gremlingo.GraphTraversal {
 	case "id":
 		return named(anon.Id().AsString(), t)
 	}
-	value := func() *gremlingo.GraphTraversal { return anon.Properties(t.Key).Value() }
+	value := func() *gremlingo.GraphTraversal {
+		if t.AnyCase {
+			return anon.Properties().Where(anon.Key().ToLower().Is(strings.ToLower(t.Key))).Value()
+		}
+		return anon.Properties(t.Key).Value()
+	}
 	bound, _ := t.Bound()
 	switch t.Op {
 	case graph.OpMore:

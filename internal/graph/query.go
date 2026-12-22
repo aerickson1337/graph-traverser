@@ -19,6 +19,9 @@ type Term struct {
 	Key   string `json:"key"`
 	Op    string `json:"op" ts:"':' | ':=' | ':>' | ':<'"` // one of the Op constants
 	Value string `json:"value"`
+	// AnyCase takes every property whose name is Key but for upper and lower case,
+	// for a name that the browser has not seen.
+	AnyCase bool `json:"anyCase,omitempty"`
 }
 
 // What a term asks of a value.

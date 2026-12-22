@@ -13,6 +13,8 @@ var (
 	ErrUnavailable = errors.New("cannot reach the Gremlin server")
 	// ErrBusy means the graph changed while it was read or written. Nothing is wrong with it.
 	ErrBusy = errors.New("someone else changed the graph at the same moment. Try again")
+	// ErrTimeout means the query took longer than it may.
+	ErrTimeout = errors.New("no answer from the Gremlin server")
 )
 
 // isConnectionError separates a broken connection from a query the server refused.
@@ -47,6 +49,12 @@ func isCollision(err error) bool {
 	return false
 }
 
+// timeoutError is an ErrTimeout in the server's own words.
+type timeoutError struct{ text string }
+
+func (e timeoutError) Error() string        { return e.text }
+func (e timeoutError) Is(target error) bool { return target == ErrTimeout }
+
 // cleanError keeps what the server said and drops the Java around it.
 func cleanError(err error) error {
 	if err == nil {
@@ -55,7 +63,11 @@ func cleanError(err error) error {
 	if m := serverMessage.FindStringSubmatch(err.Error()); len(m) > 1 && strings.TrimSpace(m[1]) != "" {
 		// After a timeout the server repeats the script, which may be one of ours.
 		text, _, _ := strings.Cut(m[1], " or evaluation was otherwise")
-		return errors.New(strings.TrimSpace(text))
+		// Not by the status 598: the driver keeps only its last byte.
+		if text = strings.TrimSpace(text); strings.HasPrefix(text, "Evaluation exceeded the configured 'evaluationTimeout'") || strings.Contains(err.Error(), "[java.util.concurrent.TimeoutException]") {
+			return timeoutError{text}
+		}
+		return errors.New(text)
 	}
 	return err
 }

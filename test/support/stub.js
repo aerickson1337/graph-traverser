@@ -38,6 +38,8 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
       edges: graph.edges.filter((e) => want.has(key(e.out)) && want.has(key(e.in))) };
   };
   const matching = (text) => (el) => [el.label, el.id.v, ...el.props.flatMap((p) => [p.key, p.value.v])].some((s) => s.toLowerCase().includes(text.toLowerCase()));
+  const fits = (el) => ({ key: name, op, value, anyCase }) => el.props.some((p) => (anyCase ? p.key.toLowerCase() === name.toLowerCase() : p.key === name)
+    && (op === ':=' ? p.value.v.toLowerCase() === value.toLowerCase() : p.value.v.toLowerCase().includes(value.toLowerCase())));
   const add = (list) => (body) => {
     const made = { props: [], id: typed(9000 + graph.vertices.length + graph.edges.length), ...body };
     graph[list].push(made);
@@ -51,9 +53,10 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
       const near = expand ? graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]) : [];
       return some([...near, ...ids]);
     },
-    search: ({ text }) => {
-      const found = graph.edges.filter(matching(text)).slice(0, 50);
-      return { vertices: graph.vertices.filter(matching(text)).slice(0, 50), edges: found, ends: some(found.flatMap((e) => [e.out, e.in])).vertices };
+    search: ({ text, terms = [] }) => {
+      const wanted = (el) => matching(text)(el) && terms.every(fits(el));
+      const found = graph.edges.filter(wanted).slice(0, 50);
+      return { vertices: graph.vertices.filter(wanted).slice(0, 50), edges: found, ends: some(found.flatMap((e) => [e.out, e.in])).vertices };
     },
     schema: () => schemaOf(graph),
     vertex: add('vertices'),

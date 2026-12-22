@@ -1,7 +1,7 @@
 // Keeps the state in step with the graph: reads, and the results of our own writes.
 import { element, emit, isVertex, state, toEdge, toVertex, type Placed } from './state.ts';
 import { caption, edgeTitle, nameOf } from './look.ts';
-import { forServer } from './query.ts';
+import { forServer, guess, learn, parse } from './query.ts';
 import { compare, joined, type Loaded } from './diff.ts';
 import { get, getGraph, getPart, post } from '../lib/api.ts';
 import type * as api from '../api.gen.ts';
@@ -138,8 +138,20 @@ export async function fetchMore(ids: Value[], around?: Value): Promise<boolean> 
 /** An element that was found. Edges have a title, since their ends may not be loaded. */
 export type Hit = Vertex | (Edge & { title?: string });
 
-/** Searches the whole graph. */
-export async function findRemote(typed: api.Query): Promise<Hit[]> {
+/**
+ * Searches the whole graph. A word such as status:packed may name a property that
+ * only elements have that are not loaded. So it is looked for as that and as text,
+ * and if the graph has the property, it was that.
+ */
+export async function findRemote(typed: string): Promise<Hit[]> {
+  const guessed = guess(typed);
+  const [asTerms, asText] = await Promise.all([guessed ? ask(guessed) : [], ask(parse(typed))]);
+  if (!guessed || !asTerms.length) return asText;
+  learn(guessed, asTerms);
+  return asTerms;
+}
+
+async function ask(typed: api.Query): Promise<Hit[]> {
   const query = forServer(typed);
   if (!query) return [];
   const found = await post('search', query);

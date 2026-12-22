@@ -69,7 +69,7 @@ func run(ctx context.Context, db *DB, f func(*session) error) error {
 func withTimeout[T any](ctx context.Context, timeout time.Duration, f func(step func() error) (T, error)) (T, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
-	late := fmt.Errorf("no answer from the Gremlin server after %s. A change that was under way may still be made", timeout)
+	late := fmt.Errorf("%w after %s. A change that was under way may still be made", ErrTimeout, timeout)
 	clock := time.AfterFunc(timeout, func() { cancel(late) })
 	defer clock.Stop()
 	step := func() error {
@@ -96,6 +96,19 @@ func withTimeout[T any](ctx context.Context, timeout time.Duration, f func(step 
 		var zero T
 		return zero, context.Cause(ctx)
 	}
+}
+
+// Check reports whether the graph can be read at all: the server may be there and
+// not know the traversal source.
+func (db *DB) Check(ctx context.Context) error {
+	_, err := read(ctx, db, func(s *session) (struct{}, error) {
+		_, err := s.g.V().Limit(1).Count().ToList()
+		return struct{}{}, err
+	})
+	if errors.Is(err, ErrBusy) {
+		return nil
+	}
+	return err
 }
 
 // Transactions reports whether several writes can be made as one.

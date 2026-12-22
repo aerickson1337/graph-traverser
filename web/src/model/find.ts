@@ -31,12 +31,12 @@ export function findLoaded(query: Query): Element[] {
 /** Shows only what fits on the graph, and the ends of edges that do. Returns how many elements fit. */
 /** Everything that matches, loading what was not loaded yet. */
 export async function gather(typed: string) {
-  const query = parse(typed);
-  let found = findLoaded(query);
+  let found = findLoaded(parse(typed));
   if (state.partial || state.edgesCut) {
-    const more = (await findRemote(query)).filter((el) => !element(el.key));
+    const more = (await findRemote(typed)).filter((el) => !element(el.key));
     if (more.length) await fetchMore(more.flatMap((el) => ('out' in el ? [el.out, el.in] : [el.id])));
-    found = [...found, ...more.flatMap((el) => element(el.key) ?? [])];
+    // The search may have met a name that was not known, and then the words mean something else.
+    found = [...new Set([...findLoaded(parse(typed)), ...more.flatMap((el) => element(el.key) ?? [])])];
   }
   return found;
 }

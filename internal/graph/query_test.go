@@ -8,7 +8,7 @@ import (
 func TestQueryValidate(t *testing.T) {
 	for _, q := range []Query{
 		{Text: "x"},
-		{Terms: []Term{{"age", OpMore, "30"}, {"born", OpLess, "2001-02-03"}, {"name", OpContains, ""}}},
+		{Terms: []Term{{Key: "age", Op: OpMore, Value: "30"}, {Key: "born", Op: OpLess, Value: "2001-02-03"}, {Key: "name", Op: OpContains, Value: ""}}},
 	} {
 		if err := q.Validate(); err != nil {
 			t.Errorf("%+v: %v", q, err)
@@ -16,9 +16,9 @@ func TestQueryValidate(t *testing.T) {
 	}
 	for _, q := range []Query{
 		{},
-		{Terms: []Term{{"age", OpMore, "old"}}},
-		{Terms: []Term{{"age", "~", "1"}}},
-		{Terms: []Term{{"", OpIs, "1"}}},
+		{Terms: []Term{{Key: "age", Op: OpMore, Value: "old"}}},
+		{Terms: []Term{{Key: "age", Op: "~", Value: "1"}}},
+		{Terms: []Term{{Key: "", Op: OpIs, Value: "1"}}},
 	} {
 		if q.Validate() == nil {
 			t.Errorf("%+v was accepted", q)

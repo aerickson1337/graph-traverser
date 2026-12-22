@@ -1,6 +1,7 @@
 // Where the canvas looks.
 import type cytoscape from 'cytoscape';
 import { calm, cy } from './engine.ts';
+import { $ } from '../lib/dom.ts';
 import type { Point } from '../model/types.ts';
 
 const CLEAR = 50; // so far from the edge, nothing is behind the buttons on the canvas
@@ -57,7 +58,17 @@ export function framing(at: Point[], zoomFor: (width: number, height: number) =>
   return { zoom, pan: { x: w / 2 - (zoom * (x1 + x2)) / 2, y: h / 2 - (zoom * (y1 + y2)) / 2 } };
 }
 
-export const fitted = () => framing(cy.nodes().map((n) => n.position()), (width, height) => Math.max(0.05, Math.min(MAX_FIT, (room().w - 110) / width, (room().h - 110) / height)));
+const MARGIN = 55; // around a fitted graph, enough for the captions and the buttons on the canvas
+
+/** The same at the top, and more when there is a note below the buttons. */
+const topMargin = () => Math.min(room().h / 3, Math.max(MARGIN, $('#canvas-top').offsetHeight + 25));
+
+/** The view that shows the whole graph. */
+export function fitted() {
+  const top = topMargin();
+  const { zoom, pan } = framing(cy.nodes().map((n) => n.position()), (width, height) => Math.max(0.05, Math.min(MAX_FIT, (room().w - 2 * MARGIN) / width, (room().h - top - MARGIN) / height)));
+  return { zoom, pan: { x: pan.x, y: pan.y + (top - MARGIN) / 2 } };
+}
 
 /** Moves to these elements, and closer if they are too small to read. */
 export function lookAt(eles: cytoscape.CollectionReturnValue) {

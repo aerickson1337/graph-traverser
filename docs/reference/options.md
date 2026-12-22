@@ -65,12 +65,14 @@ The viewer completes the value of `-url`:
 | No value | | `ws://localhost:8182/gremlin` |
 | No value, with `--` | | `ws://` and the host name of the computer or container, then `:8182/gremlin` |
 | No scheme: `ws://` is added | `db:8182` | `ws://db:8182/gremlin` |
+| No scheme and no port: port 8182 is added too | `db` | `ws://db:8182/gremlin` |
 | `http` becomes `ws`, and `https` becomes `wss` | `https://db:8182/` | `wss://db:8182/gremlin` |
 | An empty path, or `/`, becomes `/gremlin` | `ws://db:8182` | `ws://db:8182/gremlin` |
 | Another path stays | `wss://db:8182/other/path` | `wss://db:8182/other/path` |
 | Another scheme is an error | `ftp://db` | The program stops: `-url must start with ws:// or wss://, not ftp://` |
 
-The viewer does not add a port. A URL without a port uses the port of its scheme.
+A URL with a scheme and without a port uses the port of its scheme: 80 for `ws://`, and 443
+for `wss://`.
 
 The log and `/api/info` show the URL without a user, a password or a query.
 

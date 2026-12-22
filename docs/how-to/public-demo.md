@@ -65,7 +65,7 @@ The settings in `.env`:
 |---|---|---|
 | `DEMO_SITE` | none, required | The domain name. Caddy gets a certificate for it. |
 | `DEMO_USER` | `demo` | The user name of the login. |
-| `DEMO_PASSWORD` | none, required | The password of the login. Caddy uses only its hash. |
+| `DEMO_PASSWORD` | none, required | The password of the login. Caddy compares with its hash. Whoever may read `.env` or run `docker inspect` on the server can read the password itself. |
 | `DEMO_RESET_HOURS` | `24` | How often the graphs go back to the original data. |
 | `DEMO_CPUS` | `1.5` | How many processor cores the database may use. |
 | `DEMO_VERSION` | `dev` | The tag of the images, which `/northwind/api/info` reports as the version. |

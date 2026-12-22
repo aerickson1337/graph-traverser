@@ -37,6 +37,7 @@ export default tseslint.config(
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
     },
   },
+  { files: ['web/src/api.gen.ts'], rules: { 'max-lines': 'off' } }, // generated, one interface for each Go type
   { files: ['web/**'], languageOptions: { globals: globals.browser } },
   { files: ['web/public/theme.js'], languageOptions: { sourceType: 'script' } },
   { files: ['docs/assets/javascripts/**'], languageOptions: { sourceType: 'script', globals: globals.browser } }, // the docs site's own script

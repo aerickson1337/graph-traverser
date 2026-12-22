@@ -118,8 +118,8 @@ the pane: **Discard** and **Save**. Nothing is written until you click **Save**.
 </figure>
 
 !!! tip "Try a wrong value"
-    Type `thirty` instead, and click **Save**. Nothing is saved, and the field says
-    **Whole numbers only**, because `age` is an `int`. The type menu next to the name
+    Type `thirty` instead, and press ++tab++. The field says **Whole numbers only**,
+    because `age` is an `int`, and **Save** would not save it. The type menu next to the name
     lets you change the type, but here the number is right. Put back `30`.
 
 Click **Save**. The history shows <span class="gt-sign gt-sign--changed">~</span>

@@ -276,7 +276,7 @@ All times are in UTC, in ISO 8601 form.
 A time when nobody watched is a gap of more than 10 seconds between two reads of the
 graph. `why` is `no connection` if the viewer could not reach the graph, and
 `not watching` otherwise, such as for a hidden tab or with **Live** off. A gap that is
-still open when the file is saved is in the list too, with `not watching`.
+still open when the file is saved is in the list too.
 
 A change:
 

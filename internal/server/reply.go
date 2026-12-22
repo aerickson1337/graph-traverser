@@ -90,6 +90,11 @@ func (s *server) reply(w http.ResponseWriter, v any, err error) {
 		s.send(w, http.StatusConflict, ConflictFailure{Failure{err.Error()}, conflict.Keys, conflict.Current})
 	case errors.Is(err, gremlin.ErrNotFound):
 		s.fail(w, http.StatusNotFound, err)
+	case errors.Is(err, gremlin.ErrTimeout):
+		s.fail(w, http.StatusGatewayTimeout, err)
+	case errors.Is(err, gremlin.ErrBusy):
+		w.Header().Set("Retry-After", "1")
+		s.fail(w, http.StatusServiceUnavailable, err)
 	case errors.Is(err, errStopped):
 		s.fail(w, http.StatusServiceUnavailable, err)
 	case errors.Is(err, gremlin.ErrUnavailable):

@@ -12,7 +12,8 @@ const WIDE = 10; // pixels for each column
 
 const tall = (n: number, most: number) => (n ? Math.min(most, 4 + 4 * Math.log2(n + 1)) : 0);
 
-const why = () => (state.error ? 'no connection' : 'not watching');
+/** Why nobody is seeing what changes now, when nobody is. */
+export const why = () => (state.error ? 'no connection' : 'not watching');
 
 const SAYS = 100; // pixels a gap needs to say why: narrower ones are only striped
 

@@ -5,7 +5,7 @@ import { select } from '../model/scope.ts';
 import { countLabels, keysFor } from '../model/catalog.ts';
 import { post } from '../lib/api.ts';
 import { h, maybe, oops, toast } from '../lib/dom.ts';
-import { isEditable } from '../lib/value.ts';
+import { isWritable } from '../lib/value.ts';
 import { fromText } from '../lib/parse.ts';
 import { startConnect, stopConnect } from '../graph/connect.ts';
 import { endsOf, pane } from './parts.ts';
@@ -53,9 +53,9 @@ export function newVertex({ at, copy, label: asked }: { at?: Point; copy?: Eleme
 
 /** The properties of an element as new ones, but for those of a type that cannot be written. */
 function copyRows(el: Element): Row[] {
-  const left = el.props.filter((p) => !isEditable(p.value.t)).map((p) => p.key);
+  const left = el.props.filter((p) => !isWritable(p.value.t)).map((p) => p.key);
   if (left.length) toast(`Not copied, because the viewer can only show values of this type: ${left.join(', ')}.`, 'error');
-  return el.props.filter((p) => isEditable(p.value.t)).map((p) => ({ ...toRow(p), id: undefined, isNew: true }));
+  return el.props.filter((p) => isWritable(p.value.t)).map((p) => ({ ...toRow(p), id: undefined, isNew: true }));
 }
 
 function labelInput(m: Making, list: [string, number][]) {

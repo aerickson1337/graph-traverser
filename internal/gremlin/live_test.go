@@ -237,6 +237,40 @@ func TestReading(t *testing.T) {
 	}
 }
 
+func TestSearchForAKeyInAnyCase(t *testing.T) {
+	db, ctx := testDB(t)
+	script(t, db, "g.addV('hub').property('name','Hub One').iterate(); (1..6).each { g.addV('leaf').property('n', it).iterate() }")
+	// Terms for a name that the browser does not know, in whatever case it was typed.
+	f := must(db.Search(ctx, graph.Query{Terms: []graph.Term{{Key: "NAME", Op: graph.OpContains, Value: "hub", AnyCase: true}}}, 10))(t)
+	if len(f.Vertices) != 1 {
+		t.Errorf("NAME:hub found %d", len(f.Vertices))
+	}
+	if f := must(db.Search(ctx, graph.Query{Terms: []graph.Term{{Key: "N", Op: graph.OpMore, Value: "3", AnyCase: true}}}, 10))(t); len(f.Vertices) != 3 {
+		t.Errorf("N:>3 found %d", len(f.Vertices))
+	}
+}
+
+func TestCheckKnowsAWrongSource(t *testing.T) {
+	db, ctx := testDB(t)
+	if err := db.Check(ctx); err != nil {
+		t.Fatal(err)
+	}
+	wrong := New(Config{URL: db.cfg.URL, TraversalSource: "nope", Timeout: 10 * time.Second})
+	defer wrong.Close()
+	if err := wrong.Check(ctx); err == nil || !strings.Contains(err.Error(), "nope") {
+		t.Errorf("source nope: %v", err)
+	}
+}
+
+func TestSlowQueriesTimeOut(t *testing.T) {
+	db, _ := testDB(t)
+	slow := New(Config{URL: db.cfg.URL, TraversalSource: "g", Timeout: 200 * time.Millisecond})
+	defer slow.Close()
+	if _, err := slow.Script(t.Context(), "Thread.sleep(3000); 1", true, 10); !errors.Is(err, ErrTimeout) {
+		t.Errorf("a slow script: %v", err)
+	}
+}
+
 func TestScript(t *testing.T) {
 	db, ctx := testDB(t)
 	r := must(db.Script(ctx, "(1..5000)", true, 10))(t)

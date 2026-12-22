@@ -92,8 +92,9 @@ property `age`.
 Any other word with a `:` stays plain text. So you can search for `10:30` or
 `http://example.com:8080` as they are.
 
-On a graph larger than the limit, a key that only elements outside the loaded part have
-is plain text too.
+When only part of the graph is loaded, the server also looks for such a word as a term, for
+a property that no loaded element has. If it finds elements that way, the word is a term.
+From then on, the page knows that key.
 
 ## Where it searches
 
@@ -204,7 +205,7 @@ search box in two ways:
 | `email:` | Elements that have an `email` property. |
 | `discontinued:=true` | Elements with `true` under `discontinued`. |
 | `id:=1037` | The elements with the id 1037. A vertex and an edge can share an id. |
-| `customer 10:30` | Plain text "customer 10:30", if no loaded element has a property called `10`. |
+| `customer 10:30` | Plain text "customer 10:30", if no element has a property called `10`. |
 
 ## Related
 

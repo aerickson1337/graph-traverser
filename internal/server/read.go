@@ -29,11 +29,13 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 15*time.Second)
 	defer cancel()
-	tx, err := s.db.Transactions(ctx)
+	err := s.db.Check(ctx)
+	if err == nil {
+		out.Transactions, err = s.db.Transactions(ctx)
+	}
 	if err != nil {
 		out.Connected, out.Error = false, err.Error()
 	}
-	out.Transactions = tx
 	s.send(w, http.StatusOK, out)
 }
 

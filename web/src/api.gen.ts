@@ -211,6 +211,11 @@ export interface Term {
   /** one of the Op constants */
   op: ':' | ':=' | ':>' | ':<';
   value: string;
+  /**
+   * AnyCase takes every property whose name is Key but for upper and lower case,
+   * for a name that the browser has not seen.
+   */
+  anyCase?: boolean;
 }
 
 /**

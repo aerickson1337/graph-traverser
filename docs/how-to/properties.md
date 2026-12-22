@@ -17,9 +17,9 @@ written only when you click **Save**.
 As soon as you change something, **Discard** and **Save** appear. Click **Discard** to
 forget your changes.
 
-When you click **Save**, each field is checked against its type. A wrong value gets a
-message under its field, for example **Whole numbers only** for an `int`. Nothing is
-written until every field is valid.
+Each field is checked against its type when you leave it, and again when you click
+**Save**. A wrong value gets a message under its field, for example **Whole numbers only**
+for an `int`. Nothing is written until every field is valid.
 
 ## Change a type
 

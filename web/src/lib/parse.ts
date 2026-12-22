@@ -7,6 +7,7 @@ export const toText = (v: Value) => (isCompound(v.t) ? JSON.stringify(plain(v)) 
 
 /** Turns editor text into a value, or throws an Error that says what is wrong. */
 export function fromText(type: string, text: string, hint?: Value): Value {
+  if (type === 'null') return { t: 'null', v: null };
   if (!isCompound(type)) return scalar(type, text);
   let json: unknown;
   try { json = JSON.parse(text); } catch { throw new Error(`Not valid JSON. ${type === 'map' ? 'Example: {"a": 1}' : 'Example: ["a", "b"]'}`); }

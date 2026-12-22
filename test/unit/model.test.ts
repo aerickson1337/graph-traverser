@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { beforeEach, test } from 'vitest';
 import { save, saved, state, toEdge, toVertex } from '../../web/src/model/state.ts';
 import { keysFor, mixedTypes } from '../../web/src/model/catalog.ts';
-import { forServer, matches, matchingProp, parse } from '../../web/src/model/query.ts';
+import { forServer, guess, learn, matches, matchingProp, parse } from '../../web/src/model/query.ts';
 import { caption, captions, nameOf } from '../../web/src/model/look.ts';
 import { missingNeighbors, shown } from '../../web/src/model/scope.ts';
 import { compareValues } from '../../web/src/views/table.ts';
@@ -98,6 +98,15 @@ test('a search term needs a name that the graph has, and else it is text', () =>
   assert.deepEqual(parse('AGE:>30 ada moss label:person'), { text: 'ada moss', terms: [{ key: 'age', op: ':>', value: '30' }, { key: 'label', op: ':', value: 'person' }] });
   assert.deepEqual(parse('name:="Ada Moss"').terms, [{ key: 'name', op: ':=', value: 'Ada Moss' }]);
   for (const text of ['10:30', 'http://x:80/y', 'nope:1', 'a  b', 'say "hi there']) assert.deepEqual(parse(` ${text} `), { text, terms: [] });
+});
+
+test('a name that the graph may have is guessed, and known once a search has met it', () => {
+  assert.equal(guess('ada moss age:>3'), null, 'nothing to guess');
+  assert.deepEqual(guess('STATUS:=packed age:>3 ada'), { text: 'ada', terms: [{ key: 'STATUS', op: ':=', value: 'packed', anyCase: true }, { key: 'age', op: ':>', value: '3' }] });
+  const asked = guess('STATUS:=packed');
+  assert.ok(asked);
+  learn(asked, [vertex(9, 'order', { Status: 'packed', other: 1 })]);
+  assert.deepEqual(parse('status:x other:1'), { text: 'other:1', terms: [{ key: 'Status', op: ':', value: 'x' }] });
 });
 
 test('search terms compare values, not text', () => {

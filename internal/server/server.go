@@ -3,9 +3,12 @@ package server
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"strings"
 
 	"github.com/aerickson1337/graph-traverser/internal/gremlin"
 )
@@ -114,5 +117,31 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	mux.HandleFunc("POST /api/generate", s.writes(ActionGenerate, answer(s, s.generate)))
 	// The console counts as a write: there is no telling what a script will do.
 	mux.HandleFunc("POST /api/console", s.writes(ActionConsole, answer(s, s.console)))
-	return &Viewer{s.guard(http.NewCrossOriginProtection().Handler(mux)), s.watch}, nil
+	sites := http.NewCrossOriginProtection()
+	sites.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		s.fail(w, http.StatusForbidden, errors.New("a page of another site may not change anything here"))
+	}))
+	return &Viewer{s.guard(sites.Handler(s.unserved(mux))), s.watch}, nil
+}
+
+// unserved answers requests for an endpoint that is not there, or not with this
+// method, in JSON as every other failure. The mux would say it in plain text.
+func (s *server) unserved(mux *http.ServeMux) http.Handler {
+	const ui = "GET /" // takes every path that has no endpoint
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, pattern := mux.Handler(r); !strings.HasPrefix(r.URL.Path, "/api/") || pattern != "" && pattern != ui {
+			mux.ServeHTTP(w, r)
+			return
+		}
+		for _, method := range []string{http.MethodGet, http.MethodPost} {
+			other := r.Clone(r.Context())
+			other.Method = method
+			if _, pattern := mux.Handler(other); pattern != "" && pattern != ui {
+				w.Header().Set("Allow", method)
+				s.fail(w, http.StatusMethodNotAllowed, fmt.Errorf("%s takes %s, not %s", r.URL.Path, method, r.Method))
+				return
+			}
+		}
+		s.fail(w, http.StatusNotFound, fmt.Errorf("there is no %s", r.URL.Path))
+	})
 }

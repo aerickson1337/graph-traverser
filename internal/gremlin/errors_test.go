@@ -23,4 +23,10 @@ func TestTimeoutIsShort(t *testing.T) {
 	if want := "Evaluation exceeded the configured 'evaluationTimeout' threshold of 10 ms"; err.Error() != want {
 		t.Errorf("got %s", err)
 	}
+	if !errors.Is(err, ErrTimeout) {
+		t.Error("it is not known as a timeout")
+	}
+	if errors.Is(cleanError(errors.New("'{code:500 message:no attributes:map[]}'")), ErrTimeout) {
+		t.Error("another failure is")
+	}
 }

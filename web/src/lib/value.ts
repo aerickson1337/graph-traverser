@@ -9,6 +9,9 @@ export type Editable = (typeof TYPES)[number];
 
 export const isEditable = (t: string): t is Editable => (TYPES as readonly string[]).includes(t);
 
+/** Whether a value can be sent back. No form offers null, but one that is there can stay, or change into something else. */
+export const isWritable = (t: string) => t === 'null' || isEditable(t);
+
 export const INTS = { byte: [-128n, 127n], short: [-32768n, 32767n], int: [-2147483648n, 2147483647n],
   long: [-(2n ** 63n), 2n ** 63n - 1n] } as const satisfies Record<string, readonly [bigint, bigint]>;
 

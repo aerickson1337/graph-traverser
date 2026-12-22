@@ -1,6 +1,10 @@
 package server
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -110,6 +114,51 @@ func TestConsoleOff(t *testing.T) {
 	}
 	if got := do(h, "localhost", "/api/vertex", `{"label":"x"}`); got != 503 {
 		t.Errorf("a change: %d", got)
+	}
+}
+
+// Every failure under /api/ is JSON, also those that no endpoint of ours answers.
+func TestFailuresAreJSON(t *testing.T) {
+	h := handler(Config{})
+	for _, c := range []struct {
+		method, path string
+		header       []string
+		code         int
+		allow        string
+	}{
+		{"GET", "/api/nope", nil, 404, ""},
+		{"POST", "/api/nope", nil, 404, ""},
+		{"GET", "/api/search", nil, 405, "POST"},
+		{"POST", "/api/info", nil, 405, "GET"},
+		{"DELETE", "/api/vertex", nil, 405, "POST"},
+		{"POST", "/api/vertex", []string{"Sec-Fetch-Site", "cross-site"}, 403, ""},
+	} {
+		r := httptest.NewRequest(c.method, c.path, http.NoBody)
+		r.Host = "localhost"
+		if c.header != nil {
+			r.Header.Set(c.header[0], c.header[1])
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		var body Failure
+		if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil || body.Error == "" || w.Code != c.code || w.Header().Get("Allow") != c.allow || w.Header().Get("Content-Type") != "application/json" {
+			t.Errorf("%s %s: %d %v %q", c.method, c.path, w.Code, w.Header(), w.Body)
+		}
+	}
+	if got := do(h, "localhost", "/nope", ""); got != 404 {
+		t.Errorf("a path of the UI: %d", got)
+	}
+}
+
+func TestStatusOfFailures(t *testing.T) {
+	s := &server{Config: Config{Logger: slog.New(slog.DiscardHandler)}}
+	for want, err := range map[int]error{
+		503: gremlin.ErrBusy, 504: fmt.Errorf("%w after 35s", gremlin.ErrTimeout), 422: errors.New("no such step"), 404: gremlin.ErrNotFound,
+	} {
+		w := httptest.NewRecorder()
+		if s.reply(w, nil, err); w.Code != want {
+			t.Errorf("%v: %d, not %d", err, w.Code, want)
+		}
 	}
 }
 

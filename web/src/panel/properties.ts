@@ -1,7 +1,7 @@
 // The editable list of properties that all forms share.
 import { keysFor } from '../model/catalog.ts';
 import { h } from '../lib/dom.ts';
-import { isCompound, isEditable, show, TYPES } from '../lib/value.ts';
+import { isCompound, isEditable, isWritable, show, TYPES } from '../lib/value.ts';
 import { fromText, toText } from '../lib/parse.ts';
 import type { Kind, Prop, Row } from '../model/types.ts';
 
@@ -39,6 +39,7 @@ type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 function valueInput(r: Row, readOnly: boolean, edited: () => void) {
   const common = { 'aria-label': `Value of ${r.key || 'new property'}`, readOnly, spellcheck: 'false', placeholder: r.untouched ? 'not set' : undefined };
   const take = (ev: { currentTarget: Field }) => { r.text = ev.currentTarget.value; edited(); };
+  if (r.type === 'null') return h('input', { ...common, value: 'null', readOnly: true, title: 'Choose another type to give it a value' });
   if (r.type === 'bool' && !readOnly) {
     const pick = h('select', { 'aria-label': common['aria-label'], onchange: take },
       r.untouched && h('option', { value: '' }, 'not set'), h('option', {}, 'true'), h('option', {}, 'false'));
@@ -62,24 +63,38 @@ interface Opts {
 }
 
 function rowEditor(r: Row, { kind, label, changed, locked = false }: Opts, removed: () => void) {
-  const unknown = r.orig !== undefined && !isEditable(r.orig.t); // a type we cannot read, so not write either
+  const unknown = r.orig !== undefined && !isWritable(r.orig.t); // a type we cannot read, so not write either
   const readOnly = locked || unknown;
   const called = r.key || 'property';
   const box = h('div', { class: `prop${r.untouched ? ' untouched' : ''}` });
-  const valueBox = h('div', { class: 'value' });
+  const valueBox = h('div', { class: 'value', onfocusout: () => check() });
   const touch = () => {
     r.untouched = false;
     box.classList.remove('untouched');
-    if (r.error) { r.error = null; box.querySelector('.error')?.remove(); }
+    r.error = null;
+    drawError();
     changed();
   };
+  const drawError = () => {
+    box.querySelector('.error')?.remove();
+    if (r.error) box.append(h('div', { class: 'error' }, r.error));
+  };
+  // Says what is wrong with a value once it is left. An empty or a nameless one may not be finished.
+  const check = () => {
+    if (readOnly || r.untouched || !r.key.trim() || !r.text.trim()) return;
+    readRows([r]);
+    drawError();
+  };
   const drawValue = () => valueBox.replaceChildren(valueInput(r, readOnly, touch));
-  const types: readonly string[] = isEditable(r.type) ? TYPES : [r.type, ...TYPES];
+  const had = r.orig && !isEditable(r.orig.t) ? r.orig.t : null;
+  const types: readonly string[] = had ? [had, ...TYPES] : TYPES;
   const type = h('select', { class: 'type', 'aria-label': `Type of ${r.key || 'new property'}`, disabled: readOnly, onchange: (ev) => {
     r.type = ev.currentTarget.value;
     if (r.type === 'bool' && r.text !== 'false') r.text = 'true';
+    if (r.type === 'null') r.text = '';
     drawValue();
     touch();
+    check();
   } }, types.map((t) => h('option', { selected: t === r.type }, t)));
   const name = r.isNew ? h('input', { class: 'key', value: r.key, placeholder: 'name', 'aria-label': 'Property name', list: 'known-keys', spellcheck: 'false', oninput: (ev) => {
     r.key = ev.currentTarget.value;
@@ -92,7 +107,7 @@ function rowEditor(r: Row, { kind, label, changed, locked = false }: Opts, remov
     !locked && h('button', { class: 'icon', title: 'Remove this property', 'aria-label': `Remove ${called}`, onclick: removed }, '×')), valueBox);
   if (r.meta?.length) box.append(h('div', { class: 'meta' }, r.meta.map((m) => h('span', {}, `${m.key}: ${show(m.value)}`))));
   if (r.orig?.t === 'other') box.append(h('div', { class: 'meta' }, 'A type that the viewer can only show, as text. Saving leaves it as it is.'));
-  if (r.error) box.append(h('div', { class: 'error' }, r.error));
+  drawError();
   return box;
 }
 

@@ -53,7 +53,8 @@ async function search() {
   const q = parse(box().value);
   const mine = ++turn;
   if (isEmpty(q)) { hits = []; drawHits(false); return; }
-  const local = findLoaded(q).filter((el) => isVertex(el.key) || !connecting.from); // an edge cannot be the end of one
+  const possible = (el: Hit) => isVertex(el.key) || !connecting.from; // an edge cannot be the end of one
+  const local = findLoaded(q).filter(possible);
   active = 0;
   asking = state.partial || state.edgesCut;
   pickHits(local, q);
@@ -62,12 +63,15 @@ async function search() {
   await new Promise((r) => { setTimeout(r, 250); });
   if (mine !== turn) return;
   try {
-    const more = await findRemote(q);
+    const typed = box().value;
+    const more = await findRemote(typed);
     if (mine !== turn) return;
     asking = false;
-    const known = new Set(local.map((el) => el.key));
+    const now = parse(typed); // it may have met a name that was not known
+    const loaded = findLoaded(now).filter(possible);
+    const known = new Set(loaded.map((el) => el.key));
     const chosen = hits[active]?.key;
-    pickHits([...local, ...more.filter((el) => !known.has(el.key) && (isVertex(el.key) || !connecting.from))], q);
+    pickHits([...loaded, ...more.filter((el) => !known.has(el.key) && possible(el))], now);
     active = Math.max(0, hits.findIndex((el) => el.key === chosen));
     drawHits(true);
   } catch (e) {

@@ -5,7 +5,7 @@ import { styleOf } from '../model/look.ts';
 import { describe } from '../model/diff.ts';
 import { $, clock, h, maybe, saveFile, swatch } from '../lib/dom.ts';
 import { SIGNS } from '../panel/past.ts';
-import { drawTimeline, span, type Tick } from './timeline.ts';
+import { drawTimeline, span, type Tick, why } from './timeline.ts';
 import type { Batch, Element, Entry, What } from '../model/types.ts';
 
 const MOST = 300; // rows in the list
@@ -93,7 +93,7 @@ function download() {
   const bare = (el: Element | undefined) => el && { id: el.id, label: el.label, ...('out' in el && { out: el.out, in: el.in }), props: el.props };
   saveFile(`history-${stamp(new Date())}.json`, JSON.stringify({
     from: iso(start), to: iso(Date.now()),
-    notWatched: state.history.gapsUntil(Date.now(), 'not watching').map((g) => ({ from: iso(g.from), to: iso(g.to), why: g.why })),
+    notWatched: state.history.gapsUntil(Date.now(), why()).map((g) => ({ from: iso(g.from), to: iso(g.to), why: g.why })),
     changes: batches.toReversed().flatMap((b) => b.changes.map((c) => ({ seen: iso(b.at), notBefore: iso(b.since), byYou: b.you, what: c.what, kind: isVertex(c.key) ? 'vertex' : 'edge', name: c.name, before: bare(c.before), after: bare(c.after) }))),
   }, null, 2));
 }
