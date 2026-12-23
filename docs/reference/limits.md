@@ -11,6 +11,12 @@ and do not repeat these numbers.
 | Vertices loaded at once | 2000 | The graph that the viewer loads. A larger graph is loaded in part, and search, **Expand** and **Focus** reach the rest. | `-limit`, `Options.Limit` |
 | Edges loaded at once | 20,000 | The edges among the loaded vertices. Above it, the canvas notes that the graph has too many edges to load them all. | no |
 | Neighbours added at once | 200 | **Expand**, **Focus** and a double-click on a graph larger than the vertex limit. A message says when a vertex has more. | no |
+| Vertices of a view | the vertex limit, 2000 by default | A view with a time keeps the newest. The view bar says how far back it goes. | `-limit`, `Options.Limit` |
+| Views from browsers, open at once | 50 different ones | Views that people saved in their browsers. Views of the viewer do not count. | no |
+| Results looked at for a time | 50 | The Views tab, to suggest properties that say when | no |
+| Elements looked at for a value | 2000 | The Views tab, to list values after **where** | no |
+| Values in the list | 500 | With more, the list becomes a box that searches the graph while you type | no |
+| Values shown under that box | 50 | Type more to narrow them down | no |
 | Elements looked at for the schema | the vertex limit, 2000 by default | The first elements of each label, for their properties. The counts are exact. | `-limit`, `Options.Limit` |
 
 ## Search and lists
@@ -21,11 +27,11 @@ and do not repeat these numbers.
 | Results of a search on the server | 50 vertices and 50 edges | A search of a graph larger than the vertex limit | no |
 | Pause before a search on the server | 250 ms | After the last key press | no |
 | Matches selected by **Show all in the graph** | 500 | With more matches, they are shown but not selected. | no |
-| Rows in the Table view | 1000 | The table shows the first 1000 rows. **Export CSV** writes all of them. | no |
+| Rows in the Table tab | 1000 | The table shows the first 1000 rows. **Export CSV** writes all of them. | no |
 | Elements listed for a selection | 100 | The right pane, with several elements selected | no |
 | Edges listed in each group | 200 | The **Edges** of a vertex in the right pane. A group with 12 edges or fewer starts open. | no |
 | Changes listed for one element | 20 | The **History** part of the right pane, the latest ones | no |
-| Mixed types listed in the left pane | 10 | The others are in the Schema view. | no |
+| Mixed types listed in the left pane | 10 | The others are in the Schema tab. | no |
 | Suggested properties in a new form | 12 | The most common keys of the label | no |
 | Characters of a caption | 28 | A longer value shows its first 27 and `…`. | no |
 | Characters of an id in a caption | 12 | A longer id shows its first 8 and `…`. | no |
@@ -64,7 +70,8 @@ and do not repeat these numbers.
 
 | What | Time | Applies to | Change it with |
 |---|---|---|---|
-| Reads of the whole graph | every 3 s | One read on the server serves every open browser. | no |
+| Reads of the whole graph, or of a view | 3 s after the last one | One read on the server serves every browser that has the same open. | no |
+| Rest after a slow read | 9 times as long as the read, 30 s at most | A read that took longer than about 0.3 s. **↻** and your own changes do not wait for it. | no |
 | Request held for a change | 25 s | What the browser asks for, with `wait=25` | no |
 | Longest a request is held | 30 s | Any `wait` on `/api/graph` | no |
 | Time between two reads in the browser | at least 1 s | With **Live** on, also when the graph changes all the time | no |
@@ -95,11 +102,11 @@ and do not repeat these numbers.
 
 | What | Number | Applies to | Change it with |
 |---|---|---|---|
-| Steps of **Back** | 50 | Focus, double-click, **Expand**, **Hide**, **Show only these**, **Show all in the graph** and **Show all**. | no |
+| Steps of **Back** | 50 | Focus, double-click, **Expand**, **Hide**, **Show only these**, **Show all in the graph** and **Reset**. | no |
 | Zoom of the canvas | 0.05 to 4 times | The mouse wheel and **Fit** | no |
 | Zoom of **Fit** | 1.5 times at most | A few vertices do not fill the screen. | no |
 | Zoom to show a chosen element | at least 0.9 times | A search hit, a link or a history entry | no |
-| Zoom of the schema map | 0.1 to 3 times, and 1.3 at most after a fit | The Schema view | no |
+| Zoom of the schema map | 0.1 to 3 times, and 1.3 at most after a fit | The Schema tab | no |
 | Straight edges | above 3000 edges | Edges are drawn straight, without curves. Selected, labelled and pointed-at edges keep their curves. | no |
 | Change halo | 4 s | The green or blue ring around an element that was added or changed | no |
 | Information messages | 4 s | Messages at the bottom of the page | no |
@@ -110,7 +117,7 @@ and do not repeat these numbers.
 | Note "ready" | 1.8 s | The note at the bottom of the canvas after a layout | no |
 | Height of the bottom panels | 310 px at first, 170 px at least, 65% of the page at most | The splitter. The panels also stay within 60% of the window height. | the splitter |
 | Bottom panels open at first | window of 1500 × 900 px or more | A smaller window starts with them folded. | **History** |
-| Width of the schema pane | 380 px at first, 260 px at least | The splitter of the Schema view | the splitter |
+| Width of the schema pane | 380 px at first, 260 px at least | The splitter of the Schema tab | the splitter |
 | Step of a splitter | 20 px | Each press of an arrow key | no |
 | Narrow window | 900 px wide or less | The left pane hides, and the right pane moves under the canvas. | no |
 | Connect handle | 24 px, 44 px on touch | The circle next to the selected vertex | no |

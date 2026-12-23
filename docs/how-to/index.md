@@ -10,6 +10,7 @@ you do not yet, start with [Explore your first graph](../tutorials/first-look.md
 <a class="gt-card" href="neighborhood/"><span class="gt-card__title">Follow a vertex's connections</span><span class="gt-card__text">Focus, expand, select several, hide, and step back.</span></a>
 <a class="gt-card" href="readable/"><span class="gt-card__title">Make a busy graph readable</span><span class="gt-card__text">Captions, hidden labels, lone vertices, and a new layout.</span></a>
 <a class="gt-card" href="large-graphs/"><span class="gt-card__title">Work with a graph larger than the limit</span><span class="gt-card__text">Search and expand beyond what is loaded, and change the limit.</span></a>
+<a class="gt-card" href="views/"><span class="gt-card__title">Open only the part you need</span><span class="gt-card__text">Save a view of a large graph, look back a day or a month, and offer views to everyone.</span></a>
 <a class="gt-card" href="table/"><span class="gt-card__title">List, sort and export rows</span><span class="gt-card__text">One label as a table: filter, sort, choose columns, export CSV.</span></a>
 <a class="gt-card" href="schema/"><span class="gt-card__title">See the shape of your data</span><span class="gt-card__text">Labels, properties, types and connections, and the mixed types that point at bugs.</span></a>
 </div>

@@ -1,10 +1,11 @@
 // The Gremlin console. The viewer may be started without one, and a read-only one always is.
 import { save, saved, setView, state } from '../model/state.ts';
-import { fetchMore, refresh } from '../model/sync.ts';
-import { select, showOnly } from '../model/scope.ts';
+import { refresh } from '../model/sync.ts';
+import { before, bring, select, showOnly } from '../model/scope.ts';
 import { post } from '../lib/api.ts';
-import { $, h, messageOf, oops, plural } from '../lib/dom.ts';
+import { $, during, h, messageOf, oops, plural } from '../lib/dom.ts';
 import { suggestions } from './suggest.ts';
+import { newView } from '../views/manage.ts';
 import { keyOf, plain, show } from '../lib/value.ts';
 import type { ScriptResult } from '../api.gen.ts';
 import type { Value, VKey } from '../model/types.ts';
@@ -32,7 +33,8 @@ export function buildConsole() {
     if (ev.key === 'ArrowUp' && atStart && at > 0) { ev.preventDefault(); at--; query.value = history[at] ?? ''; query.setSelectionRange(0, 0); }
     if (ev.key === 'ArrowDown' && atEnd && at < history.length) { ev.preventDefault(); at++; query.value = history[at] ?? ''; }
   } });
-  const ask = h('div', { class: 'ask' }, query, h('div', { class: 'side' }, h('button', { id: 'run', class: 'primary', onclick: run, title: 'Ctrl+Enter' }, 'Run'), h('kbd', {}, 'Ctrl ⏎')));
+  const ask = h('div', { class: 'ask' }, query, h('div', { class: 'side' }, h('button', { id: 'run', class: 'primary', onclick: run, title: 'Ctrl+Enter' }, 'Run'), h('kbd', {}, 'Ctrl ⏎'),
+    h('button', { id: 'save-view', title: 'Name what this query gives, to open it again later', onclick: () => newView(query.value) }, 'Save as view')));
   const suggested = suggestions(query, ask);
   $('#console').append(
     h('div', { class: 'dock-head' }, h('strong', {}, 'Console'), h('div', { class: 'tools' }, h('select', { id: 'examples', 'aria-label': 'Earlier queries and examples', onfocus: offer, onchange: (ev) => { query.value = ev.currentTarget.value; ev.currentTarget.value = ''; query.focus(); } }))),
@@ -55,7 +57,7 @@ async function run() {
   if (history.at(-1) !== query) { history.push(query); history.splice(0, history.length - 100); save('history', history); }
   at = history.length;
   button.disabled = true;
-  $('#results').replaceChildren(h('p', { class: 'quiet' }, 'Running…'));
+  $('#results').replaceChildren(h('p', { class: 'quiet running' }, h('span', { class: 'spinner small', 'aria-hidden': 'true' }), 'Running…'));
   try {
     last = await post('console', { query });
     draw();
@@ -80,12 +82,13 @@ function vertexIds(items: Value[]) {
 
 async function showOnGraph(ids: Value[]) {
   const keys = ids.map((id): VKey => `v:${keyOf(id)}`);
+  const step = before();
   try {
-    if (state.partial && keys.some((k) => !state.vertices.has(k))) await fetchMore(ids);
-    else await refresh();
+    if (state.partial && keys.some((k) => !state.vertices.has(k))) await during('Loading the result…', bring(step, ids));
+    else await during('Loading the result…', refresh());
   } catch (e) { oops(e); return; }
   setView('graph');
-  showOnly(keys.filter((k) => state.vertices.has(k)));
+  showOnly(keys.filter((k) => state.vertices.has(k)), step);
   if (keys.length === 1) select(keys);
 }
 

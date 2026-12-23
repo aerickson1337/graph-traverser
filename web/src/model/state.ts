@@ -16,13 +16,22 @@ export const save = (k: string, v: unknown) => localStorage.setItem(stored(k), J
 
 const DEFAULTS: Prefs = { autoArrange: false, hideUnconnected: false, labels: 'auto' };
 
+/** The view that is open, by name, with "*" for the first one there is, and how far back it looks. mine is for one saved in this browser. */
+export interface Open { view: string; range: string | null; mine?: boolean }
+
 export const state = {
-  info: { url: '', source: 'g', readOnly: false, console: 'off', import: false, generate: false, caption: { keys: [], byLabel: {} }, limit: 0, neighbors: 0, version: '', connected: false, transactions: false } as api.Info,
+  info: { url: '', source: 'g', readOnly: false, console: 'off', import: false, generate: false, caption: { keys: [], byLabel: {} }, views: [], limit: 0, neighbors: 0, version: '', connected: false, transactions: false } as api.Info,
   vertices: new Map<VKey, Vertex>(),
   edges: new Map<EKey, Edge>(),
   loaded: false,
   edgesCut: false, // there are too many edges to load them all
-  partial: false, // the graph is larger than the limit, so only a part is here
+  partial: false, // only a part is here: the graph is larger than the limit, or a view is open
+  more: false, // there are more vertices than the limit
+  since: null as string | null, // how far back the view goes, if the limit cut it short
+  open: saved<Open>('open', { view: '*', range: null }),
+  opening: false, // what is here is still of the view before
+  mine: saved<api.View[]>('views', []), // saved in this browser
+  extra: new Set<VKey>(), // vertices that were added by hand to what the view gives
   visible: null as Set<VKey> | null, // the vertices on the canvas, or null for all
   hidden: new Set<string>(), // labels switched off, as "v:person" or "e:knows"
   selection: [] as Key[], // vertices and edges mixed
@@ -33,6 +42,15 @@ export const state = {
   working: false, // while an import or the like of ours is under way
   drafts: new Map<Key, Draft>(), // unsaved forms
 };
+
+/** The views of one's own that can be opened: they run in the console, so not without it. */
+export const mine = () => (state.info.console === 'off' ? [] : state.mine);
+
+/** The view that is open, once the server has said which there are. */
+export const openView = () => (state.open.mine ? state.mine : state.info.views).find((v) => v.name === state.open.view);
+
+/** Whether what is open is less than the whole graph. */
+export const inView = () => !openView()?.whole;
 
 /** A new vertex at a place on the canvas. */
 export interface Placed {
@@ -50,6 +68,7 @@ export interface Events {
   labels: undefined; // labels were switched on or off
   captions: undefined;
   searches: undefined;
+  open: undefined; // another view was opened
   history: undefined;
   view: undefined;
   theme: undefined;

@@ -85,7 +85,7 @@ export interface Draft {
   name: string;
 }
 
-export type View = 'graph' | 'table' | 'schema';
+export type View = 'graph' | 'table' | 'schema' | 'views';
 
 export interface Prefs {
   autoArrange: boolean;

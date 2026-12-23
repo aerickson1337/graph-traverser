@@ -1,21 +1,25 @@
 // Starts everything, and keeps it up to date.
-import { state, on, emit, isVertex, saved, save } from './model/state.ts';
-import { askFirst, loadInfo, refresh } from './model/sync.ts';
-import { $ } from './lib/dom.ts';
+import { state, on, emit, isVertex, saved, save, setPref } from './model/state.ts';
+import { askFirst, loadInfo, refresh, watched } from './model/sync.ts';
+import { ApiError } from './lib/api.ts';
+import { $, oops } from './lib/dom.ts';
 import { start as startCanvas } from './graph/canvas.ts';
 import { arrange } from './graph/arrange.ts';
 import { fit } from './graph/camera.ts';
 import { widen } from './graph/reach.ts';
-import { canGoBack, goBack, showOnly } from './model/scope.ts';
+import { changedByHand, settleAgain, settleOpen } from './model/open.ts';
+import { canGoBack, goBack, startOver } from './model/scope.ts';
 import { start as startPanel, escape } from './panel/panel.ts';
 import { remove } from './panel/remove.ts';
 import { start as startSidebar } from './views/sidebar.ts';
 import { start as startTable } from './views/table.ts';
 import { start as startSchema } from './views/schema.ts';
+import { start as startViews } from './views/manage.ts';
 import { startDock, toggleConsole } from './dock/dock.ts';
 import { exportGraph, importFile } from './top/files.ts';
 import { setPane, startPanes, views } from './top/panes.ts';
 import { startSearch } from './top/search.ts';
+import { startViewbar } from './top/viewbar.ts';
 import { status } from './top/status.ts';
 
 const EVERY = 3000; // milliseconds between looks at a part of the graph, or after a failed one
@@ -37,11 +41,13 @@ startPanel();
 startSidebar();
 startTable();
 startSchema();
+startViews();
 startPanes();
 startSearch();
 startDock();
+startViewbar();
 
-const refreshNow = () => refresh({ full: !state.partial });
+const refreshNow = () => refresh({ full: watched() });
 const auto = $<HTMLInputElement>('#auto');
 
 $('#refresh').onclick = refreshNow;
@@ -60,20 +66,26 @@ const one = () => { const [key] = state.selection; return state.selection.length
 const narrowed = () => state.visible || state.partial; // else all neighbors are there already
 const expandIt = () => { const v = one(); if (v && narrowed()) void widen(v); };
 const connectIt = () => { const v = one(); if (v) emit('connect', v); };
-const backIt = () => { if (state.view === 'graph') goBack(); };
-const showAll = () => { if (state.view === 'graph' && state.visible) showOnly(null); };
+const backIt = () => { if (state.view === 'graph') goBack().catch(oops); };
+const removeIt = () => { if (state.view !== 'views') void remove(state.selection); }; // nothing shows there what is selected
+/** Back to exactly what the view gives. */
+const reset = () => {
+  if (state.view !== 'graph' || !changedByHand()) return;
+  state.hidden.clear();
+  if (state.prefs.hideUnconnected) setPref('hideUnconnected', false); else emit('labels');
+  startOver();
+};
 
 $('#expand').onclick = expandIt;
 $('#connect').onclick = connectIt;
 $('#back').onclick = backIt;
-$('#show-all').onclick = showAll;
+$('#show-all').onclick = reset;
 
 function tools() {
   $<HTMLButtonElement>('#expand').disabled = !one() || !narrowed();
   $<HTMLButtonElement>('#connect').disabled = !one();
   $('#connect').hidden = state.info.readOnly;
   $<HTMLButtonElement>('#back').disabled = !canGoBack();
-  $<HTMLButtonElement>('#show-all').disabled = !state.visible;
 }
 
 const KEYS: Record<string, () => unknown> = {
@@ -86,9 +98,9 @@ const KEYS: Record<string, () => unknown> = {
   c: connectIt,
   e: expandIt,
   b: backIt,
-  s: showAll,
-  Delete: () => remove(state.selection),
-  Backspace: () => remove(state.selection),
+  s: reset,
+  Delete: removeIt,
+  Backspace: removeIt,
 };
 
 addEventListener('keydown', (ev) => {
@@ -107,14 +119,18 @@ addEventListener('keydown', (ev) => {
 
 status();
 await loadInfo(asked.info); // first, since it says what to write under the vertices
-await refresh({ asked: asked.graph });
+const stillAsked = settleOpen();
+emit('open');
+await refresh(stillAsked ? { asked: asked.graph } : {});
+on('status', settleAgain);
 const pause = (ms: number) => new Promise((r) => { setTimeout(r, ms); });
 // Keep trying while disconnected, even with auto-refresh off.
 const watching = () => !document.hidden && (state.error !== null || auto.checked);
 for (;;) {
   if (!watching()) { await pause(EVERY); continue; }
-  const hold = !state.partial && !state.error; // the server watches only the whole graph
+  const hold = watched() && !state.error;
   const started = Date.now();
   const ok = await refresh(hold ? { wait: WAIT, still: watching } : {});
+  if (state.error instanceof ApiError && state.error.status === 404) await loadInfo(); // the view is gone, so hear which there are
   await pause(ok && hold ? GAP - (Date.now() - started) : EVERY);
 }

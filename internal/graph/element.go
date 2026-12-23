@@ -120,6 +120,11 @@ type Snapshot struct {
 	Elements
 	Truncated bool `json:"truncated"` // there are more vertices than these
 	EdgesCut  bool `json:"edgesCut"`  // there are more edges between them than fit
+	// InView is how many of the vertices, the first ones, belong to the view. The others
+	// were asked for besides. Left out where there is no such difference.
+	InView int `json:"inView,omitempty"`
+	// Since is how far back a view with a time could be read before it was full.
+	Since string `json:"since,omitempty"`
 }
 
 // Found is what a search turned up. Ends holds the vertices that Edges connect.

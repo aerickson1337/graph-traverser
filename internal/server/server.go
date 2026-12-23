@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/aerickson1337/graph-traverser/internal/graph"
 	"github.com/aerickson1337/graph-traverser/internal/gremlin"
 )
 
@@ -19,9 +20,10 @@ type Config struct {
 	GremlinURL   string
 	Source       string // the traversal source, to show
 	ReadOnly     bool
-	Console      string   // one of the Console constants
-	Limit        int      // most vertices to load at once
-	AllowedHosts []string // "*" for any: when something in front checks the host
+	Console      string       // one of the Console constants
+	Limit        int          // most vertices to load at once
+	Views        []graph.View // all there is to open, the first of it with the page; the whole graph if empty
+	AllowedHosts []string     // "*" for any: when something in front checks the host
 	Version      string
 	// Caption says what to write under vertices; see ParseCaption. Each user can
 	// still choose their own per label in the UI.
@@ -65,14 +67,14 @@ const (
 type server struct {
 	Config
 	db    *gremlin.DB
-	watch *watcher
+	watch *watchers
 	csp   string // the Content-Security-Policy of every answer
 }
 
 // Viewer is the viewer's HTTP handler.
 type Viewer struct {
 	http.Handler
-	watch *watcher
+	watch *watchers
 }
 
 // LetGo answers the requests that wait for a change in the graph at once, and
@@ -96,7 +98,12 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 		return nil, err
 	}
 	s := &server{Config: cfg, db: db, csp: policy(cfg.FrameAncestors)}
-	s.watch = newWatcher(func(ctx context.Context) (any, error) { return db.Load(ctx, cfg.Limit) })
+	if len(s.Views) == 0 {
+		s.Views = graph.WholeGraph()
+	}
+	s.watch = newWatchers(s.Views, func(ctx context.Context) (any, error) { return db.Load(ctx, cfg.Limit) }, func(view *graph.View, own bool) readView {
+		return (&gremlin.ViewReader{DB: db, View: view, Limit: cfg.Limit, NoGroovy: own && cfg.Console != ConsoleGroovy}).Read
+	})
 	mux := http.NewServeMux()
 	mux.Handle("GET /", assets)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok\n")) })
@@ -117,6 +124,9 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	mux.HandleFunc("POST /api/generate", s.writes(ActionGenerate, answer(s, s.generate)))
 	// The console counts as a write: there is no telling what a script will do.
 	mux.HandleFunc("POST /api/console", s.writes(ActionConsole, answer(s, s.console)))
+	// A view runs what the browser sends, as the console does. So it takes the same
+	// right, and a POST: another site can have a browser send any GET.
+	mux.HandleFunc("POST /api/view", s.allowed(ActionConsole, answer(s, s.ownView)))
 	sites := http.NewCrossOriginProtection()
 	sites.SetDenyHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		s.fail(w, http.StatusForbidden, errors.New("a page of another site may not change anything here"))

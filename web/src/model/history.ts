@@ -10,6 +10,7 @@ export class History {
   gaps: Gap[] = []; // oldest first
   start: number | null = null;
   last: number | null = null; // when the graph was last looked at
+  held: number | null = null; // when the request was sent that the server holds now until something changes
 
   /**
    * Notes that the graph was read at this time, by a request sent at sent: one
@@ -27,7 +28,7 @@ export class History {
 
   /** The time until now that nobody is seeing, if it is that long already. */
   gapsUntil(now: number, why: string): Gap[] {
-    return this.last !== null && now - this.last > BLIND ? [...this.gaps, { from: this.last, to: now, why }] : this.gaps;
+    return this.last !== null && (this.held ?? now) - this.last > BLIND ? [...this.gaps, { from: this.last, to: now, why }] : this.gaps;
   }
 
   /** Adds what one look, or one edit of ours, found. since is set if it may have happened any time after that. */

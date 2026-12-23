@@ -51,6 +51,13 @@ export function toast(text: string, kind: 'info' | 'error' = 'info') {
   setTimeout(() => el.remove(), kind === 'error' ? 15000 : 4000);
 }
 
+/** Says that work goes on, on whichever tab, once it takes longer than a moment. */
+export async function during<T>(text: string, work: Promise<T>): Promise<T> {
+  const note = h('div', { class: 'toast working', role: 'status' }, h('span', { class: 'spinner small', 'aria-hidden': 'true' }), text);
+  const timer = setTimeout(() => { $('#toasts').append(note); }, 300);
+  try { return await work; } finally { clearTimeout(timer); note.remove(); }
+}
+
 /** The message of something thrown. */
 export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 

@@ -3,6 +3,7 @@ package gremlin
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"slices"
@@ -388,4 +389,118 @@ func TestEditRace(t *testing.T) {
 	if len(got2.Props) != 1 || got2.Props[0].Value != "x" {
 		t.Errorf("an edge with NaN: %+v", got2.Props)
 	}
+}
+
+func TestBeyond(t *testing.T) {
+	db, ctx := testDB(t)
+	script(t, db, "h = g.addV('hub').property('name','Hub One').next(); (1..6).each { g.addV('leaf').property('n', it).addE('to').from(__.V(h.id())).iterate() }; a = g.V().has('n',1).next(); b = g.V().has('n',2).next(); g.V(a).addE('next').to(__.V(b.id())).iterate()")
+	view := func(start string, limit int) *graph.Snapshot {
+		r := &ViewReader{DB: db, View: &graph.View{Start: graph.Texts{start}}, Limit: limit}
+		return must(r.Read(ctx, 0))(t).All
+	}
+	leaves := view("g.V().has('leaf','n',lt(4))", 10)
+	if len(leaves.Vertices) != 3 || len(leaves.Edges) != 1 || leaves.Truncated {
+		t.Fatalf("%d vertices, %d edges, %v", len(leaves.Vertices), len(leaves.Edges), leaves.Truncated)
+	}
+	if s := view("g.V().hasLabel('leaf')", 4); len(s.Vertices) != 4 || !s.Truncated {
+		t.Errorf("limit: %d, %v", len(s.Vertices), s.Truncated)
+	}
+	hub := view("g.V().hasLabel('hub')", 10).Vertices[0].ID
+	for _, c := range []struct {
+		name            string
+		ids             []any
+		expand          any
+		vertices, edges int
+	}{
+		{"with the hub", []any{hub, hub, leaves.Vertices[0].ID}, nil, 4, 4},
+		{"expanded", nil, hub, 7, 7},
+		{"nothing more", nil, nil, 3, 1},
+	} {
+		s := must(db.Beyond(ctx, leaves, c.ids, c.expand, 10))(t)
+		if len(s.Vertices) != c.vertices || len(s.Edges) != c.edges || s.InView != 3 || len(leaves.Vertices) != 3 {
+			t.Errorf("%s: %d vertices, %d edges, %d in the view", c.name, len(s.Vertices), len(s.Edges), s.InView)
+		}
+	}
+}
+
+// TestViewCuts checks that a range cut from a longer one is what reading only that
+// range gives, whatever form the times have and wherever they are.
+func TestViewCuts(t *testing.T) {
+	db, ctx := testDB(t)
+	// Order n is n days old, less an hour. Customers and products are shared among orders, and old ones have their own.
+	script(t, db, `len = 86400000L; now = System.currentTimeMillis() + 3600000L
+		c = (0..3).collect { g.addV('customer').property('name', 'c' + it).next() }; p = (0..5).collect { g.addV('product').property('name', 'p' + it).next() }
+		iso = new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'"); iso.timeZone = TimeZone.getTimeZone('UTC')
+		(1..40).each { n -> at = now - n * len
+			o = g.addV('order').property('n', n).property('date', new Date(at)).property('millis', at).property('seconds', (at / 1000) as long).property('text', iso.format(new Date(at))).next()
+			g.V(c[n < 8 ? n % 2 : n % 4]).addE('placed').to(__.V(o.id())).property('at', new Date(at)).iterate()
+			g.V(o).addE('contains').to(__.V(p[n < 20 ? n % 3 : n % 6].id())).iterate() }
+		(0..3).each { g.V(c[it]).addE('likes').to(__.V(p[it].id())).property('at', new Date(now - 100 * len)).iterate() }`)
+	const day = 24 * time.Hour
+	orders := graph.Texts{"g.V().hasLabel('order')"}
+	// In a view of one's own, where the console takes traversals only, all of it has to be one.
+	noGroovy := map[string]bool{"date": true, "millis": true, "text": true, "edges": true}
+	views := map[string]graph.View{"no follow": {Start: orders, Time: "date"}, "edges": {Start: graph.Texts{"g.E().hasLabel('placed')"}, Time: "at", Edges: "out('contains')"},
+		"both": {Start: graph.Texts{orders[0], "g.E()"}, Time: "at"}}
+	for _, key := range []string{"date", "millis", "seconds", "text"} {
+		views[key] = graph.View{Start: orders, Time: key, Edges: "both()"}
+	}
+	for name, v := range views {
+		for _, limit := range []int{1000, 12} {
+			whole := must((&ViewReader{DB: db, View: &v, Limit: limit}).Read(ctx, 30*day))(t)
+			for _, days := range []int{1, 7, 30} {
+				back := time.Duration(days) * day
+				direct := must((&ViewReader{DB: db, View: &v, Limit: limit, NoGroovy: noGroovy[name]}).Read(ctx, back))(t).All
+				cut := whole.Cut(time.Now().Add(-back))
+				if days == 30 {
+					cut = whole.All
+				}
+				if got, want := outline(cut), outline(direct); got != want {
+					t.Errorf("%s, limit %d, %d days:\n cut    %s\n direct %s", name, limit, days, got, want)
+				}
+				if name == "date" && limit == 1000 && days == 7 && (len(direct.Vertices) != 7+2+3 || len(direct.Edges) != 14+2) {
+					t.Errorf("7 days: %s", outline(direct))
+				}
+				if limit == 12 && days == 30 && (!direct.Truncated || len(direct.Vertices) > 12 || direct.Since == "") {
+					t.Errorf("%s: %d vertices, %v, %q", name, len(direct.Vertices), direct.Truncated, direct.Since)
+				}
+			}
+		}
+	}
+}
+
+func TestViewMistakes(t *testing.T) {
+	db, ctx := testDB(t)
+	script(t, db, "g.addV('x').property('at', 'soon').iterate()")
+	for text, v := range map[string]graph.View{
+		"not a time":     {Start: graph.Texts{"g.V()"}, Time: "at"},
+		"neither":        {Start: graph.Texts{"g.V().count()"}},
+		"ReadOnly":       {Start: graph.Texts{"g.addV('oops')"}},
+		"does not exist": {Start: graph.Texts{"g.V().nonsense()"}},
+	} {
+		_, err := (&ViewReader{DB: db, View: &v, Limit: 10}).Read(ctx, time.Hour)
+		t.Log(err)
+		if err == nil {
+			t.Errorf("%s: no error", text)
+		}
+	}
+	groovy := graph.View{Start: graph.Texts{"g.V().filter{ true }"}}
+	if _, err := (&ViewReader{DB: db, View: &groovy, Limit: 10, NoGroovy: true}).Read(ctx, 0); err == nil {
+		t.Error("Groovy ran where only traversals may")
+	}
+	if n := must(db.Load(ctx, 10))(t); len(n.Vertices) != 1 {
+		t.Error("a view changed the graph")
+	}
+}
+
+func outline(s *graph.Snapshot) string {
+	var ids []string
+	for _, v := range s.Vertices {
+		ids = append(ids, graph.Key(v.ID))
+	}
+	for _, e := range s.Edges {
+		ids = append(ids, "e"+graph.Key(e.ID))
+	}
+	slices.Sort(ids)
+	return fmt.Sprint(len(s.Vertices), len(s.Edges), s.Truncated, s.Since, ids)
 }

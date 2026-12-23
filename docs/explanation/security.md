@@ -148,7 +148,8 @@ because it is meant to sit behind your login:
   `Generate` and `UseConsole`. It can only take away what the options allow. Every action
   other than `Edit` needs `Edit` as well. The page shows each user only the controls they
   may use.
-- **Reading is all or nothing.** Whoever reaches the viewer can read the whole graph.
+- **Reading is all or nothing.** Whoever reaches the viewer can read the whole graph. A
+  [view](../reference/views.md) changes what a page opens with, not what a person may read.
   There is no hiding some labels or properties from some users.
 
 See [Give each user their own permissions](../how-to/embed-permissions.md).

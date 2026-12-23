@@ -24,6 +24,7 @@ relative to the prefix.
 | `GET` | `/api/export` | The whole graph as a GraphSON file. With `?partial=true`, it leaves out values that the file has no form for. | |
 | `GET` | `/api/export/schema` | The schema as a file. | |
 | `POST` | `/api/subgraph` | Some vertices and the edges between them, and with `expand` the neighbours of one vertex. With `known`, the `ETag` of an earlier answer, it gives `204` if the answer would be the same. | |
+| `POST` | `/api/view` | Takes a view that someone made in the browser, and returns its `id` for `/api/graph` and `/api/subgraph`. See [Views](#views). | Console |
 | `POST` | `/api/search` | Searches the whole graph: at most 50 vertices and 50 edges, and the ends of those edges. | |
 | `POST` | `/api/delete/preview` | How many edges would go with some vertices. | |
 | `POST` | `/api/schema/read` | Checks a schema file, and returns it as `/api/schema` would. | |
@@ -40,7 +41,7 @@ permission: whoever reaches the viewer can read the whole graph. An endpoint tha
 action answers `403`:
 
 - always, in a read-only viewer
-- for `/api/console`, when the console is off
+- for `/api/console` and `/api/view`, when the console is off
 - when a `Policy` refuses the action, in the Go package
 
 The formats of the files are in [File formats](files.md).
@@ -83,6 +84,7 @@ Each value is `{"t": type, "v": value}`. Scalars travel as text next to their ty
 | `caption` | object | The default captions: `keys`, a list, and `byLabel`, a map from label to key |
 | `limit` | number | The most vertices loaded at once |
 | `neighbors` | number | The most neighbours added at once: 200 |
+| `views` | list | The [views](views.md) to choose from, in order. The whole graph is one of them if it is offered. |
 | `version` | string | The version of graph-traverser |
 | `connected` | bool | Whether the graph can be read: the Gremlin server answers, and knows the traversal source |
 | `transactions` | bool | Whether the graph supports transactions |
@@ -108,8 +110,25 @@ between them, up to 20,000:
 `true` when there are more edges than fit.
 
 The viewer reads the graph once for every browser that asks. While someone has asked in
-the last minute, it reads the graph every 3 seconds. A write through the viewer starts a
-read at once.
+the last minute, it reads the graph 3 seconds after the last read, or later when reads are
+slow. A write through the viewer starts a read at once.
+
+### Views {#views}
+
+| Parameter | Means |
+|---|---|
+| `view` | The name of a view from `/api/info`, `*` for the first one, or an `id` from `POST /api/view`. Without it, the answer is the whole graph. |
+| `range` | One of the view's `ranges`, such as `7d`. Without it, the first one. |
+
+For a view with a time that did not fit the vertex limit, `since` says how far back the
+answer goes. An unknown view gets `404`. A range that the view does not have gets `400`.
+
+`POST /api/view` takes one view as in the [views file](views.md), and answers
+`{"id": "own:..."}`. The viewer may forget it once nobody has asked for it for a minute.
+Then the `id` gets `404`, and the client sends the view again.
+
+`POST /api/subgraph` takes `view` and `range` too. The vertices of the view come first,
+and `inView` says how many they are.
 
 ### Held requests
 

@@ -20,6 +20,11 @@ The loaded part is whichever vertices the database returns first. It is not a sa
 and it is not "the important ones". So do not read the shape of the whole graph from it.
 Start from what you are looking for instead.
 
+!!! tip "Do you need the same part again?"
+    If you or your team open the same part each time, such as the last week or one
+    customer, make a [view](views.md) of it. A view opens with what belongs together, and
+    its reads are shared.
+
 ## Find a vertex that is not loaded
 
 Search works on the whole graph:
@@ -53,9 +58,9 @@ The viewer loads at most 200 neighbours at a time. When a vertex has more, a mes
 
 | Covers the whole graph | Covers only the loaded part |
 |---|---|
-| Search, and **Show all in the graph**: the loaded matches, and up to 50 vertices and 50 edges more | The left pane's counts, and the **Table** view |
-| **Focus** and **Expand** | **Show all**: it shows the loaded part |
-| The **Schema** view's counts | The **History**: changes outside the loaded part do not show |
+| Search, and **Show all in the graph**: the loaded matches, and up to 50 vertices and 50 edges more | The left pane's counts, and the **Table** tab |
+| **Focus** and **Expand** | **Reset**: it returns to the loaded part |
+| The **Schema** tab's counts | The **History**: changes outside the loaded part do not show |
 | **Export** | Saved searches' counts, shown with a **+** |
 | The **Console** | |
 
@@ -73,7 +78,8 @@ more. Above a few thousand vertices, the canvas becomes slow in most browsers.
 !!! note "Above the limit, each browser reads on its own"
     On a graph that fits the limit, one read every 3 seconds serves every open browser.
     Above the limit, each browser reads its own loaded part every 3 seconds. Many open
-    browsers on a large graph mean more reads. [How the viewer stays
+    browsers on a large graph mean more reads. A [view](views.md) does not have this
+    problem: one read serves everyone who has it open. [How the viewer stays
     live](../explanation/live.md) explains why.
 
 The viewer also loads at most 20,000 edges. When there are more, the canvas says
@@ -81,6 +87,7 @@ The viewer also loads at most 20,000 edges. When there are more, the canvas says
 
 ## Related
 
+- [Open only the part you need](views.md)
 - [Find vertices and edges](find.md)
 - [Follow a vertex's connections](neighborhood.md)
 - [Limits and timings](../reference/limits.md): every limit in one table.

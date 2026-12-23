@@ -1,14 +1,14 @@
 # File formats
 
 The files that the viewer writes and reads: the graph as GraphSON, the schema file, the
-history file and the CSV file of the Table view.
+history file and the CSV file of the Table tab.
 
 | File | Written by | Read by | Name |
 |---|---|---|---|
 | [Graph](#graph-graphson) | **Export** | **Import**, and TinkerPop's `g.io()` | `graph-YYYYMMDD-HHMMSS.json` |
 | [Schema](#schema-file) | **Export schema** | **Generate test data…** | `schema-YYYYMMDD-HHMMSS.json` |
 | [History](#history-file) | **Save as file** in the History panel | nothing in the viewer | `history-YYYYMMDD-HHMMSS.json` |
-| [CSV](#csv) | **Export CSV** in the Table view | nothing in the viewer | `{label}.csv` |
+| [CSV](#csv) | **Export CSV** in the Table tab | nothing in the viewer | `{label}.csv` |
 
 The time in the names of the graph and the schema files is the local time of the computer
 that runs the viewer. The time in the name of the history file is UTC.
@@ -299,7 +299,7 @@ The history keeps at most 5000 changes. The file holds what the history holds.
 
 ## CSV
 
-**Export CSV** in the Table view writes the rows of the listed label.
+**Export CSV** in the Table tab writes the rows of the listed label.
 
 | Part | Is |
 |---|---|

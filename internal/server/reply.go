@@ -88,7 +88,7 @@ func (s *server) reply(w http.ResponseWriter, v any, err error) {
 		s.fail(w, http.StatusForbidden, err)
 	case errors.As(err, &conflict):
 		s.send(w, http.StatusConflict, ConflictFailure{Failure{err.Error()}, conflict.Keys, conflict.Current})
-	case errors.Is(err, gremlin.ErrNotFound):
+	case errors.Is(err, gremlin.ErrNotFound), errors.Is(err, errNoView):
 		s.fail(w, http.StatusNotFound, err)
 	case errors.Is(err, gremlin.ErrTimeout):
 		s.fail(w, http.StatusGatewayTimeout, err)

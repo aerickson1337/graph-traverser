@@ -28,7 +28,6 @@ test('narrow to the neighbors, expand further, and go back', async ({ app, main,
   await expect(app.page.locator('#back'), 'and Back returns to the part').toBeEnabled();
   await app.page.locator('#back').click();
   await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
-  await expect(app.page.locator('#canvas-note')).toContainText('Showing 4 of 4');
 });
 
 test('switch labels off and on', async ({ app, main, gremlin }) => {

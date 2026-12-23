@@ -88,12 +88,12 @@ async function render(force: boolean) {
   $('#schema-pane').scrollTop = scroll;
 }
 
-/** What the empty Schema view says this user can do about it. */
+/** What the empty Schema tab says this user can do about it. */
 function fill() {
   const { readOnly, generate: gen, import: imp } = state.info;
   if (readOnly) return 'This viewer is read-only.';
   if (gen && imp) return 'Fill it with made-up data from a schema file, or import a graph.';
   if (gen) return 'Fill it with made-up data from a schema file.';
   if (imp) return 'Import a graph to fill it.';
-  return 'Add vertices in the Graph view; importing and test data are not open to you here.';
+  return 'Add vertices in the Graph tab; importing and test data are not open to you here.';
 }

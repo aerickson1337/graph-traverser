@@ -108,6 +108,9 @@ tries DNS rebinding has none of your cookies.
 - **No list cardinality.** Neptune has no `list` cardinality. The viewer writes `list`
   cardinality when a vertex has two rows with the same name, so give a vertex one row
   for each name.
+- **Views are not tested.** Neptune takes no parameters with a query. The viewer notices
+  that and writes the time of a [view](../reference/views.md) into the query. Nobody has
+  tried this on Neptune.
 - **No Groovy.** Neptune runs no Groovy scripts, so do not use `ConsoleScripts`. The
   example uses `ConsoleTraversals`. That console sends each traversal inside a short
   Groovy script, so it may not work on Neptune either. If the console fails, set

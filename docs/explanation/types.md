@@ -56,7 +56,7 @@ When one property has values of more than one type, something wrote them differe
 That something is usually a bug in an application.
 
 In [Find and fix what your app wrote](../tutorials/debug-your-app.md), a tea shop's
-`order` vertices have a `total`. The Schema view lists it as `double (37), string (3)
+`order` vertices have a `total`. The Schema tab lists it as `double (37), string (3)
 ⚠ mixed types`. A bug like this often comes from two paths through the code: one stores
 the number, and another stores the text that a form sent. It goes unnoticed, because the
 console prints both the same way:
@@ -65,7 +65,7 @@ a careful eye.
 
 The viewer points such properties out in three places:
 
-- In the **Schema** view, a ⚠ next to the label, and the count of each type next to the
+- In the **Schema** tab, a ⚠ next to the label, and the count of each type next to the
   property.
 - In the left pane, under **Mixed types**, a line such as **⚠ order.total double on 37,
   string on 3**. Click it, and the viewer selects the elements with the less common type,
@@ -91,7 +91,7 @@ for cardinality. It follows from the rows:
 Do not confuse this with the types `list` and `set` in the type menu. Those make *one*
 value that is a Java `List` or `Set`, such as `tags: ["tea", "gift"]`, edited as JSON.
 Two `tags` rows are two properties. One `tags` row of type `list` is one property whose
-value happens to be a list. The Schema view tells them apart: a property with several
+value happens to be a list. The Schema tab tells them apart: a property with several
 values per vertex is marked `(several values)`.
 
 Some graphs have no list cardinality, Amazon Neptune among them. The viewer still offers
@@ -161,7 +161,7 @@ The rest of the viewer is careful around such values:
   mixed types in a tutorial.
 - [Edit properties and their types](../how-to/properties.md): change values, types
   and several values under one name.
-- [See the shape of your data](../how-to/schema.md): the Schema view and its
+- [See the shape of your data](../how-to/schema.md): the Schema tab and its
   warnings.
 - [Back up and restore a graph](../how-to/backup.md): export, and values that cannot be
   exported.

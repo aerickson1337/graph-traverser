@@ -31,7 +31,7 @@ The type menu of a property offers these types, in this order:
 For every type but `string`, the viewer removes spaces at the start and the end of the
 text. For `byte`, `short`, `int` and `long`, a `+` sign before the number is allowed.
 
-The right pane shows the type of each value next to its key, and the Table view shows it
+The right pane shows the type of each value next to its key, and the Table tab shows it
 in the tooltip of each cell.
 
 ## Errors in the editor
@@ -160,7 +160,7 @@ The editor has no control for cardinality. It follows from the rows of the form:
 - The viewer never writes `set` cardinality.
 - The types `list` and `set` in the type menu are types of one value, which holds a Java
   `List` or `Set`. They are not cardinalities.
-- In the Table view and in CSV files, a key with several values shows as a list,
+- In the Table tab and in CSV files, a key with several values shows as a list,
   `[a, b]`.
 
 ## Meta-properties

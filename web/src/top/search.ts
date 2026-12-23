@@ -1,12 +1,12 @@
 // The search box.
 import { element, emit, isVertex, setView, state } from '../model/state.ts';
-import { fetchMore, findRemote, type Hit } from '../model/sync.ts';
-import { endsOf, select } from '../model/scope.ts';
+import { findRemote, type Hit } from '../model/remote.ts';
+import { added, before, bring, endsOf, select } from '../model/scope.ts';
 import { caption, nameOf, styleOf } from '../model/look.ts';
-import { findLoaded, gather, keep, searches, showFound } from '../model/find.ts';
+import { findLoaded, keep, loadFound, searches, showFound } from '../model/find.ts';
 import { filterBy } from '../views/table.ts';
 import { isEmpty, matchingProp, parse } from '../model/query.ts';
-import { $, h, oops, swatch, toast } from '../lib/dom.ts';
+import { $, during, h, oops, swatch, toast } from '../lib/dom.ts';
 import { show } from '../lib/value.ts';
 import { connecting } from '../graph/connect.ts';
 import { takeTarget } from '../panel/create.ts';
@@ -107,7 +107,8 @@ function footer() {
   const text = box().value.trim();
   const act = (run: () => void) => (ev: Event) => { ev.preventDefault(); box().value = ''; box().blur(); run(); };
   const inTable = state.view === 'table';
-  const all = () => { (inTable ? gather(text).then(() => { filterBy(text); }) : showFound(text)).catch(oops); };
+  const load = async () => { if (inTable) { await loadFound(text); filterBy(text); } else await showFound(text); };
+  const all = () => { during('Loading what matches…', load()).catch(oops); };
   return h('li', { class: 'for-all' }, h('button', { tabIndex: -1, onmousedown: act(all) }, inTable ? 'List all in the table' : 'Show all in the graph', h('kbd', {}, 'Shift ⏎')),
     !searches.includes(text) && h('button', { tabIndex: -1, onmousedown: act(() => { keep(text); toast('Saved in the pane on the left'); }) }, 'Save this search'));
 }
@@ -115,14 +116,16 @@ function footer() {
 async function choose(el: Hit) {
   box().value = '';
   box().blur();
-  try { if (!element(el.key)) await fetchMore('out' in el ? [el.out, el.in] : [el.id]); } catch (e) { oops(e); return; }
+  const step = before(true);
+  try { if (!element(el.key)) await during('Loading what you chose…', bring(step, 'out' in el ? [el.out, el.in] : [el.id])); } catch (e) { oops(e); return; }
   if (!element(el.key)) { toast('It was deleted from the graph in the meantime.', 'error'); return; }
   if (isVertex(el.key) && takeTarget(el.key)) return;
   for (const k of endsOf(el.key)) state.hidden.delete(`v:${element(k)?.label}`);
   if (!isVertex(el.key)) state.hidden.delete(`e:${el.label}`);
   emit('labels');
-  if (state.view === 'schema') setView('graph');
+  if (state.view !== 'graph' && state.view !== 'table') setView('graph');
   select([el.key], { reveal: true });
+  added(step);
   emit('visible');
 }
 

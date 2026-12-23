@@ -35,6 +35,7 @@ capitals, with `_` for `-`.
 | `-read-only` | `GRAPH_TRAVERSER_READ_ONLY` | `false` | Refuse every change to the graph. It also sets the console to `off`, since a script can change anything. |
 | `-console` | `GRAPH_TRAVERSER_CONSOLE` | `groovy` | What the console runs: `groovy` for any script, `traversals` for Gremlin traversals and no other code, `off` for no console. |
 | `-limit` | `GRAPH_TRAVERSER_LIMIT` | `2000` | The most vertices to load at once. At least 1. Above it, the viewer loads part of the graph, and the schema looks at this many elements of each label. |
+| `-views` | `GRAPH_TRAVERSER_VIEWS` | none: the whole graph | A JSON file with the views to choose from. A page opens with the first. See [Views](views.md). |
 | `-caption` | `GRAPH_TRAVERSER_CAPTION` | the label | What to write under each vertex. See [Captions](#captions). |
 | `-allow-host` | `GRAPH_TRAVERSER_ALLOW_HOST` | none | Domain names that the viewer may be reached under, separated by commas. See [Host names](#host-names). |
 | `-frame-ancestors` | `GRAPH_TRAVERSER_FRAME_ANCESTORS` | none | Pages that may show the viewer in a frame, separated by spaces. See [Frames](#frames). |

@@ -426,3 +426,16 @@ func TestLoggerAndVersion(t *testing.T) {
 		t.Errorf("info: %s", body)
 	}
 }
+
+// Views are the program's -views: what New is given is what a page can choose from.
+func TestViews(t *testing.T) {
+	srv := mounted(t, viewer.Options{URL: nowhere, Views: []viewer.View{
+		{Name: "Recent", Start: []string{"g.V()"}, Time: "at", Ranges: []string{"7d"}, Edges: "both()"}, {Name: "All", Whole: true},
+	}})
+	if _, body := get(t, srv.URL+"/tools/graph/api/info", ""); !strings.Contains(body, `"views":[{"name":"Recent","start":["g.V()"],"time":"at","ranges":["7d"],"edges":"both()"},{"name":"All","whole":true}]`) {
+		t.Errorf("views: %s", body)
+	}
+	if _, err := viewer.New(viewer.Options{URL: nowhere, Views: []viewer.View{{Name: "Recent"}}}); err == nil || !strings.HasPrefix(err.Error(), `viewer: Options.Views: view "Recent": start is missing`) {
+		t.Errorf("a view without a start: %v", err)
+	}
+}

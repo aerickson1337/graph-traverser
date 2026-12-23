@@ -31,7 +31,7 @@ func TestAPITypes(t *testing.T) {
 	got, err := typescript(
 		reflect.TypeFor[Info](), reflect.TypeFor[graph.Snapshot](), reflect.TypeFor[graph.Found](),
 		reflect.TypeFor[graph.Schema](), reflect.TypeFor[graph.Query](), reflect.TypeFor[gremlin.ScriptResult](),
-		reflect.TypeFor[NewElement](), reflect.TypeFor[SubgraphRequest](), reflect.TypeFor[UpdateRequest](),
+		reflect.TypeFor[NewElement](), reflect.TypeFor[SubgraphRequest](), reflect.TypeFor[UpdateRequest](), reflect.TypeFor[OwnView](),
 		reflect.TypeFor[Deletion](), reflect.TypeFor[DeletePreview](), reflect.TypeFor[ConsoleRequest](),
 		reflect.TypeFor[GenerateRequest](), reflect.TypeFor[Added](), reflect.TypeFor[ConflictFailure](),
 		reflect.TypeFor[ExportFailure](),

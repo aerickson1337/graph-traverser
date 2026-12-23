@@ -2,6 +2,8 @@ package main
 
 import (
 	"io/fs"
+	"os"
+	"path/filepath"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -130,5 +132,29 @@ func TestHealthAddress(t *testing.T) {
 	}
 	if _, err := healthAddress("8183"); err == nil {
 		t.Error("an address without a port gave no error")
+	}
+}
+
+// TestViewsOption checks that -views reads a file, and that a mistake in it says where.
+func TestViewsOption(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "views.json")
+	for text, want := range map[string]string{
+		`[{"name": "Recent", "start": "g.V()", "time": "at", "ranges": ["7d"]}, {"name": "All", "whole": true}]`: "",
+		`[{"name": "Recent"}]`: `-views: view "Recent": start is missing`,
+		`[]`:                   "-views: the list has no views",
+	} {
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		opt, err := parseOptions([]string{"-views", file})
+		if want == "" && (err != nil || len(opt.server.Views) != 2 || !opt.server.Views[1].Whole) {
+			t.Errorf("%s: %v", text, err)
+		}
+		if want != "" && (err == nil || !strings.HasPrefix(err.Error(), want)) {
+			t.Errorf("%s: %v", text, err)
+		}
+	}
+	if _, err := parseOptions([]string{"-views", file + ".none"}); err == nil {
+		t.Error("no error for a file that is not there")
 	}
 }

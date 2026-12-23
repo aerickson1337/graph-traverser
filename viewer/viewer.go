@@ -33,6 +33,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/aerickson1337/graph-traverser/internal/graph"
 	"github.com/aerickson1337/graph-traverser/internal/gremlin"
 	"github.com/aerickson1337/graph-traverser/internal/server"
 	"github.com/aerickson1337/graph-traverser/web"
@@ -70,6 +71,11 @@ type Options struct {
 
 	// Limit is the most vertices loaded at once; 2000 if zero, as in the program.
 	Limit int
+	// Views are what users choose from, as the program's -views does: parts of the
+	// graph, and the whole graph if it is one of them. A page opens with the first.
+	// If empty, there is the whole graph and nothing to choose. They keep a large
+	// graph quick to open, and hide nothing: users can still reach the rest of it.
+	Views []View
 	// Caption says what to write under vertices, as the program's -caption
 	// does: property keys to try in order, and label=key for one label, such as
 	// "name,code" or "airport=code,name". Each vertex shows its label if empty.
@@ -84,6 +90,26 @@ type Options struct {
 	// against clickjacking. A dashboard on another site also needs your login
 	// cookie to be SameSite=None and Secure.
 	FrameAncestors []string
+}
+
+// View is a named part of the graph; see [Options.Views].
+type View struct {
+	Name  string
+	About string // in a sentence, for those who pick one
+	// Whole makes it the whole graph, up to Limit. Then only Name and About are set.
+	Whole bool
+	// Start is what the view starts from: Gremlin traversals that give vertices or
+	// edges, such as g.V().hasLabel('order').
+	Start []string
+	// Time is the property that says when, on what Start gives: a date, seconds or
+	// milliseconds since 1970, or text such as 2026-12-22T10:00:00Z. Ranges are how
+	// far back users can look, such as 12h, 7d or 1y; the first is on at first.
+	// The two go together.
+	Time   string
+	Ranges []string
+	// Edges are the ones to walk from each of those, as a traversal: what is at their
+	// other end comes along. Such as both() for all, or out('placed').
+	Edges string
 }
 
 // Console says what the console may run.
@@ -145,13 +171,17 @@ func New(o Options) (*Viewer, error) {
 	if err != nil {
 		return nil, fmt.Errorf("viewer: Options.Caption: %w", err)
 	}
+	views, err := graphViews(o.Views)
+	if err != nil {
+		return nil, fmt.Errorf("viewer: Options.Views: %w", err)
+	}
 	db := gremlin.New(gremlin.Config{
 		URL: o.URL, TraversalSource: o.TraversalSource, Username: o.Username, Password: o.Password,
 		Header: o.Header, TLS: o.TLS, Timeout: o.Timeout,
 	})
 	cfg := server.Config{
 		Assets: web.Dist(), GremlinURL: o.URL, Source: o.TraversalSource,
-		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Version: version(),
+		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Views: views, Version: version(),
 		Caption: caption, Logger: o.Logger, FrameAncestors: o.FrameAncestors,
 		// Any host name: the login in front keeps a DNS-rebinding page out (see
 		// the package doc). The program's check is for a viewer with no login.
@@ -168,6 +198,14 @@ func New(o Options) (*Viewer, error) {
 	v := &Viewer{h: h, db: db, idle: make(chan struct{})}
 	v.force, v.cancel = context.WithCancel(context.Background())
 	return v, nil
+}
+
+func graphViews(views []View) ([]graph.View, error) {
+	out := make([]graph.View, len(views))
+	for i, v := range views {
+		out[i] = graph.View{Name: v.Name, About: v.About, Whole: v.Whole, Start: v.Start, Time: v.Time, Ranges: v.Ranges, Edges: v.Edges}
+	}
+	return out, graph.CheckViews(out)
 }
 
 // check refuses what cannot be right, and fills in the defaults.

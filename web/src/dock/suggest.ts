@@ -1,22 +1,16 @@
 // The console's list of suggestions, under the cursor as in an editor: it opens
 // as you type a step, a dot or a quote, and with Ctrl+Space. ↑ ↓ choose, Tab or
 // Enter take one, Escape closes it.
+import { readSchema, wholeSchema } from '../model/known.ts';
 import { state } from '../model/state.ts';
-import { get } from '../lib/api.ts';
 import { h } from '../lib/dom.ts';
 import { complete } from './complete.ts';
 import type { Completion, Vocab } from './complete.ts';
-import type { Schema } from '../api.gen.ts';
-
-let schema: Schema | null = null;
-let asked = 0;
 
 /** The graph's labels and keys: those of the whole graph once the schema is in, and what is loaded until then. */
 function vocab(): Vocab {
-  if (Date.now() - asked > 60_000) { // the graph changes; a schema can take a while on a large one
-    asked = Date.now();
-    get('schema').then((s) => { schema = s; }, () => { /* what is loaded will do */ });
-  }
+  void readSchema();
+  const schema = wholeSchema();
   const byCount = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1]).map(([k]) => k);
   const v = new Map<string, number>();
   const e = new Map<string, number>();

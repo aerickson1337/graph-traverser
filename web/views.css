@@ -1,0 +1,62 @@
+/* The Views tab: the list of views, and next to it the one that is chosen. */
+#view-views { display: grid; grid-template-columns: 240px minmax(0, 1fr); overflow: hidden; }
+.view-list { border-right: 1px solid var(--line); padding: 12px 8px; overflow: auto; }
+.view-list > .primary { width: calc(100% - 12px); margin: 0 6px 12px; padding: 6px 10px; }
+.view-list h3 { margin: 10px 6px 4px; }
+.view-list p { margin: 0 6px; }
+.view-list button.label { display: flex; justify-content: space-between; gap: 8px; width: 100%; border: 0; background: none; padding: 6px 8px; border-radius: 6px; text-align: left; white-space: normal; }
+.view-list button.label:hover { background: var(--raised); }
+.view-list button.label[aria-current] { background: var(--on); font-weight: 600; }
+.view-list .name { overflow-wrap: anywhere; }
+.view-list .label .quiet { font-weight: 400; font-size: 12px; }
+.view-page { overflow: auto; padding: 14px 20px 20px; }
+.view-page > * { max-width: 900px; }
+.view-page header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; min-height: 30px; }
+.view-page h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.view-page header .tools { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.view-page .danger-text { color: var(--danger); }
+.view-page dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 18px; }
+.view-page dt { font-weight: 600; } .view-page dd { margin: 0; overflow-wrap: anywhere; }
+#builder .row { display: grid; grid-template-columns: 100px minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+#builder .row[hidden] { display: none; }
+#builder .what { font-weight: 600; padding-top: 5px; }
+#builder .how { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px; min-width: 0; }
+#builder .how > select { max-width: 34ch; }
+#builder .how small, #builder .how > .wait { flex-basis: 100%; min-height: 18px; color: var(--dim); }
+#builder .how .value, #builder .how .add, .wait { display: inline-flex; align-items: center; gap: 6px; }
+#builder .wait, #view-sum .wait { color: var(--dim); font-size: 12px; }
+#builder .value input { width: 20ch; }
+#builder .combo { position: relative; }
+#builder .combo input { width: 26ch; padding-right: 28px; }
+#builder .combo .spinner { position: absolute; right: 9px; top: calc(50% - 6px); }
+#builder .combo .spinner[hidden] { display: none; }
+#value-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 100%; width: max-content; max-width: 46ch; max-height: 260px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); }
+#value-list li { padding: 5px 8px; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#value-list li:not([role]) { position: sticky; bottom: -4px; background: var(--panel); border-top: 1px solid var(--line); border-radius: 0; font-size: 12px; }
+#value-list li:only-child { border-top: 0; }
+#value-list li[role] { cursor: pointer; }
+#value-list li[role]:hover, #value-list li[aria-selected=true] { background: var(--on); }
+#builder .value select { max-width: 28ch; }
+#builder .add input { width: 7ch; }
+#builder .code { flex: 1 1 24ch; font: 12px/1.5 var(--mono); }
+#builder [data-key=name] { flex: 0 1 44ch; }
+#builder .turn { align-self: start; padding-top: 6px; color: var(--dim); font-size: 12px; }
+#builder .pick { border-radius: 20px; padding: 3px 11px; }
+#builder .pick .to { color: var(--dim); margin-left: 2px; font-size: 12px; }
+#builder .pick[aria-pressed=true], #builder .custom { background: var(--on); border-color: var(--accent); font-weight: 600; }
+#builder .pick[aria-pressed=true] .to { font-weight: 400; }
+#builder .custom { display: inline-flex; align-items: center; border: 1px solid var(--accent); border-radius: 20px; overflow: hidden; }
+#builder .custom > span { padding: 3px 2px 3px 11px; }
+#builder .custom > button { border: 0; border-radius: 0; background: none; padding: 2px 10px 3px 7px; font-size: 16px; line-height: 1.2; color: var(--ink); }
+#builder .custom > button:hover { background: var(--raised); }
+#builder .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+#builder .foot .error { flex-basis: 100%; margin: 0; }
+#builder .gives { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+#builder .gives .n { color: var(--dim); }
+
+@media (max-width: 900px) {
+  #view-views { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .view-list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 26vh; }
+  #builder .row { grid-template-columns: minmax(0, 1fr) auto; }
+  #builder .how { grid-column: 1 / -1; grid-row: 2; }
+}

@@ -66,7 +66,7 @@ users see the graph empty, or half full.
 
 - The note after the import says **Imported 62 vertices and 114 edges**, with the
   numbers of your file.
-- In the **Schema** view, the counts of the labels are what you expect.
+- In the **Schema** tab, the counts of the labels are what you expect.
 
 ## If something goes wrong
 

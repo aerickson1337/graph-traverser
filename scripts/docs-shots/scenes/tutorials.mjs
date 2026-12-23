@@ -45,6 +45,8 @@ const firstLookClip = {
   name: 'first-look-clip',
   async run(s) {
     const app = await s.open('northwind', { video: true });
+    await expect(app.page.locator('#busy-text')).toHaveText(/ready$/, { timeout: 60_000 });
+    await app.settled();
     const rec = await s.record(app);
     rec.say('1,047 vertices: the Northwind shop. Find one customer in it.');
     await beat(app, 1200);

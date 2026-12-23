@@ -5,7 +5,7 @@ import { hide, select } from '../model/scope.ts';
 import { nameOf, styleOf } from '../model/look.ts';
 import { edgesOf } from '../model/catalog.ts';
 import { ApiError, post } from '../lib/api.ts';
-import { confirm, copy, h, maybe, oops, swatch, toast } from '../lib/dom.ts';
+import { confirm, copy, during, h, maybe, oops, swatch, toast } from '../lib/dom.ts';
 import { show } from '../lib/value.ts';
 import { focus, widen } from '../graph/reach.ts';
 import { differing } from '../model/diff.ts';
@@ -101,11 +101,11 @@ async function saveElement(key: Key, force = false) {
   const kind = isVertex(key) ? 'vertex' : 'edge';
   if (kind === 'edge' && repeats(want)) { toast(ONE_VALUE, 'error'); return; }
   try {
-    await own(async () => {
+    await during('Saving…', own(async () => {
       const saved = await post('update', { kind, id: el.id, base: draft.base, want, force });
       state.drafts.delete(key);
       if (kind === 'vertex') putVertex(saved); else putEdge(saved as api.Edge);
-    });
+    }));
     emit('panel');
     toast('Saved');
   } catch (e) {

@@ -4,7 +4,7 @@ description: List the elements of one label as rows, filter and sort them, choos
 
 # List, sort and export rows
 
-Use the **Table** view to compare values across many elements of one label: the most
+Use the **Table** tab to compare values across many elements of one label: the most
 expensive products, the orders without a date, the customers in one country. The canvas
 is good at connections. The table is good at values.
 
@@ -35,8 +35,8 @@ The labels on the left show how many of their rows match, such as **32 of 830**.
 label with no match is greyed out.
 
 <figure class="gt-shot" markdown="span">
-  ![The Table view of order, filtered by shipCountry:=Germany freight:>100. The count says 32 of 830 rows. The Columns menu is open, with a checkbox for each property and for edges in and edges out.](../assets/shots/table-filter-light.webp#only-light){ width="1280" height="800" loading=lazy }
-  ![The Table view of order, filtered by shipCountry:=Germany freight:>100. The count says 32 of 830 rows. The Columns menu is open, with a checkbox for each property and for edges in and edges out.](../assets/shots/table-filter-dark.webp#only-dark){ width="1280" height="800" loading=lazy }
+  ![The Table tab of order, filtered by shipCountry:=Germany freight:>100. The count says 32 of 830 rows. The Columns menu is open, with a checkbox for each property and for edges in and edges out.](../assets/shots/table-filter-light.webp#only-light){ width="1280" height="800" loading=lazy }
+  ![The Table tab of order, filtered by shipCountry:=Germany freight:>100. The count says 32 of 830 rows. The Columns menu is open, with a checkbox for each property and for edges in and edges out.](../assets/shots/table-filter-dark.webp#only-dark){ width="1280" height="800" loading=lazy }
   <figcaption>A filter with two terms, and the <strong>Columns</strong> menu.</figcaption>
 </figure>
 

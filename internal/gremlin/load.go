@@ -70,16 +70,9 @@ func (db *DB) Subgraph(ctx context.Context, want []any, expand any, limit int) (
 		var all []any
 		truncated := false
 		if expand != nil {
-			rows, err := s.g.V(expand).Both().Dedup().Limit(limit + 1).Id().ToList()
-			if err != nil {
+			var err error
+			if all, truncated, err = s.neighbors(expand, limit); err != nil {
 				return nil, err
-			}
-			if truncated = len(rows) > limit; truncated {
-				rows = rows[:limit]
-			}
-			all = append(all, expand)
-			for _, r := range rows {
-				all = append(all, r.Data)
 			}
 		}
 		all = append(all, want...)

@@ -38,20 +38,39 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
       edges: graph.edges.filter((e) => want.has(key(e.out)) && want.has(key(e.in))) };
   };
   const matching = (text) => (el) => [el.label, el.id.v, ...el.props.flatMap((p) => [p.key, p.value.v])].some((s) => s.toLowerCase().includes(text.toLowerCase()));
-  const fits = (el) => ({ key: name, op, value, anyCase }) => el.props.some((p) => (anyCase ? p.key.toLowerCase() === name.toLowerCase() : p.key === name)
-    && (op === ':=' ? p.value.v.toLowerCase() === value.toLowerCase() : p.value.v.toLowerCase().includes(value.toLowerCase())));
+  const fits = (el) => ({ key: name, op, value, anyCase }) => (name === 'label' ? el.label === value : el.props.some((p) => (anyCase ? p.key.toLowerCase() === name.toLowerCase() : p.key === name)
+    && (op === ':=' ? p.value.v.toLowerCase() === value.toLowerCase() : p.value.v.toLowerCase().includes(value.toLowerCase()))));
   const add = (list) => (body) => {
     const made = { props: [], id: typed(9000 + graph.vertices.length + graph.edges.length), ...body };
     graph[list].push(made);
     return made;
   };
+  /** The ids that a view gives: the info of a test says which, as a function of the graph and the range. */
+  const views = info.views ?? [{ name: 'Whole graph', whole: true }];
+  const own = new Map(); // views made in the browser, by id
+  const viewed = ({ view = '', range = '' }) => {
+    const v = view === '*' ? views[0] : own.get(view) ?? views.find((x) => x.name === view);
+    return v && !v.whole ? v.gives(graph, range || v.ranges?.[0]) : null;
+  };
+  /** Takes in a view made in the browser. Of its start, this knows hasLabel() only. */
+  const make = ({ name, start: [start] }) => {
+    const label = /^g\.V\(\)\.hasLabel\('(\w+)'\)$/.exec(start)?.[1];
+    if (!label) return { status: 422, error: `this view: ${start} makes no sense` };
+    const id = `own:${start}`;
+    own.set(id, { name, gives: (g) => g.vertices.filter((v) => v.label === label).map((v) => v.id) });
+    return { id };
+  };
   const api = {
     export: () => ({ vertices: graph.vertices, edges: graph.edges }),
-    info: () => ({ connected: true, limit, neighbors: 200, readOnly: false, import: true, generate: true, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', console: 'groovy', source: 'g', ...info }),
-    graph: () => some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit),
-    subgraph: ({ ids = [], expand }) => {
+    info: () => ({ connected: true, limit, neighbors: 200, views, readOnly: false, import: true, generate: true, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', console: 'groovy', source: 'g', ...info }),
+    graph: (asked) => (viewed(asked) ? some(viewed(asked)) : some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit)),
+    subgraph: ({ ids = [], expand, ...asked }) => {
       const near = expand ? graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]) : [];
-      return some([...near, ...ids]);
+      const base = viewed(asked);
+      if (!base) return some([...near, ...ids]);
+      const all = some([...base, ...near, ...ids]);
+      const its = new Set(base.map(key));
+      return { ...all, vertices: [...all.vertices].sort((a, b) => its.has(key(b.id)) - its.has(key(a.id))), inView: base.length };
     },
     search: ({ text, terms = [] }) => {
       const wanted = (el) => matching(text)(el) && terms.every(fits(el));
@@ -59,16 +78,31 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
       return { vertices: graph.vertices.filter(wanted).slice(0, 50), edges: found, ends: some(found.flatMap((e) => [e.out, e.in])).vertices };
     },
     schema: () => schemaOf(graph),
+    view: make,
+    // Vertices by label, their properties, or the values of one. No other query means anything here.
+    console: ({ query }) => {
+      const found = graph.vertices.filter((v) => query.includes(`'${v.label}'`));
+      const values = /\.values\('(\w+)'\)/.exec(query)?.[1];
+      if (values) {
+        const items = [...new Map(found.flatMap((v) => v.props).filter((p) => p.key === values).map((p) => [key(p.value), p.value])).values()].slice(0, Number(/limit\((\d+)\)$/.exec(query)?.[1] ?? Infinity));
+        return { items, total: items.length, truncated: false, millis: 1 };
+      }
+      const items = found.map((v) => (query.endsWith('.valueMap()') ? { t: 'map', v: v.props.map((p) => [typed(p.key), { t: 'list', v: [p.value] }]) } : { t: 'vertex', v }));
+      return { items, total: items.length, truncated: false, millis: 1 };
+    },
+    'delete/preview': () => ({ edges: 0 }),
     vertex: add('vertices'),
     edge: add('edges'),
   };
   const tag = (text) => `"${createHash('sha256').update(text).digest('hex').slice(0, 32)}"`;
+  const forgets = (view) => Boolean(view?.startsWith('own:')) && !own.has(view);
   // Like internal/server: the whole graph comes with an ETag, and a request with
   // the one it has and ?wait=seconds is held until the graph differs from it.
   async function watch(req, url) {
     const until = Date.now() + Number(url.searchParams.get('wait') ?? 0) * 1000;
     for (;;) {
-      const text = JSON.stringify(api.graph());
+      if (forgets(url.searchParams.get('view'))) return null;
+      const text = JSON.stringify(api.graph(Object.fromEntries(url.searchParams)));
       if (tag(text) !== req.headers['if-none-match']) return text;
       if (Date.now() >= until || req.destroyed) return null;
       await new Promise((r) => { setTimeout(r, 100); });
@@ -78,7 +112,9 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
     const url = new URL(req.url, 'http://x');
     const path = url.pathname;
     const send = (status, type, body, more = {}) => { res.writeHead(status, { 'Content-Type': type, 'Content-Security-Policy': CSP, ...more }); res.end(body); };
+    const forgotten = (view) => forgets(view) && (send(404, 'application/json', JSON.stringify({ error: 'there is no such view' })), true);
     if (path === '/api/graph') {
+      if (forgotten(url.searchParams.get('view'))) return;
       await new Promise((r) => { setTimeout(r, delay('graph', {})); });
       const text = await watch(req, url);
       if (text === null) send(304, 'application/json', '');
@@ -90,16 +126,17 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
       for await (const chunk of req) text += chunk;
       const name = path.slice(5);
       const body = text ? JSON.parse(text) : {};
+      if (forgotten(body.view)) return;
       const answer = api[name]?.(body); // as it was when asked, even if it is sent later
       const etag = name === 'subgraph' ? tag(JSON.stringify(answer)) : null;
       await new Promise((r) => { setTimeout(r, delay(name, body)); });
       if (etag && body.known === etag) { send(204, 'application/json', ''); return; }
-      send(answer ? 200 : 404, 'application/json', JSON.stringify(answer ?? { error: `the stand-in has no ${name}` }), etag ? { ETag: etag } : {});
+      send(answer?.status ?? (answer ? 200 : 404), 'application/json', JSON.stringify(answer ?? { error: `the stand-in has no ${name}` }), etag ? { ETag: etag } : {});
       return;
     }
     const file = path === '/' ? 'index.html' : normalize(path).slice(1);
     try { send(200, TYPES[extname(file)] ?? 'text/plain', await readFile(join(WEB, file))); } catch { send(404, 'text/plain', 'not found'); }
   });
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
-  return { graph, port: server.address().port, close: () => { server.closeAllConnections(); server.close(); } };
+  return { graph, own, port: server.address().port, close: () => { server.closeAllConnections(); server.close(); } };
 }

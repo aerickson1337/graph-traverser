@@ -80,7 +80,7 @@ the canvas showed before.
   <figcaption><code>country:=Germany</code>, then <kbd>Shift</kbd>+<kbd>Enter</kbd>: the German customers, selected.</figcaption>
 </figure>
 
-In the **Table** view, the same key says **List all in the table**. It fills the table's
+In the **Table** tab, the same key says **List all in the table**. It fills the table's
 filter with your search instead.
 
 ## Save a search
@@ -106,8 +106,8 @@ not see them.
 
 | Problem | Cause | Fix |
 |---|---|---|
-| `total:>20` misses some elements | `>` and `<` compare only numbers and dates. A value stored as text, such as `"49.90"`, never matches. | Look for mixed types in the **Schema** view. See [See the shape of your data](schema.md). |
-| A term finds text, not a property | No loaded element has a property with that name. | Check the name in the **Schema** view. |
+| `total:>20` misses some elements | `>` and `<` compare only numbers and dates. A value stored as text, such as `"49.90"`, never matches. | Look for mixed types in the **Schema** tab. See [See the shape of your data](schema.md). |
+| A term finds text, not a property | No loaded element has a property with that name. | Check the name in the **Schema** tab. |
 | The list ends with **… more. Type more to narrow it down.** | More elements match than the list holds. | Add a term, or press ++shift+enter++ to see them all. |
 | The hit is not on the canvas | Its label is hidden in the left pane. | Choose the hit anyway: the viewer shows its label again. |
 

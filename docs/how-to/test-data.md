@@ -59,7 +59,7 @@ Use a file to fill an empty graph, or a graph with another shape.
 4. Type the numbers in **Vertices** and **Seed**.
 5. Click **Generate**.
 
-On an empty graph, the Schema view offers **Generate test data…** in the middle of the
+On an empty graph, the Schema tab offers **Generate test data…** in the middle of the
 page.
 
 ## Write a schema by hand

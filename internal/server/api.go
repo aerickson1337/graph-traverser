@@ -12,19 +12,20 @@ import (
 
 // Info describes the viewer and the graph it shows.
 type Info struct {
-	URL          string  `json:"url"` // without its login
-	Source       string  `json:"source"`
-	ReadOnly     bool    `json:"readOnly"`
-	Console      string  `json:"console" ts:"'groovy' | 'traversals' | 'off'"`
-	Import       bool    `json:"import"`    // whether this user may import files
-	Generate     bool    `json:"generate"`  // whether this user may generate test data
-	Caption      Caption `json:"caption"`   // what to write under vertices, by default
-	Limit        int     `json:"limit"`     // most vertices loaded at once
-	Neighbors    int     `json:"neighbors"` // most neighbors added at once
-	Version      string  `json:"version"`
-	Connected    bool    `json:"connected"`
-	Transactions bool    `json:"transactions"`
-	Error        string  `json:"error,omitempty"` // why it is not connected
+	URL          string       `json:"url"` // without its login
+	Source       string       `json:"source"`
+	ReadOnly     bool         `json:"readOnly"`
+	Console      string       `json:"console" ts:"'groovy' | 'traversals' | 'off'"`
+	Import       bool         `json:"import"`    // whether this user may import files
+	Generate     bool         `json:"generate"`  // whether this user may generate test data
+	Caption      Caption      `json:"caption"`   // what to write under vertices, by default
+	Limit        int          `json:"limit"`     // most vertices loaded at once
+	Neighbors    int          `json:"neighbors"` // most neighbors added at once
+	Views        []graph.View `json:"views"`     // all there is to open, the whole graph too if it is offered; a page opens with the first
+	Version      string       `json:"version"`
+	Connected    bool         `json:"connected"`
+	Transactions bool         `json:"transactions"`
+	Error        string       `json:"error,omitempty"` // why it is not connected
 }
 
 // NewElement is a vertex or edge to create. Out and In are for edges, and a
@@ -40,10 +41,20 @@ type NewElement struct {
 // SubgraphRequest asks for vertices and the edges between them, and with
 // Expand for one vertex's neighbors as well. Known is the ETag of the answer
 // that the browser has: if the new one is the same, 204 says so.
+// With a View, as in GET /api/graph, the answer begins with what that gives.
 type SubgraphRequest struct {
 	IDs    []id   `json:"ids"`
 	Expand id     `json:"expand,omitzero"`
 	Known  string `json:"known,omitempty"`
+	View   string `json:"view,omitempty"`
+	Range  string `json:"range,omitempty"`
+}
+
+// OwnView is the answer to a view that someone made in the browser: what to call it
+// in GET /api/graph and in a SubgraphRequest. The server forgets one that no one
+// looks at, and then answers 404 for it.
+type OwnView struct {
+	ID string `json:"id"`
 }
 
 // UpdateRequest is an edit of one element: the properties as the editor saw

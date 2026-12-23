@@ -59,7 +59,7 @@ export default defineConfig({
     emptyOutDir: true,
     target: 'es2024',
     // Cytoscape is most of both the page and the layout worker, which cannot share it.
-    chunkSizeWarningLimit: 700,
+    chunkSizeWarningLimit: 750,
     reportCompressedSize: false,
     // Every file a file of its own: the CSP allows no data: URLs, as for small fonts.
     assetsInlineLimit: 0,

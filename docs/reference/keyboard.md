@@ -17,14 +17,14 @@ These keys work on the whole page, with these exceptions:
 |---|---|---|
 | ++slash++ | Puts the cursor in the search box. | Always |
 | ++grave++ | Opens or closes the **Console**. If the bottom panels were folded, it opens them, and folds them again when the console closes. | The console is on. A read-only viewer has no console. |
-| ++n++ | Opens the **New vertex** form in the right pane. | Graph and Table views. Not in a read-only viewer. |
+| ++n++ | Opens the **New vertex** form in the right pane. | Graph and Table tabs. Not in a read-only viewer. |
 | ++r++ | Reads the graph again now, as **↻** does. On a graph larger than the limit, it reads the loaded part. | Always |
-| ++f++ | **Fit**: zooms the canvas so that every vertex on it shows. | Graph view |
-| ++a++ | **Arrange**: lays the graph out again. | Graph view |
+| ++f++ | **Fit**: zooms the canvas so that every vertex on it shows. | Graph tab |
+| ++a++ | **Arrange**: lays the graph out again. | Graph tab |
 | ++e++ | **Expand**: adds the neighbours of the selected vertex. | One vertex is selected, and the canvas shows part of the loaded graph or the graph is larger than the limit. |
-| ++c++ | **Connect**: starts a new edge at the selected vertex. The next vertex you click is its other end. Opens the Graph view. | One vertex is selected. Not in a read-only viewer. |
-| ++b++ | **Back**: shows what the canvas showed before the last step, such as Focus, **Expand**, **Hide** or **Show all**. | Graph view |
-| ++s++ | **Show all**: shows every loaded vertex again. | Graph view, while the canvas shows part of the loaded graph |
+| ++c++ | **Connect**: starts a new edge at the selected vertex. The next vertex you click is its other end. Opens the Graph tab. | One vertex is selected. Not in a read-only viewer. |
+| ++b++ | **Back**: shows what the canvas showed before the last step, such as Focus, **Expand**, **Hide** or **Reset**. | Graph tab |
+| ++s++ | **Reset**: undoes what you narrowed, hid or added, and shows the whole graph or what the [view](views.md) gives. | Graph tab, while there is something to undo |
 | ++delete++ or ++backspace++ | Deletes what is selected, after a confirmation. | Something is selected. Not in a read-only viewer. |
 | ++escape++ | In a field: leaves the field. Elsewhere: cancels the form for a new vertex or edge. With no form open, it clears the selection. | Always |
 
@@ -37,7 +37,7 @@ The tooltips of some buttons name their key, such as "Refresh now (r)" and
 |---|---|
 | ++down++ and ++up++ | Move through the hits. |
 | ++enter++ | Chooses the highlighted hit. |
-| ++shift+enter++ | Runs the first action at the foot of the list: **Show all in the graph**, or **List all in the table** in the Table view. It does nothing while you draw an edge. |
+| ++shift+enter++ | Runs the first action at the foot of the list: **Show all in the graph**, or **List all in the table** in the Table tab. It does nothing while you draw an edge. |
 | ++escape++ | Clears the box and leaves it. |
 
 The syntax of a search is in [Search syntax](search.md).
@@ -74,7 +74,7 @@ A click on a suggestion also takes it.
 | Any dialog | ++escape++ | Closes the dialog without any change, as **Cancel** does. |
 | A confirmation, such as **Delete** or **Overwrite** | ++enter++ | Activates **Cancel**, which has the focus when the dialog opens. |
 
-## Table view
+## Table tab
 
 | Key | Does |
 |---|---|
@@ -90,7 +90,7 @@ A splitter takes the focus with ++tab++. Each key press moves it by 20 pixels.
 |---|---|---|
 | **Height of the bottom panels** | ++up++ | Makes the bottom panels taller. |
 | | ++down++ | Makes the bottom panels lower. |
-| **Width of the pane**, in the Schema view | ++left++ | Makes the pane wider. |
+| **Width of the pane**, in the Schema tab | ++left++ | Makes the pane wider. |
 | | ++right++ | Makes the pane narrower. |
 
 ## Mouse on the canvas
@@ -150,7 +150,7 @@ A double tap does what a double-click does. Two fingers zoom the canvas.
 | History strip | Click a column of the strip | Chooses the newest change in that column. |
 | History list | Click an entry | Selects its element. For a removed element, the right pane shows how it was last seen. |
 | Splitters | Drag | Changes the height of the bottom panels, or the width of the schema pane. |
-| Edges of the side panes | Click | Folds or opens the pane. In the Table view, the edge of the right pane clears the selection. |
+| Edges of the side panes | Click | Folds or opens the pane. In the Table tab, the edge of the right pane clears the selection. |
 | **Generate test data** dialog | Drop a file anywhere on the dialog, or paste JSON | Reads it as a schema file. |
 
 ## Related

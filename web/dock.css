@@ -65,8 +65,8 @@ button.entry.on { background: var(--on); }
 #complete .kind { display: grid; place-items: center; width: 16px; height: 16px; border-radius: 3px; font-size: 10px; text-transform: uppercase; color: var(--dim); border: 1px solid var(--line); }
 #complete .detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); text-align: right; }
 .ask textarea { flex: 1; font: 12.5px/1.5 var(--mono); resize: none; }
-.ask .side { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; }
-.ask #run { width: 100%; }
+.ask .side { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.ask .side kbd { align-self: center; }
 #results { flex: 1; overflow: auto; min-height: 0; }
 #results .bar { padding: 0 0 6px; }
 #results td, #results th { font: 12px var(--mono); overflow-wrap: anywhere; }

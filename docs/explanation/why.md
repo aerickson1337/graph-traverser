@@ -63,7 +63,7 @@ Draw the same data, and some questions answer themselves before you ask them.
   label is a wrong colour in a familiar place.
 
 The viewer adds what a drawing alone cannot show. The right pane gives every value with
-its exact type. The Schema view counts the types of each property, and puts a ⚠ next to
+its exact type. The Schema tab counts the types of each property, and puts a ⚠ next to
 `total` when it is a `double` on 37 orders and a `string` on 3. These are not shapes,
 but they come from the same idea: show what is there, and let the odd thing stand out.
 
@@ -73,7 +73,7 @@ A picture answers "how does this connect?". Many questions are not like that.
 
 - **Totals and counts.** "How much did we sell in March?" and "Which customer has the
   most orders?" are answers, not shapes. Ask the console, or sort a column in the Table
-  view.
+  tab.
 - **Comparing values.** To find the most expensive product, a sorted table beats any
   drawing.
 - **Something that is not there.** An order that has teas but no customer still sits
@@ -101,11 +101,11 @@ of the same loaded graph, and one selection that they share.
 
 - **Search** (++slash++) finds vertices and edges by label, id or any value, such as
   `total:>40` or `status:=shipped`. Choosing a hit selects it on the canvas.
-- **The canvas**, in the Graph view, draws what is loaded. Focus narrows it to the part
+- **The canvas**, in the Graph tab, draws what is loaded. Focus narrows it to the part
   you are reading, and **Expand** adds to that part.
-- **The Table view** lists one label as rows. Click a row, and the right pane shows it, as
+- **The Table tab** lists one label as rows. Click a row, and the right pane shows it, as
   on the canvas.
-- **The Schema view** draws the labels instead of the elements, with their counts, their
+- **The Schema tab** draws the labels instead of the elements, with their counts, their
   property types and their connections. It shows the shape of the data, rather than the
   data.
 - **The console** runs Gremlin, for the questions that need a query.
@@ -114,7 +114,7 @@ of the same loaded graph, and one selection that they share.
 The **History** panel ties them together in time: it lists what changed, while you
 watch, with the old and the new value.
 
-Each view hands over to the others. A warning in the Schema view leads to the elements
+Each tab hands over to the others. A warning in the Schema tab leads to the elements
 that have the problem. A console answer becomes a picture. A row in the history leads
 to the element, or to how it was before it was removed.
 
@@ -133,7 +133,7 @@ The loop goes like this:
    lists each change, such as `status: paid → shipped`. It also notices when your code
    writes a value it did not change: `written again, with the same values`. See
    [How the viewer stays live](live.md).
-3. **Look at the shape.** The Schema view shows connections that should not exist, such
+3. **Look at the shape.** The Schema tab shows connections that should not exist, such
    as `order placed → customer` next to `customer placed → order`, and properties with
    mixed types.
 4. **Fix it.** Fix the code, and run it again. Or fix the data in place, in the editor,
@@ -141,7 +141,7 @@ The loop goes like this:
 5. **Check the history.** Your own fixes are tagged **you**. Everything else was written
    by your application. **Save as file** keeps the record for the bug report.
 
-When the data is right, **Export schema** in the Schema view saves its shape, and
+When the data is right, **Export schema** in the Schema tab saves its shape, and
 **Generate test data…** fills a graph with made-up elements that fit it.
 
 [Find and fix what your app wrote](../tutorials/debug-your-app.md) walks through this
@@ -149,13 +149,13 @@ loop on the tea shop's data, with three real bugs to find.
 
 ## Related
 
-- [Explore your first graph](../tutorials/first-look.md): the views, one by one, on a
+- [Explore your first graph](../tutorials/first-look.md): the tabs, one by one, on a
   real graph.
 - [Find and fix what your app wrote](../tutorials/debug-your-app.md): the debugging loop
   in practice.
 - [Watch your application write](../how-to/watch-app.md): set up the loop for your own
   application.
-- [See the shape of your data](../how-to/schema.md): what the Schema view shows.
+- [See the shape of your data](../how-to/schema.md): what the Schema tab shows.
 - [Make a busy graph readable](../how-to/readable.md): hide, focus and arrange.
 - [Run Gremlin in the console](../how-to/console.md): for the questions a picture cannot
   answer.

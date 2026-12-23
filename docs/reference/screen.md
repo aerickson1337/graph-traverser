@@ -4,13 +4,13 @@ description: Every region of the viewer's screen and every control in it, with w
 
 # The screen
 
-The viewer has one screen with three views: **Graph**, **Table** and **Schema**. This
+The viewer has one screen with four tabs: **Graph**, **Table**, **Schema** and **Views**. This
 page names each region and each control. The numbers match the picture.
 
 <figure class="gt-shot" markdown="span">
   ![The viewer's screen with eleven numbered markers: 1 the connection, 2 Live, 3 the search, 4 the views, 5 the actions, 6 the left pane, 7 the canvas tools, 8 the canvas, 9 the right pane, 10 the History, 11 the Console.](../assets/shots/screen-map-light.webp#only-light){ width="1600" height="900" loading=lazy }
   ![The viewer's screen with eleven numbered markers: 1 the connection, 2 Live, 3 the search, 4 the views, 5 the actions, 6 the left pane, 7 the canvas tools, 8 the canvas, 9 the right pane, 10 the History, 11 the Console.](../assets/shots/screen-map-dark.webp#only-dark){ width="1600" height="900" loading=lazy }
-  <figcaption>The Graph view, with an order selected and both bottom panels open.</figcaption>
+  <figcaption>The Graph tab, with an order selected and both bottom panels open.</figcaption>
 </figure>
 
 ## The top bar
@@ -21,7 +21,7 @@ page names each region and each control. The numbers match the picture.
 | 2 | **Live** | Reads the graph again every few seconds, and shows changes. On by default. |
 | | **↻** | Reads the graph once now. Key: ++r++. |
 | 3 | Search | Finds vertices and edges in the whole graph. Key: ++slash++. See [Search syntax](search.md). |
-| 4 | **Graph**, **Table**, **Schema** | The three views. The current one is filled with the accent colour. |
+| 4 | **Graph**, **Table**, **Schema**, **Views** | The tabs. **Views** is not shown when the console is off and the viewer offers no views. The current one is filled with the accent colour. |
 | 5 | **Console** | Opens or closes the Gremlin console. Key: ++grave++. Not shown when the console is off. |
 | | **Import** | Loads a GraphSON file into the graph. Shown only to users who may import. |
 | | **Export** | Downloads the whole graph as a GraphSON file. |
@@ -33,7 +33,7 @@ seconds.
 
 ## The left pane: labels and layout
 
-Marker 6. Shown in the Graph view. **‹** on its edge folds it to a narrow strip.
+Marker 6. Shown in the Graph tab. **‹** on its edge folds it to a narrow strip.
 
 | Part | What it holds |
 |---|---|
@@ -44,7 +44,7 @@ Marker 6. Shown in the Graph view. **‹** on its edge folds it to a narrow stri
 
 ## The canvas
 
-Marker 8. The drawing of the graph in the Graph view.
+Marker 8. The drawing of the graph in the Graph tab.
 
 - Each vertex label has a colour and a shape. Each edge is an arrow from its start to its
   end.
@@ -68,8 +68,20 @@ Marker 7. Each tool shows its key.
 | **Connect** | ++c++ | Starts an edge from the selected vertex. |
 | **Arrange** | ++a++ | Lays out the canvas again. |
 | **Fit** | ++f++ | Fits everything into the canvas. |
-| **Back** | ++b++ | Shows what the canvas showed before. |
-| **Show all** | ++s++ | Shows every loaded vertex again. |
+| **Back** | ++b++ | Shows what the canvas showed before, one step at a time. |
+| **Reset** | ++s++ | Undoes what you narrowed, hid or added. The canvas shows the whole graph again, or what the open view gives. |
+
+### The view bar
+
+Above the canvas and the table, while there is more than the whole graph to choose from:
+the viewer [offers views](../how-to/views.md), or you saved one.
+
+| Part | What it does |
+|---|---|
+| **View** | The [view](views.md) that is open. The menu lists those of the viewer, then those **Saved in this browser**, then **New view…**. |
+| **?** | Says what the view starts from, how far back it looks, and which edges it follows. For a view of your own, **Edit** opens it in the Views tab. |
+| **1 day**, **7 days**, … | How far back the view looks. Shown for a view with a time. |
+| The count | How many vertices the view gives. **Full: goes back to** and a time mean that the vertex limit left out what is older. |
 
 ## The right pane
 
@@ -83,7 +95,7 @@ Marker 9. What is selected. **›** on its edge folds it.
 | A form | **New vertex** or **New edge**, with **Cancel** and **Create**. |
 | A removed element, from the history | How it was last seen, **Create it again…** for a vertex, and **Copy as JSON**. |
 
-The actions of one element are **Focus** (in other views, **View in graph**),
+The actions of one element are **Focus** (in other tabs, **View in graph**),
 **Expand**, **Hide**, **Connect**, **Duplicate**, **Copy as JSON** and **Delete**. A
 user who may not edit sees **Focus**, **Expand** where it applies, **Hide** and
 **Copy as JSON**.
@@ -119,9 +131,10 @@ Marker 11. Not shown when the console is off.
 | **Queries** | Your last 12 queries, and examples. |
 | The box | The Gremlin query. ++ctrl+enter++ runs it. ++ctrl+space++ suggests steps, labels and keys. |
 | **Run** | Runs the query. |
+| **Save as view** | Opens the Views tab with a new [view](views.md) that starts from the query. |
 | The results | The number of results and the time, **Show as JSON** or **Show as rows**, **Show … on the graph** when there are vertices, and the results. |
 
-## The Table view
+## The Table tab
 
 | Part | What it does |
 |---|---|
@@ -133,7 +146,7 @@ Marker 11. Not shown when the console is off.
 | **Export CSV** | Downloads the rows and columns as CSV. |
 | The headers | Sort by that column. Click again to reverse. |
 
-## The Schema view
+## The Schema tab
 
 | Part | What it does |
 |---|---|
@@ -143,8 +156,28 @@ Marker 11. Not shown when the console is off.
 | The overview | The vertex labels and the edge labels with their counts, **⚠** on labels with mixed types, and the **Connections**. |
 | One label | Its properties with their types and how many elements have them, and its edges in and out. **Open in table** shows its rows. |
 
-On a graph with no elements, the Schema view offers **Generate test data…** and
+On a graph with no elements, the Schema tab offers **Generate test data…** and
 **Import a file…** instead.
+
+## The Views tab
+
+The list on the left has the [views](views.md) that the viewer offers, **For everyone**, and
+those **Saved in this browser**. **open** marks the one that the other tabs show.
+
+| Part | What it does |
+|---|---|
+| **New view** | Starts a new view. |
+| **Open** | Opens the view on the canvas. |
+| **Make a copy** | Starts a new view that is the same. |
+| **Copy as JSON** | Copies the view as the [views file](views.md#the-file) has it. |
+| **Delete** | Deletes a view that is saved in this browser. |
+| **Start from** | A label, and one value that a property must have. The list has up to 500 values. With more, it is a box that searches the graph while you type. |
+| **Edges** | The edges to follow from there: all, none, or some labels, in both directions. |
+| **Edit as Gremlin** | Shows **Start from** or **Edges** as a traversal, to change by hand. |
+| **Time** | The property that says when, from those that the viewer found. |
+| **How far back** | The lengths to choose from while the view is open. |
+| **Preview** | Reads what the view gives, and says how much that is. Nothing is saved. |
+| **Save and open** | Saves the view in this browser, and opens it on the canvas. |
 
 ## What the browser remembers
 
@@ -158,6 +191,7 @@ address, such as `/northwind/` and `/shop/`, keep their own, apart from the them
 - the **Layout** settings;
 - where each vertex was, so the graph is there at once, as you left it. The browser keeps
   a hash of each vertex's id and label, not the id or the label;
+- the views you saved, and which view was open;
 - the saved searches, and the last 100 queries of the console;
 - the hidden columns of each table.
 

@@ -4,15 +4,20 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/aerickson1337/graph-traverser/internal/graph"
 )
 
 // graphs is a stand-in for the database: a value that tests change, and a count of reads.
@@ -321,7 +326,7 @@ func TestNotingCountsAWriteOnce(t *testing.T) {
 		"refused": func(w http.ResponseWriter) { w.WriteHeader(http.StatusConflict) },
 		"nothing": func(http.ResponseWriter) {},
 	} {
-		s := &server{watch: newWatcher(nil)}
+		s := &server{watch: &watchers{watcher: newWatcher(nil)}}
 		h := s.writes(ActionEdit, func(w http.ResponseWriter, _ *http.Request) { answer(w) })
 		h(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/", nil))
 		if got := s.watch.writes; got != 1 {
@@ -369,7 +374,7 @@ func TestLoadGzips(t *testing.T) {
 	big := map[string]string{"text": strings.Repeat("a vertex, and then another vertex ", 2000)}
 	w := newWatcher(func(context.Context) (any, error) { return big, nil })
 	t.Cleanup(func() { w.letGo(); w.wait() })
-	s := &server{watch: w}
+	s := &server{watch: &watchers{watcher: w}}
 	get := func(header ...string) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(http.MethodGet, "/api/graph", nil)
 		for i := 0; i < len(header); i += 2 {
@@ -412,5 +417,122 @@ func TestLoadGzips(t *testing.T) {
 	s.load(rec, held)
 	if time.Since(start) < 900*time.Millisecond {
 		t.Fatalf("a request with the weak ETag of the same graph came back at once (%d)", rec.Code)
+	}
+}
+
+// TestViewsShareReads checks that a view is read once for all, as far back as someone looks, and cut for the others.
+func TestViewsShareReads(t *testing.T) {
+	var mu sync.Mutex
+	var reads []time.Duration
+	at := func(days int, id string) graph.Origin {
+		return graph.Origin{At: time.Now().Add(-time.Duration(days)*24*time.Hour + time.Hour), Vertices: []string{graph.Key(id)}}
+	}
+	view := &graph.View{Name: "Orders", Ranges: []string{"1d", "7d", "30d"}}
+	s := &server{Config: Config{Console: ConsoleTraversals}}
+	s.watch = newWatchers([]graph.View{*view, {Name: "All", Whole: true}}, func(context.Context) (any, error) { return "whole", nil }, func(_ *graph.View, own bool) readView {
+		return func(_ context.Context, back time.Duration) (*graph.Reading, error) {
+			if own {
+				mine := &graph.Snapshot{}
+				mine.Vertices = []*graph.Vertex{{ID: "own"}}
+				return &graph.Reading{All: mine}, nil
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			reads = append(reads, back)
+			out := &graph.Reading{Since: time.Now().Add(-back), All: &graph.Snapshot{}}
+			for _, o := range []graph.Origin{at(1, "a"), at(5, "b"), at(20, "c")} {
+				if o.At.After(out.Since) {
+					out.Origins = append(out.Origins, o)
+					out.All.Vertices = append(out.All.Vertices, &graph.Vertex{ID: map[int]string{0: "a", 1: "b", 2: "c"}[len(out.Origins)-1]})
+				}
+			}
+			return out, nil
+		}
+	})
+	own := httptest.NewRecorder()
+	s.allowed(ActionConsole, answer(s, s.ownView))(own, httptest.NewRequest(http.MethodPost, "/api/view", strings.NewReader(`{"name": "Mine", "start": "g.V()"}`)))
+	var mine OwnView
+	if err := json.Unmarshal(own.Body.Bytes(), &mine); err != nil || mine.ID == "" {
+		t.Fatalf("%d %s", own.Code, own.Body)
+	}
+	t.Cleanup(func() { s.watch.letGo(); s.watch.wait() })
+	for _, c := range []struct {
+		query    string
+		code     int
+		vertices int
+	}{
+		{"view=Orders&range=7d", 200, 2}, {"view=*", 200, 1}, {"view=Orders", 200, 1}, {"view=Orders&range=30d", 200, 3},
+		{"view=Orders&range=7d", 200, 2}, {"view=Orders&range=1d", 200, 1}, {"view=Nope", 404, 0}, {"view=" + mine.ID, 200, 1}, {"view=own:0", 404, 0}, {"view=Orders&range=2d", 400, 0},
+	} {
+		w := httptest.NewRecorder()
+		s.load(w, httptest.NewRequest(http.MethodGet, "/api/graph?"+c.query, http.NoBody))
+		if n := strings.Count(w.Body.String(), `"label"`); w.Code != c.code || n != c.vertices {
+			t.Errorf("%s: %d, %d vertices: %s", c.query, w.Code, n, w.Body)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if day := 24 * time.Hour; !slices.Equal(reads, []time.Duration{7 * day, 30 * day}) {
+		t.Errorf("reads: %v", reads)
+	}
+}
+
+// TestOwnViews checks who may bring a view of their own, and that those no one looks at make room.
+func TestOwnViews(t *testing.T) {
+	s := &server{Config: Config{Console: ConsoleGroovy}}
+	s.watch = newWatchers(graph.WholeGraph(), nil, func(*graph.View, bool) readView { return nil })
+	send := func(body string) int {
+		w := httptest.NewRecorder()
+		s.allowed(ActionConsole, answer(s, s.ownView))(w, httptest.NewRequest(http.MethodPost, "/api/view", strings.NewReader(body)))
+		return w.Code
+	}
+	numbered := func(n int) string { return fmt.Sprintf(`{"name": "n", "start": "g.V(%d)"}`, n) }
+	for body, want := range map[string]int{numbered(0): 200, `{"name": "other", "start": "g.V(0)"}`: 200, `{"name": "n", "whole": true}`: 400, `{"name": "n"}`: 400} {
+		if got := send(body); got != want {
+			t.Errorf("%s: %d", body, got)
+		}
+	}
+	for n := range maxOwn {
+		send(numbered(n))
+	}
+	if got := send(numbered(maxOwn)); got != 422 || len(s.watch.own) != maxOwn {
+		t.Errorf("one too many: %d, %d views", got, len(s.watch.own))
+	}
+	for _, one := range s.watch.own {
+		one.used = time.Now().Add(-time.Hour)
+	}
+	if got := send(numbered(maxOwn)); got != 200 || len(s.watch.own) != 1 {
+		t.Errorf("once they are idle: %d, %d views", got, len(s.watch.own))
+	}
+	s.Console = ConsoleOff
+	if got := send(numbered(1)); got != 403 {
+		t.Errorf("without a console: %d", got)
+	}
+}
+
+// TestWatcherRestsAfterSlowReads checks that watching does not keep a slow database busy, and that who asks for a fresh reading still gets one.
+func TestWatcherRestsAfterSlowReads(t *testing.T) {
+	var reads atomic.Int32
+	w := newWatcher(func(context.Context) (any, error) {
+		reads.Add(1)
+		time.Sleep(100 * time.Millisecond)
+		return "same", nil
+	})
+	w.every = 10 * time.Millisecond
+	t.Cleanup(func() { w.letGo(); w.wait() })
+	first, err := w.fresh(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 6 { // browsers that ask again and again, for 600 ms
+		if _, err := w.changed(t.Context(), first.etag, 100*time.Millisecond); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := reads.Load(); n != 1 {
+		t.Errorf("%d reads while the database should rest", n)
+	}
+	if _, err := w.fresh(t.Context()); err != nil || reads.Load() != 2 {
+		t.Errorf("a fresh one: %v after %d reads", err, reads.Load())
 	}
 }

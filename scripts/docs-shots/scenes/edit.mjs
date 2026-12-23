@@ -52,7 +52,7 @@ const watch = {
     await app.page.waitForTimeout(4000);
     await gremlin('modern', "g.V().has('name', 'lop').property('lang', 'go')");
     await app.page.waitForTimeout(4000);
-    await app.page.getByLabel('How far back').selectOption({ label: 'All' });
+    await app.page.getByLabel('How far back', { exact: true }).selectOption({ label: 'All' });
     await s.snap(app, 'watch-history', { of: '#history' });
     await resetModern();
   },

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aerickson1337/graph-traverser/internal/graph"
 	"github.com/aerickson1337/graph-traverser/internal/gremlin"
 	"github.com/aerickson1337/graph-traverser/internal/server"
 )
@@ -53,6 +54,7 @@ func parseOptions(args []string) (*options, error) {
 	fl.StringVar(&opt.server.Console, "console", server.ConsoleGroovy, "what the console runs: groovy for any script, traversals for Gremlin and no code, or off")
 	fl.IntVar(&opt.server.Limit, "limit", 2000, "most `vertices` to load at once")
 	caption := fl.String("caption", "", "what to write under vertices: property `keys` to try in order, or label=key for one label, as in name,code or airport=code (default: the label)")
+	views := fl.String("views", "", "JSON `file` with the views to choose from: named parts of the graph, or all of it. A page opens with the first (default: the whole graph)")
 	hosts := fl.String("allow-host", "", "comma-separated domain `names` the viewer may be reached under; IPs and localhost always work")
 	frames := fl.String("frame-ancestors", "", "space-separated `pages` that may show the viewer in a frame, as 'self' or https://admin.example.com (default: none)")
 	showVersion := fl.Bool("version", false, "print the version")
@@ -75,18 +77,40 @@ func parseOptions(args []string) (*options, error) {
 	if err := opt.check(); err != nil {
 		return nil, err
 	}
+	if err := opt.read(*views, *caption, *frames); err != nil {
+		return nil, err
+	}
 	var err error
-	if opt.server.Caption, err = server.ParseCaption(*caption); err != nil {
-		return nil, fmt.Errorf("-caption: %w", err)
-	}
-	if opt.server.FrameAncestors = strings.Fields(*frames); server.CheckFrameAncestors(opt.server.FrameAncestors) != nil {
-		return nil, fmt.Errorf("-frame-ancestors: %w", server.CheckFrameAncestors(opt.server.FrameAncestors))
-	}
 	opt.db.URL, err = gremlinURL(opt.db.URL, embedded)
 	opt.db.Password = os.Getenv("GRAPH_TRAVERSER_PASSWORD")
 	opt.server.GremlinURL, opt.server.AllowedHosts, opt.server.Version = opt.db.URL, splitList(*hosts), builtVersion()
 	opt.server.Source = opt.db.TraversalSource
 	return opt, err
+}
+
+// read takes in the flags that say more than one thing.
+func (opt *options) read(views, caption, frames string) (err error) {
+	if opt.server.Views, err = readViews(views); err != nil {
+		return fmt.Errorf("-views: %w", err)
+	}
+	if opt.server.Caption, err = server.ParseCaption(caption); err != nil {
+		return fmt.Errorf("-caption: %w", err)
+	}
+	if opt.server.FrameAncestors = strings.Fields(frames); server.CheckFrameAncestors(opt.server.FrameAncestors) != nil {
+		return fmt.Errorf("-frame-ancestors: %w", server.CheckFrameAncestors(opt.server.FrameAncestors))
+	}
+	return nil
+}
+
+func readViews(file string) ([]graph.View, error) {
+	if file == "" {
+		return nil, nil
+	}
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	return graph.ParseViews(b)
 }
 
 // check refuses values that make no sense, and turns the console off when nothing may change.

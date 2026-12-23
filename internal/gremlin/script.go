@@ -23,11 +23,19 @@ type ScriptResult struct {
 const parseOnly = `new org.apache.tinkerpop.gremlin.jsr223.GremlinLangScriptEngine()
 	.eval(traversal, new javax.script.SimpleBindings([g: g]))`
 
-// Script runs a Gremlin string: as Groovy, which can do anything that the server
-// can, or else as a traversal. It uses its own connection, so a query with a
-// huge result cannot hold up the rest of the viewer.
-func (db *DB) Script(ctx context.Context, query string, groovy bool, limit int) (*ScriptResult, error) {
-	start := time.Now()
+// traversals has run take traversals and no other code.
+func traversals(run submit) submit {
+	return func(query string, opts *gremlingo.RequestOptionsBuilder, each func(any)) error {
+		return run(parseOnly, opts.AddBinding("traversal", query), each)
+	}
+}
+
+// submit runs a Gremlin string and hands over each result. Its error is as the driver gave it.
+type submit func(query string, opts *gremlingo.RequestOptionsBuilder, each func(any)) error
+
+// scripts lets f run Gremlin strings. It uses its own connection, so a query with
+// a huge result cannot hold up the rest of the viewer.
+func scripts[T any](ctx context.Context, db *DB, f func(submit) (T, error)) (T, error) {
 	client, err := gremlingo.NewClient(db.cfg.URL, func(s *gremlingo.ClientSettings) {
 		s.TraversalSource = db.cfg.TraversalSource
 		s.AuthInfo = db.auth()
@@ -36,27 +44,43 @@ func (db *DB) Script(ctx context.Context, query string, groovy bool, limit int) 
 		s.ConnectionTimeout = 5 * time.Second
 	})
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)
+		var zero T
+		return zero, fmt.Errorf("%w: %w", ErrUnavailable, err)
 	}
-	return withTimeout(ctx, db.cfg.Timeout+5*time.Second, func(func() error) (*ScriptResult, error) {
+	return withTimeout(ctx, db.cfg.Timeout+5*time.Second, func(step func() error) (T, error) {
 		defer client.Close()
-		opts := new(gremlingo.RequestOptionsBuilder).SetEvaluationTimeout(int(db.cfg.Timeout.Milliseconds()))
+		return f(func(query string, opts *gremlingo.RequestOptionsBuilder, each func(any)) error {
+			if err := step(); err != nil {
+				return err
+			}
+			rs, err := client.SubmitWithOptions(query, opts.SetEvaluationTimeout(int(db.cfg.Timeout.Milliseconds())).Create())
+			if err != nil {
+				return err
+			}
+			// To the end, whatever each does with it: the driver blocks if nobody reads.
+			for r := range rs.Channel() {
+				each(r.Data)
+			}
+			return rs.GetError()
+		})
+	})
+}
+
+// Script runs a Gremlin string: as Groovy, which can do anything that the server
+// can, or else as a traversal.
+func (db *DB) Script(ctx context.Context, query string, groovy bool, limit int) (*ScriptResult, error) {
+	start := time.Now()
+	return scripts(ctx, db, func(run submit) (*ScriptResult, error) {
 		if !groovy {
-			opts.AddBinding("traversal", query)
-			query = parseOnly
-		}
-		rs, err := client.SubmitWithOptions(query, opts.Create())
-		if err != nil {
-			return nil, cleanError(err)
+			run = traversals(run)
 		}
 		out := &ScriptResult{Items: []graph.Value{}}
-		// Read to the end even past the limit: the driver blocks if nobody does.
-		for r := range rs.Channel() {
+		err := run(query, new(gremlingo.RequestOptionsBuilder), func(v any) {
 			if out.Total++; len(out.Items) < limit {
-				out.Items = append(out.Items, graph.Encode(r.Data))
+				out.Items = append(out.Items, graph.Encode(v))
 			}
-		}
-		if err := rs.GetError(); err != nil {
+		})
+		if err != nil {
 			return nil, cleanError(err)
 		}
 		out.Truncated = out.Total > len(out.Items)

@@ -24,6 +24,7 @@ func (v *Viewer) Shutdown(ctx context.Context) error
 func (v *Viewer) Close() error
 
 type Options struct { ... }
+type View struct { ... }
 type Console string
 type Policy interface { Allow(r *http.Request, a Action) bool }
 type PolicyFunc func(r *http.Request, a Action) bool
@@ -48,6 +49,7 @@ field is the careful choice: no console, and every change allowed unless `ReadOn
 | `Console` | `Console` | `ConsoleOff` | What the Gremlin console may run. |
 | `Policy` | `Policy` | none: all is allowed within `ReadOnly` and `Console` | Decides for each request what the user may do. |
 | `Limit` | `int` | `2000` | The most vertices loaded at once, as the program's `-limit`. |
+| `Views` | `[]View` | the whole graph | The views to choose from. A page opens with the first. See [Views](#views). |
 | `Caption` | `string` | the label | What to write under vertices, in the syntax of the program's `-caption`, such as `"name,code"` or `"airport=code,name"`. See [Command line and environment](options.md). |
 | `Logger` | `*slog.Logger` | `slog.Default()` | Gets what goes wrong, such as a database that cannot be reached. |
 | `FrameAncestors` | `[]string` | none | Pages that may show the viewer in a frame, as Content Security Policy sources, one in each item: `"'self'"` or `"https://admin.example.com"`. |
@@ -55,6 +57,29 @@ field is the careful choice: no console, and every change allowed unless `ReadOn
 A dashboard on another site that frames the viewer also needs your login cookie to be
 `SameSite=None` and `Secure`. Else the browser leaves the cookie out of requests from the
 frame.
+
+## Views
+
+`View` has the fields of the program's [views file](views.md): `Name`, `About`, `Whole`,
+`Start`, `Time`, `Ranges` and `Edges`.
+
+```go
+v, err := viewer.New(viewer.Options{
+	URL: "ws://localhost:8182/gremlin",
+	Views: []viewer.View{
+		{
+			Name: "Recent orders", Start: []string{"g.V().hasLabel('order')"},
+			Time: "createdAt", Ranges: []string{"1d", "7d", "30d"}, Edges: "both()",
+		},
+		{Name: "Everything", Whole: true},
+	},
+})
+```
+
+- Every user gets the same views. A `Policy` cannot hide one.
+- A view does not limit what a user can read. See
+  [Views are not access control](views.md#not-access-control).
+- Users who may use the console can save views of their own in their browser.
 
 ## Console
 
@@ -134,6 +159,7 @@ func New(o Options) (*Viewer, error)
     | `Console` is not one of the constants | `viewer: Options.Console must be ConsoleOff, ConsoleTraversals or ConsoleScripts` |
     | `Limit` or `Timeout` is negative | `viewer: Options.Limit and Options.Timeout may not be negative` |
     | A source in `FrameAncestors` is empty, or has a space, a tab, a line break, `;`, `,` or a quote, other than `'self'` | `viewer: Options.FrameAncestors: frame ancestor ...` |
+    | `Views` has a view without a name, or with a mistake that its text shows | `viewer: Options.Views: ...` |
     | `Caption` has a part such as `airport=` | `viewer: Options.Caption: ...` |
 
 Check the error at startup. The package has no sentinel errors to compare with.

@@ -21,6 +21,10 @@ const (
 	watchEvery = 3 * time.Second  // between reads, while someone watches
 	watchIdle  = time.Minute      // no one asked for this long: stop reading
 	maxWait    = 30 * time.Second // the longest a request is held for a change
+	// After a slow read, the database rests this many times as long as that took, up to
+	// restMost: on a huge graph the watching may not keep it busy.
+	restTimes = 9
+	restMost  = 30 * time.Second
 )
 
 // errStopped answers a request that needs a read of the graph after letGo.
@@ -30,12 +34,50 @@ var errStopped = errors.New("the viewer is shutting down")
 type reading struct {
 	body          []byte
 	etag          string
+	value         any // what body says
 	err           error
 	started, done time.Time
 	seq           uint64 // the write count when the read started
 
 	zipOnce sync.Once
 	zipped  []byte // body gzipped, made the first time a browser asks for it; nil if it would not be smaller
+
+	partsMu sync.Mutex
+	parts   map[string]*reading // what was cut from it, by range
+}
+
+// cutter is a value of which some browsers want only a part, such as the last day of a week.
+type cutter interface {
+	// cut returns the part, and false if the value does not reach that far.
+	cut(part string) (any, bool)
+}
+
+// part is the reading that a browser gets who asked for this part of it, or nil if
+// it does not have that. It is made once for all who ask.
+func (r *reading) part(name string) *reading {
+	if r == nil {
+		return nil
+	}
+	c, ok := r.value.(cutter)
+	if r.err != nil || !ok {
+		return r
+	}
+	r.partsMu.Lock()
+	defer r.partsMu.Unlock()
+	if made, known := r.parts[name]; known {
+		return made
+	}
+	v, ok := c.cut(name)
+	if !ok {
+		return nil
+	}
+	made := &reading{value: v, started: r.started, done: r.done, seq: r.seq}
+	made.body, made.etag, made.err = tagged(v)
+	if r.parts == nil {
+		r.parts = map[string]*reading{}
+	}
+	r.parts[name] = made
+	return made
 }
 
 // gzipped is body, gzipped once for every browser that asks. The default level
@@ -182,7 +224,7 @@ func (w *watcher) run(ctx context.Context, r *reading) {
 		}
 		w.mu.Unlock()
 		select {
-		case <-time.After(w.every):
+		case <-time.After(w.pause(r)):
 		case <-w.poke:
 		case <-w.stop: // let go: no one is served from now on
 			w.mu.Lock()
@@ -196,6 +238,11 @@ func (w *watcher) run(ctx context.Context, r *reading) {
 	}
 }
 
+// pause is how long to wait after a reading before the next.
+func (w *watcher) pause(r *reading) time.Duration {
+	return max(w.every, min(restTimes*r.done.Sub(r.started), restMost))
+}
+
 // take reads the graph into r. The database gives up by itself; a panic in a
 // read becomes its error, as it would in a request, and not the end of the program.
 func (w *watcher) take(ctx context.Context, r *reading) {
@@ -206,19 +253,28 @@ func (w *watcher) take(ctx context.Context, r *reading) {
 		r.done = time.Now()
 	}()
 	v, err := w.load(ctx)
-	if r.err = err; err == nil {
+	r.value, r.err = v, err
+	if _, inParts := v.(cutter); err == nil && !inParts {
 		r.body, r.etag, r.err = tagged(v)
 	}
 }
 
 // fresh returns a reading that saw every write of ours, and that finished less
 // than one interval ago or began after the call did.
-func (w *watcher) fresh(ctx context.Context) (*reading, error) {
+func (w *watcher) fresh(ctx context.Context) (*reading, error) { return w.freshPart(ctx, "") }
+
+// freshPart is fresh for a part of what is read, which that read may not have reached.
+func (w *watcher) freshPart(ctx context.Context, part string) (*reading, error) {
+	return w.recentPart(ctx, part, func(*reading) time.Duration { return w.every })
+}
+
+// recentPart is freshPart for a reading that may be as old as age says.
+func (w *watcher) recentPart(ctx context.Context, part string, age func(*reading) time.Duration) (*reading, error) {
 	called := time.Now()
 	for {
 		last, read, writes := w.ask(ctx)
-		if last != nil && last.seq >= writes && (time.Since(last.done) < w.every || !last.started.Before(called)) {
-			return last, nil
+		if got := last.part(part); got != nil && got.seq >= writes && (time.Since(got.done) < age(got) || !got.started.Before(called)) {
+			return got, nil
 		}
 		w.soon()
 		select {
@@ -226,46 +282,62 @@ func (w *watcher) fresh(ctx context.Context) (*reading, error) {
 		case <-ctx.Done():
 			return nil, ctx.Err()
 		case <-w.stop: // no read may come: run has ended, or will not start
-			if last != nil {
-				return last, nil
+			if got := last.part(part); got != nil {
+				return got, nil
 			}
 			return nil, errStopped
 		}
 	}
 }
 
-// changed returns the first fresh reading that If-None-Match does not match,
+// changed returns the first recent reading that If-None-Match does not match,
 // or the latest one once wait has passed or the server shuts down.
 func (w *watcher) changed(ctx context.Context, ifNoneMatch string, wait time.Duration) (*reading, error) {
+	return w.changedPart(ctx, "", ifNoneMatch, wait)
+}
+
+// changedPart is changed for a part of what is read.
+func (w *watcher) changedPart(ctx context.Context, part, ifNoneMatch string, wait time.Duration) (*reading, error) {
 	held, cancel := context.WithTimeout(ctx, wait)
 	defer cancel()
-	if last, err := w.freshWithin(ctx, held); last == nil || err != nil {
-		return last, err
+	got, err := w.recentWithin(ctx, held, part)
+	if got == nil || err != nil {
+		return got, err
 	}
 	for {
 		last, read, writes := w.ask(ctx)
-		if last.seq >= writes && (last.err != nil || !etagMatches(ifNoneMatch, last.etag)) {
-			return last, nil
+		if newer := last.part(part); newer != nil {
+			got = newer
+		}
+		if got.seq >= writes && got.differs(ifNoneMatch) {
+			return got, nil
 		}
 		select {
 		case <-read:
 		case <-held.Done():
-			return last, ctx.Err() // nil if only wait has passed
+			return got, ctx.Err() // nil if only wait has passed
 		case <-w.stop:
-			return last, nil
+			return got, nil
 		}
 	}
 }
 
-// freshWithin is fresh, until held ends: then the latest reading there is, if
-// the request itself is still there. A graph can take longer to read than wait.
-func (w *watcher) freshWithin(ctx, held context.Context) (*reading, error) {
-	r, err := w.fresh(held)
+// differs says whether the reading is news to a browser with this If-None-Match. A failure always is.
+func (r *reading) differs(ifNoneMatch string) bool {
+	return r.err != nil || !etagMatches(ifNoneMatch, r.etag)
+}
+
+// recentWithin returns a reading for a browser that watches, which does not hurry the
+// next one, until held ends: then the latest reading there is, if the request itself
+// is still there. A graph can take longer to read than wait.
+func (w *watcher) recentWithin(ctx, held context.Context, part string) (*reading, error) {
+	r, err := w.recentPart(held, part, w.pause)
 	if err == nil {
 		return r, nil
 	}
-	if last, _, _ := w.ask(ctx); last != nil && ctx.Err() == nil {
-		return last, nil
+	last, _, _ := w.ask(ctx)
+	if got := last.part(part); got != nil && ctx.Err() == nil {
+		return got, nil
 	}
 	return nil, err
 }
@@ -293,6 +365,7 @@ func tagged(v any) (body []byte, etag string, err error) {
 
 // load answers GET /api/graph. With ?wait=seconds and If-None-Match, it holds
 // the request until the graph differs from that, and then answers 304 if it does not.
+// ?view= names one of the operator's views, and ?range= is how far back to look in it.
 func (s *server) load(w http.ResponseWriter, r *http.Request) {
 	var wait time.Duration
 	if q := r.URL.Query().Get("wait"); q != "" {
@@ -303,16 +376,7 @@ func (s *server) load(w http.ResponseWriter, r *http.Request) {
 		}
 		wait = time.Duration(min(n, int(maxWait/time.Second))) * time.Second
 	}
-	var got *reading
-	var err error
-	if etag := r.Header.Get("If-None-Match"); wait > 0 && etag != "" {
-		got, err = s.watch.changed(r.Context(), etag, wait)
-	} else {
-		got, err = s.watch.fresh(r.Context())
-	}
-	if err == nil {
-		err = got.err
-	}
+	got, err := s.watch.get(r, r.URL.Query().Get("view"), r.URL.Query().Get("range"), wait)
 	if err != nil {
 		s.reply(w, nil, err)
 		return

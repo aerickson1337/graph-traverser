@@ -2,7 +2,7 @@
 import { state } from '../model/state.ts';
 import { refresh } from '../model/sync.ts';
 import { ApiError, upload } from '../lib/api.ts';
-import { $, confirm, dialog, h, oops, plural, saveFile, toast } from '../lib/dom.ts';
+import { $, confirm, dialog, during, h, oops, plural, saveFile, toast } from '../lib/dom.ts';
 import { arrange } from '../graph/arrange.ts';
 import { countText } from '../panel/parts.ts';
 import type * as api from '../api.gen.ts';
@@ -31,7 +31,7 @@ export async function importFile() {
 
 /** Runs work that adds much to the graph, says how it went, and shows the result. */
 export async function adding(text: string, done: string, work: () => Promise<api.Added>) {
-  const note = h('div', { class: 'toast' }, text);
+  const note = h('div', { class: 'toast working', role: 'status' }, h('span', { class: 'spinner small', 'aria-hidden': 'true' }), text);
   $('#toasts').append(note);
   state.working = true;
   try {
@@ -49,7 +49,9 @@ export async function adding(text: string, done: string, work: () => Promise<api
 }
 
 /** Downloads a file that the server makes. Fetched first, so an error shows up here and not as a broken download. */
-export async function download(path: string) {
+export const download = (path: string) => during('Preparing the file…', fetchFile(path));
+
+async function fetchFile(path: string) {
   const res = await fetch(`api/${path}`);
   if (!res.ok) {
     const body = await res.json() as api.Failure;
@@ -64,7 +66,7 @@ export async function exportGraph() {
   const sure = await dialog<true>((close) => h('form', { onsubmit: (ev) => { ev.preventDefault(); close(true); } },
     h('h2', {}, 'Export the graph'),
     h('p', {}, 'Downloads ', all ? 'the whole graph, also what is not loaded here,' : `all ${countText(state.vertices.size, state.edges.size)}`, ' as a GraphSON 3 file. Import here, or TinkerPop’s own g.io(), reads it back.'),
-    h('p', { class: 'quiet' }, 'For the labels, properties and types alone, without any values, use Export schema in the Schema view.'),
+    h('p', { class: 'quiet' }, 'For the labels, properties and types alone, without any values, use Export schema in the Schema tab.'),
     h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: () => close(null) }, 'Cancel'), h('button', { class: 'primary' }, 'Export'))));
   if (!sure) return;
   try { await download('export'); } catch (e) {

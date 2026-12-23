@@ -25,6 +25,15 @@ test('a gap shows while it lasts, without being noted twice', () => {
   assert.equal(h.gaps.length, 0);
 });
 
+test('while the server holds a request, it watches', () => {
+  const h = new History();
+  h.look(0, 'not watching');
+  h.held = 1000;
+  assert.deepEqual(h.gapsUntil(BLIND + 5000, 'not watching'), []);
+  h.held = null;
+  assert.equal(h.gapsUntil(BLIND + 5000, 'not watching').length, 1);
+});
+
 test('the newest come first, and the oldest go when there are too many', () => {
   const h = new History();
   h.add(1, []);

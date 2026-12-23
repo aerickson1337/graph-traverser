@@ -4,12 +4,12 @@ import { mixedTypes } from '../model/catalog.ts';
 import { findLoaded, forget, searches, showFound } from '../model/find.ts';
 import { parse } from '../model/query.ts';
 import { select } from '../model/scope.ts';
-import { h, oops, toast } from '../lib/dom.ts';
+import { during, h, oops, toast } from '../lib/dom.ts';
 
 const MOST = 10;
 
 async function open(text: string) {
-  try { if (!await showFound(text)) toast(`Nothing matches “${text}” now.`); } catch (e) { oops(e); }
+  try { if (!await during('Loading what matches…', showFound(text))) toast(`Nothing matches “${text}” now.`); } catch (e) { oops(e); }
 }
 
 export function savedSearches() {
@@ -28,5 +28,5 @@ export function checks() {
   return [h('h3', {}, 'Mixed types'), h('ul', { class: 'plain' }, mixed.slice(0, MOST).map(({ label, key, types }) => h('li', {},
     h('button', { class: 'link mixed', title: 'Select the ones with the less common type', onclick: () => select(types.slice(1).flatMap((t) => t.elements), { reveal: true }) },
       h('span', { class: 'warn' }, `⚠ ${label}.${key}`), ` ${types.map((t) => `${t.type} on ${t.elements.length.toLocaleString('en')}`).join(', ')}`)))),
-  mixed.length > MOST ? h('p', { class: 'quiet' }, `and ${mixed.length - MOST} more, in the Schema view`) : ''];
+  mixed.length > MOST ? h('p', { class: 'quiet' }, `and ${mixed.length - MOST} more, in the Schema tab`) : ''];
 }

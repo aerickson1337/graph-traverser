@@ -6,8 +6,8 @@
 <title>graph-traverser</title>
 <link rel="icon" href="./icon.svg">
 <script src="./theme.js"></script>
-  <script type="module" crossorigin src="./assets/index-BX7ZEqFZ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DXEqb1TP.css">
+  <script type="module" crossorigin src="./assets/index-Cmrs97T7.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DjgCqU1J.css">
 </head>
 <body>
 <header id="top">
@@ -22,10 +22,11 @@
     <ul id="hits" role="listbox" hidden></ul>
   </div>
   <div class="card">
-    <nav id="tabs" aria-label="Views">
+    <nav id="tabs" aria-label="Tabs">
       <button data-view="graph">Graph</button>
       <button data-view="table">Table</button>
       <button data-view="schema">Schema</button>
+      <button data-view="views" title="The parts of the graph that have a name, to open them again">Views</button>
     </nav>
     <div class="actions">
       <button id="console-toggle" title="Gremlin console (`)" aria-expanded="false">Console</button>
@@ -40,6 +41,14 @@
   <aside id="left" aria-label="Labels"></aside>
   <button id="left-rail" class="rail" aria-controls="left"></button>
   <section id="center">
+    <div id="viewbar" class="card" role="group" aria-label="View" hidden>
+      <label for="open-view" class="quiet">View</label>
+      <select id="open-view"></select>
+      <button id="about-view" class="icon" aria-expanded="false" aria-controls="view-about" title="What is in this view" aria-label="What is in this view" hidden>?</button>
+      <span id="ranges" role="group" aria-label="How far back the view looks" hidden></span>
+      <span id="view-sum" class="quiet" role="status"></span>
+      <div id="view-about" hidden></div>
+    </div>
     <div id="view-graph" class="view">
       <div id="canvas" class="blank"></div>
       <div id="busy" role="status"><span class="spinner" aria-hidden="true"></span><span id="busy-text">Loading the graph…</span></div>
@@ -49,19 +58,20 @@
       <div id="canvas-empty" hidden></div>
       <div id="canvas-top">
         <div id="canvas-tools" role="toolbar" aria-label="Graph">
-          <button id="expand" title="Add the neighbors of the selected vertex">Expand <kbd>e</kbd></button>
+          <button id="expand" title="Add the neighbors of the selected vertex">Expand <kbd>e</kbd><span class="spinner small" aria-hidden="true"></span></button>
           <button id="connect" title="Draw an edge from the selected vertex">Connect <kbd>c</kbd></button>
           <button id="relayout" title="Arrange the graph again">Arrange <kbd>a</kbd></button>
           <button id="fit" title="Fit to screen">Fit <kbd>f</kbd></button>
           <span class="sep" aria-hidden="true"></span>
           <button id="back" title="Show what was shown before">Back <kbd>b</kbd></button>
-          <button id="show-all" title="Show every loaded vertex">Show all <kbd>s</kbd></button>
+          <button id="show-all" title="Undo what you narrowed, hid or added">Reset <kbd>s</kbd></button>
         </div>
         <div id="canvas-note" hidden></div>
       </div>
     </div>
     <div id="view-table" class="view" hidden></div>
     <div id="view-schema" class="view" hidden></div>
+    <div id="view-views" class="view" hidden></div>
   </section>
   <div id="dock">
     <section id="history" class="card" aria-label="History"></section>

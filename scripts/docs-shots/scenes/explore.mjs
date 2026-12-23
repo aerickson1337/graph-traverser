@@ -1,6 +1,8 @@
 // The pictures of the how-to guides on exploring: search, neighbours, a busy
 // graph, a graph above the limit, the table and the schema.
-import { expect } from '@playwright/test';
+import { expect as base } from '@playwright/test';
+
+const expect = base.configure({ timeout: 30_000 }); // a large graph takes a while to arrange
 
 const find = {
   name: 'find',
@@ -115,4 +117,69 @@ const schema = {
   },
 };
 
-export default [find, neighborhood, readable, large, table, schema];
+/** The view builder, and the tutorial on large graphs, step by step with what it says one sees. */
+const views = {
+  name: 'views',
+  async run(s) {
+    const shop = await s.open('northwind');
+    const form = shop.page.locator('#builder');
+    const pick = (row, name) => row.getByRole('button', { name }).click();
+    await shop.view('views');
+    await form.getByLabel('Label').selectOption('Vorder');
+    await expect(form.getByLabel('Property that says when')).toContainText('orderDate');
+    await form.getByLabel('Property that says when').selectOption('orderDate');
+    await pick(form, /^contains/);
+    await pick(form, /^placed/);
+    await form.getByRole('textbox', { name: 'Name' }).fill('Recent orders');
+    await form.getByRole('textbox', { name: 'Name' }).blur();
+    await s.snap(shop, 'views-form', { of: '#view-views', until: '#builder .foot' });
+
+    const app = await s.open('air');
+    const { page } = app;
+    const maker = page.locator('#builder');
+    const bar = page.locator('#viewbar');
+    await expect(page.locator('#canvas-note')).toContainText('larger than the limit of 2,000');
+    await app.view('views');
+    await maker.getByLabel('Label').selectOption('Vairport');
+    await maker.getByLabel('Only where').selectOption('country');
+    await maker.getByLabel('Value of country').selectOption('NZ');
+    await expect(maker.getByRole('textbox', { name: 'Name' })).toHaveValue('airport, NZ');
+    await pick(maker, /^route/);
+    await pick(maker, 'Preview');
+    await expect(maker).toContainText('73 vertices and 1,090 edges');
+    await maker.getByRole('textbox', { name: 'Name' }).fill('New Zealand');
+    await pick(maker, 'Save and open');
+    await expect(bar).toContainText('73 vertices');
+    await expect(page.locator('#canvas-note')).toBeHidden();
+    await app.settled();
+    await app.fit();
+    await s.snap(app, 'views-nz');
+    await app.choose('code:=LHR');
+    await expect.poll(async () => (await app.names()).length).toBe(74);
+    await app.settled();
+    await app.choose('Auckland');
+    await app.button('Focus').click();
+    await expect.poll(async () => (await app.names()).length).toBeLessThan(73);
+    await app.settled();
+    await page.locator('#show-all').click();
+    await app.settled();
+    await expect.poll(async () => (await app.names()).length).toBe(73);
+    await app.view('views');
+    await expect(maker.getByLabel('Value of country')).toHaveValue('NZ');
+    await s.snap(app, 'views-about');
+    for (const [edges, count] of [['None', 25], [/^route/, 73]]) {
+      await app.view('views');
+      await pick(maker, edges);
+      await pick(maker, 'Save and open');
+      await expect(bar).toContainText(`${count} vertices`);
+      await app.settled();
+    }
+    await page.reload();
+    await app.settled();
+    await expect(bar).toContainText('73 vertices');
+    await page.locator('#open-view').selectOption('Whole graph');
+    await expect(page.locator('#canvas-note')).toContainText('larger than the limit of 2,000');
+  },
+};
+
+export default [find, neighborhood, readable, large, views, table, schema];

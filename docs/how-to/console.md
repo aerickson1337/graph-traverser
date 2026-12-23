@@ -71,6 +71,9 @@ inside paths, lists and maps, so `g.V(1).out().path()` works too.
 
 Press ++b++ to go back to what the canvas showed before.
 
+To open what a query finds again later, with its neighbours and always up to date, click
+**Save as view**. See [Open only the part you need](views.md).
+
 !!! tip "Find, then look"
     A query that returns vertices is a search that the search box cannot do. For
     example, the orders that no customer placed:

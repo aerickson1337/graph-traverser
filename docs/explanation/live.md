@@ -14,8 +14,13 @@ when the graph is larger than the viewer loads.
 
 Inside each running viewer there is one *watcher*. While someone has the page open, the
 watcher reads the graph: the vertices, up to the limit set by `-limit`, and the edges
-between them. Three seconds after one read ends, the next one begins. A slow graph is
-therefore read less often, and never twice at the same time.
+between them. Three seconds after one read ends, the next one begins. A graph is never
+read twice at the same time.
+
+A slow read gets a longer rest. The viewer waits nine times as long as the read took, up to
+30 seconds. So watching takes about a tenth of the database's time, and not a third. On a
+graph that takes one second to read, a change shows up within about ten seconds. **↻** and
+your own changes do not wait for that.
 
 Each reading gets a tag, an ETag, made from a hash of its contents. Two readings of an
 unchanged graph get the same tag.
@@ -165,6 +170,22 @@ A few details make the comparison say what you would expect:
 On the canvas, added and changed elements get a green or blue halo for a few seconds.
 Removed elements disappear from the canvas, and live on in the history.
 
+## Each view has a watcher of its own
+
+A [view](../reference/views.md) is a named part of the graph, such as the orders of the last
+week. While someone has it open, it has a watcher that works in the same way: one read
+for everyone with that view.
+
+People can look back a different time in the same view: one a day, another a month. The
+viewer does not read twice for that. It reads as far back as the longest time that someone
+looks at, and cuts the shorter ones from that reading in memory. The result is the same as
+a read of only the shorter time. When the person with the longest time leaves, the reads
+get shorter again.
+
+That is why a view suits a large graph that many people use. Ten people on one view cost
+the database about the same as one. Without a view, a graph above the limit does not share
+its reads, as the next section explains.
+
 ## Above the limit, each page reads for itself
 
 Everything above works on the whole graph, up to the limit of vertices set by
@@ -205,6 +226,8 @@ should choose on purpose.
 
 Some ways to make it smaller:
 
+- **Offer views.** A view reads the part that people need, and shares it. See
+  [Open only the part you need](../how-to/views.md).
 - **Lower the limit.** `-limit 200`, or `Limit` in the Go package, makes each shared
   read smaller. Above the limit, remember that each page then reads its own part.
 - **Turn Live off.** With **Live** off, the page does not ask for changes. **↻**

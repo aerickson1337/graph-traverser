@@ -17,7 +17,7 @@ to repair data. Each element is written to the database when you click **Create*
     - Press ++n++.
     - Click **New vertex** in the right pane, when nothing is selected.
     - Double-click the canvas where the vertex should go.
-    - In the **Table** view, click **New** and the label, such as **New order**.
+    - In the **Table** tab, click **New** and the label, such as **New order**.
 2. Type the label in **Label**. The form suggests the labels the graph has.
 3. Type the values of the properties you need.
 4. Click **Create**, or press ++enter++ in **Label**.

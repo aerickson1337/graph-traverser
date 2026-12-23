@@ -111,6 +111,8 @@ export interface Info {
   limit: number;
   /** most neighbors added at once */
   neighbors: number;
+  /** all there is to open, the whole graph too if it is offered; a page opens with the first */
+  views: View[];
   version: string;
   connected: boolean;
   transactions: boolean;
@@ -136,6 +138,15 @@ export interface NewElement {
   out?: Value;
   in?: Value;
   props: Prop[];
+}
+
+/**
+ * OwnView is the answer to a view that someone made in the browser: what to call it
+ * in GET /api/graph and in a SubgraphRequest. The server forgets one that no one
+ * looks at, and then answers 404 for it.
+ */
+export interface OwnView {
+  id: string;
 }
 
 /** Prop is a property as JSON, sent and read. */
@@ -192,17 +203,27 @@ export interface Snapshot extends Elements {
   truncated: boolean;
   /** there are more edges between them than fit */
   edgesCut: boolean;
+  /**
+   * InView is how many of the vertices, the first ones, belong to the view. The others
+   * were asked for besides. Left out where there is no such difference.
+   */
+  inView?: number;
+  /** Since is how far back a view with a time could be read before it was full. */
+  since?: string;
 }
 
 /**
  * SubgraphRequest asks for vertices and the edges between them, and with
  * Expand for one vertex's neighbors as well. Known is the ETag of the answer
  * that the browser has: if the new one is the same, 204 says so.
+ * With a View, as in GET /api/graph, the answer begins with what that gives.
  */
 export interface SubgraphRequest {
   ids: Value[];
   expand?: Value;
   known?: string;
+  view?: string;
+  range?: string;
 }
 
 /** Term is what one property, or "label" or "id", has to be like. */
@@ -249,4 +270,24 @@ export interface Vertex {
   id: Value;
   label: string;
   props: Prop[];
+}
+
+/**
+ * View is a named part of the graph: what it starts from, and what comes along with
+ * each of those. Or it is the whole graph, as far as the limit allows.
+ */
+export interface View {
+  name: string;
+  /** in a sentence, for those who pick one */
+  about?: string;
+  /** the whole graph, and then nothing below is set */
+  whole?: boolean;
+  /** traversals of vertices or of edges, such as g.V().hasLabel('order') */
+  start?: string[];
+  /** the property that says when, on whatever it starts from */
+  time?: string;
+  /** how far back one can look, such as 7d. The first is on at first */
+  ranges?: string[];
+  /** to walk from each start, or each end of a starting edge, to what comes along: both() */
+  edges?: string;
 }

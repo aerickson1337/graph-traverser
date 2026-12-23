@@ -17,6 +17,7 @@ interface Posts {
   edge: [api.NewElement, api.Edge];
   update: [api.UpdateRequest, api.Vertex | api.Edge];
   console: [api.ConsoleRequest, api.ScriptResult];
+  view: [api.View, api.OwnView];
   generate: [api.GenerateRequest, api.Added];
 }
 
@@ -52,7 +53,8 @@ async function call<T>(method: string, path: string, body?: BodyInit, json = fal
 async function send(path: string, init: RequestInit) {
   try {
     return await fetch(`api/${path}`, init);
-  } catch {
+  } catch (e) {
+    if (init.signal?.aborted) throw e;
     throw new ApiError('graph-traverser itself is not answering. Is it still running?', 0);
   }
 }
@@ -69,9 +71,11 @@ async function read<T>(res: Response): Promise<{ data: T; text: string }> {
 /**
  * The graph, or null if it is still the one with that ETag. With wait, the
  * server holds the request for up to that many seconds until it is not.
+ * With a view, what that gives.
  */
-export async function getGraph(etag: string | null, wait = 0) {
-  const res = await send(wait ? `graph?wait=${wait}` : 'graph', { headers: etag ? { 'If-None-Match': etag } : {}, cache: 'no-store' });
+export async function getGraph(etag: string | null, { wait = 0, view = '', range = '', signal = null as AbortSignal | null } = {}) {
+  const asked = new URLSearchParams({ ...(wait && { wait: String(wait) }), ...(view && { view }), ...(range && { range }) }).toString();
+  const res = await send(asked ? `graph?${asked}` : 'graph', { headers: etag ? { 'If-None-Match': etag } : {}, cache: 'no-store', signal });
   if (res.status === 304) return null;
   return { ...(await read<api.Snapshot>(res)), etag: res.headers.get('ETag') };
 }
@@ -80,9 +84,9 @@ export const get = async <P extends keyof Gets>(path: P) => (await call<Gets[P]>
 
 export const post = async <P extends keyof Posts>(path: P, body: Posts[P][0]) => (await call<Posts[P][1]>('POST', path, JSON.stringify(body), true)).data;
 
-/** Those vertices and the edges between them, or null if it is still the answer with that ETag. */
-export async function getPart(ids: api.SubgraphRequest['ids'], etag: string | null) {
-  const body: api.SubgraphRequest = { ids, ...(etag && { known: etag }) };
+/** Those vertices, with what the view gives if one is open, and the edges between them, or null if it is still the answer with that ETag. */
+export async function getPart(ids: api.SubgraphRequest['ids'], etag: string | null, open: Pick<api.SubgraphRequest, 'view' | 'range'> = {}) {
+  const body: api.SubgraphRequest = { ids, ...open, ...(etag && { known: etag }) };
   const res = await send('subgraph', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
   if (res.status === 204) return null;
   return { ...(await read<api.Snapshot>(res)), etag: res.headers.get('ETag') };

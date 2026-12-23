@@ -58,6 +58,17 @@ func (s *server) may(r *http.Request, action string) bool {
 }
 
 func (s *server) writes(action string, next http.HandlerFunc) http.HandlerFunc {
+	return s.allowed(action, func(w http.ResponseWriter, r *http.Request) {
+		// Readers must see what was written once they can know of it: from the
+		// first byte of the answer.
+		n := &noting{ResponseWriter: w, note: s.watch.wrote}
+		next(n, r)
+		n.first() // an answer with nothing in it
+	})
+}
+
+// allowed lets an action through only where it may be done.
+func (s *server) allowed(action string, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if s.ReadOnly {
 			s.fail(w, http.StatusForbidden, errors.New("this viewer is read-only"))
@@ -71,11 +82,7 @@ func (s *server) writes(action string, next http.HandlerFunc) http.HandlerFunc {
 			s.fail(w, http.StatusForbidden, fmt.Errorf("you may not %s here", verbs[action]))
 			return
 		}
-		// Readers must see what was written once they can know of it: from the
-		// first byte of the answer.
-		n := &noting{ResponseWriter: w, note: s.watch.wrote}
-		next(n, r)
-		n.first() // an answer with nothing in it
+		next(w, r)
 	}
 }
 

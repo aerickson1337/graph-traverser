@@ -29,6 +29,7 @@ nav = [
     { "Explore your first graph" = "tutorials/first-look.md" },
     { "Change a graph and watch it happen" = "tutorials/edit-and-watch.md" },
     { "Find and fix what your app wrote" = "tutorials/debug-your-app.md" },
+    { "Cut a large graph down to size" = "tutorials/large-graph.md" },
     { "Put the viewer inside your Go service" = "tutorials/embed-in-go.md" },
   ] },
   { "How-to guides" = [
@@ -38,6 +39,7 @@ nav = [
       { "Follow a vertex's connections" = "how-to/neighborhood.md" },
       { "Make a busy graph readable" = "how-to/readable.md" },
       { "Work with a graph larger than the limit" = "how-to/large-graphs.md" },
+      { "Open only the part you need" = "how-to/views.md" },
       { "List, sort and export rows" = "how-to/table.md" },
       { "See the shape of your data" = "how-to/schema.md" },
     ] },
@@ -81,6 +83,7 @@ nav = [
     { "Go package viewer" = "reference/go-viewer.md" },
     { "HTTP API" = "reference/http-api.md" },
     { "File formats" = "reference/files.md" },
+    { "Views" = "reference/views.md" },
     { "Limits and timings" = "reference/limits.md" },
     { "Compatibility" = "reference/compatibility.md" },
     { "Example datasets" = "reference/datasets.md" },

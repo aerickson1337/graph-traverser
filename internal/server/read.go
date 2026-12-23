@@ -19,7 +19,7 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 	out := Info{
 		URL: shown, Source: s.Source, ReadOnly: !s.may(r, ActionEdit), Console: s.Console,
 		Import: s.may(r, ActionImport), Generate: s.may(r, ActionGenerate),
-		Limit: s.Limit, Neighbors: neighborRows, Version: s.Version, Connected: true, Caption: s.Caption,
+		Limit: s.Limit, Views: append([]graph.View{}, s.Views...), Neighbors: neighborRows, Version: s.Version, Connected: true, Caption: s.Caption,
 	}
 	if out.Caption.Keys == nil {
 		out.Caption = Caption{Keys: []string{}, ByLabel: map[string]string{}}
@@ -57,7 +57,14 @@ func (s *server) subgraph(w http.ResponseWriter, r *http.Request) {
 		s.reply(w, nil, err)
 		return
 	}
-	out, err := s.db.Subgraph(r.Context(), ids, in.Expand.value, neighborRows)
+	var out *graph.Snapshot
+	if whole, wrong := s.watch.whole(in.View); wrong != nil {
+		err = wrong
+	} else if !whole {
+		out, err = s.beyond(r, in, ids)
+	} else {
+		out, err = s.db.Subgraph(r.Context(), ids, in.Expand.value, neighborRows)
+	}
 	if err != nil {
 		s.reply(w, nil, err)
 		return

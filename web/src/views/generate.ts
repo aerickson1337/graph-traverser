@@ -29,7 +29,8 @@ export async function generate(fromFile: boolean) {
     };
     const use = async (reading: Promise<Schema>) => {
       const mine = ++turn;
-      [schema, go.disabled, about.className, about.textContent] = [null, true, 'quiet', 'Reading the schema…'];
+      [schema, go.disabled, about.className] = [null, true, 'quiet'];
+      about.replaceChildren(h('span', { class: 'spinner small', 'aria-hidden': 'true' }), ' Reading the schema…');
       try {
         const found = await reading;
         if (mine !== turn) return;

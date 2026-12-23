@@ -59,8 +59,8 @@ The right pane lists what is selected, with these actions:
 | **Delete** | Deletes them from the graph, after you confirm. |
 
 <figure class="gt-shot" markdown="span">
-  ![Chai with the orders that contain it. A box selection has selected 21 vertices, and the right pane lists them with the buttons Show only these, Hide, Copy as JSON and Delete.](../assets/shots/neighborhood-several-light.webp#only-light){ width="1280" height="800" loading=lazy }
-  ![Chai with the orders that contain it. A box selection has selected 21 vertices, and the right pane lists them with the buttons Show only these, Hide, Copy as JSON and Delete.](../assets/shots/neighborhood-several-dark.webp#only-dark){ width="1280" height="800" loading=lazy }
+  ![Chai with the orders that contain it. A box selection has selected many of them, and the right pane lists them with the buttons Show only these, Hide, Copy as JSON and Delete.](../assets/shots/neighborhood-several-light.webp#only-light){ width="1280" height="800" loading=lazy }
+  ![Chai with the orders that contain it. A box selection has selected many of them, and the right pane lists them with the buttons Show only these, Hide, Copy as JSON and Delete.](../assets/shots/neighborhood-several-dark.webp#only-dark){ width="1280" height="800" loading=lazy }
   <figcaption>A box selection with <kbd>Shift</kbd> and drag. The right pane acts on all of them.</figcaption>
 </figure>
 
@@ -74,9 +74,10 @@ Hiding changes only the canvas. The graph keeps the elements.
 ## Step back
 
 - Press ++b++, or click **Back**, to return to what the canvas showed before the last
-  **Focus**, double-click, **Expand**, **Hide**, **Show only these** or **Show all**. The
+  **Focus**, double-click, **Expand**, **Hide**, **Show only these** or **Reset**. The
   viewer remembers 50 steps.
-- Press ++s++, or click **Show all**, to show every loaded vertex again.
+- Press ++s++, or click **Reset**, to undo everything at once: what you narrowed, hid or
+  added.
 
 Vertices return to where they were before you narrowed the canvas. A step back over
 **Expand** or **Hide** moves nothing else.

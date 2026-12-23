@@ -15,6 +15,8 @@ how-to guides, reference and explanations. Its source is in [`docs/`](docs/).
   old and the new values.
 - **Table, Schema and a Gremlin console**, with a warning when one property has mixed
   types.
+- **Views for large graphs:** open only the last week, or one customer, with what belongs
+  to it. Everyone who has a view open shares one read of the database.
 - **Files:** export and import GraphSON 3, the format of TinkerPop's own `g.io()`.
   Export a schema, and fill a graph with made-up data that fits it.
 - **Inside your Go program:** package [`viewer`](viewer/viewer.go) is the whole viewer as

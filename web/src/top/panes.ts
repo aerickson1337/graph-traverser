@@ -1,4 +1,4 @@
-// The three views, and the side panes of each.
+// The tabs, and the side panes of each.
 import { on, save, saved, setView, state } from '../model/state.ts';
 import { creating } from '../panel/create.ts';
 import { escape } from '../panel/panel.ts';
@@ -7,7 +7,7 @@ import type { View } from '../model/types.ts';
 
 type Side = 'left' | 'right';
 
-// Which side panes are open in each view. The schema view has no use for either. The table
+// Which side panes are open in each view. The Schema and Views tabs have no use for either. The table
 // lists its own labels, and has the pane on the right for what is selected or being made.
 const panes: Partial<Record<View, Record<Side, boolean>>> = { ...saved<Partial<Record<View, Record<Side, boolean>>>>('panes', {}), table: undefined };
 panes.graph ??= { left: true, right: true };
@@ -20,7 +20,7 @@ function isOpen(side: Side): boolean | undefined {
 
 const PANES: Record<Side, [string, string, string]> = { left: ['‹', '›', 'Labels and layout'], right: ['›', '‹', 'Properties'] }; // to close, to open, name
 
-const VIEWS: View[] = ['graph', 'table', 'schema'];
+const VIEWS: View[] = ['graph', 'table', 'schema', 'views'];
 
 export function views() {
   for (const v of VIEWS) {

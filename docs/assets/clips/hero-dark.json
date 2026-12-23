@@ -150,32 +150,32 @@
  "cues": [
   {
    "start": -0.01,
-   "end": 2.62,
+   "end": 2.69,
    "text": "Another program writes to this graph. Nobody touches the viewer."
   },
   {
-   "start": 2.62,
-   "end": 6.85,
+   "start": 2.69,
+   "end": 7.07,
    "text": "josh's age changes, so he glows blue. The History lists 32 → 33."
   },
   {
-   "start": 6.85,
-   "end": 11.28,
+   "start": 7.07,
+   "end": 11.6,
    "text": "grace is added, with an edge to lop. New things glow green."
   },
   {
-   "start": 11.28,
-   "end": 14.91,
+   "start": 11.6,
+   "end": 15.31,
    "text": "peter's age changes too: 35 → 36."
   },
   {
-   "start": 14.91,
-   "end": 19.11,
+   "start": 15.31,
+   "end": 19.51,
    "text": "vadas is removed, with his edge. The History keeps what he was."
   },
   {
-   "start": 19.11,
-   "end": 22.82,
+   "start": 19.51,
+   "end": 23.22,
    "text": "Every change, with the old and the new value, as it happens."
   }
  ]

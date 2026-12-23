@@ -1,7 +1,7 @@
 # Search syntax
 
 What you can type in the search box at the top of the viewer, how it matches, and where it
-looks. The filter of the Table view uses the same syntax.
+looks. The filter of the Table tab uses the same syntax.
 
 ## Summary
 
@@ -29,7 +29,7 @@ The phrase matches an element when one of these contains it:
 - the label
 - the id, written as text
 - the name of a property
-- the value of a property, written as the Table view shows it
+- the value of a property, written as the Table tab shows it
 
 ## Terms
 
@@ -147,7 +147,7 @@ Press ++enter++ on a hit, or click it. The viewer then:
 
 1. Loads the element if it is not loaded yet.
 2. Shows its label again, if the label was hidden in the left pane.
-3. Opens the Graph view if the Schema view was open. The Table view stays, and lists the
+3. Opens the Graph tab if the Schema tab was open. The Table tab stays, and lists the
    row.
 4. Selects the element and moves the canvas to it. A narrowed canvas adds it.
 
@@ -160,11 +160,11 @@ edge:
 
 | Button | Key | Does |
 |---|---|---|
-| **Show all in the graph** | ++shift+enter++ | Opens the Graph view with only the matches, and the ends of matching edges. If there are 500 matches or fewer, it selects them. **Back** returns to what was shown before. |
-| **List all in the table** | ++shift+enter++ | In the Table view, puts the search in the filter. If the listed label has no match, the table lists the first label that has one. |
+| **Show all in the graph** | ++shift+enter++ | Opens the Graph tab with only the matches, and the ends of matching edges. If there are 500 matches or fewer, it selects them. **Back** returns to what was shown before. |
+| **List all in the table** | ++shift+enter++ | In the Table tab, puts the search in the filter. If the listed label has no match, the table lists the first label that has one. |
 | **Save this search** | | Adds the search to **Saved searches** in the left pane. The button is not there when the search is saved already. |
 
-On a graph larger than the limit, both **Show all** and **List all** first ask the server
+On a graph larger than the limit, both **Reset** and **List all** first ask the server
 for matches, and load them.
 
 ## Saved searches
@@ -182,7 +182,7 @@ Other browsers and other users do not see them.
 
 ## The table filter
 
-The **Filter rows** box of the Table view takes the same syntax. It differs from the
+The **Filter rows** box of the Table tab takes the same syntax. It differs from the
 search box in two ways:
 
 - It looks only at the loaded elements. It never asks the server.

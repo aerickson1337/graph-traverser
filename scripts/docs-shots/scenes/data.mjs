@@ -27,9 +27,9 @@ const testData = {
     await expect(app.page.locator('#schema-pane')).toContainText('order', { timeout: 30_000 });
     await app.view('graph');
     await app.settled();
-    await expect(app.page.locator('#busy')).toBeHidden({ timeout: 30_000 });
+    // On a busy machine the arranging starts late: wait for its end, not for a pause.
+    await expect(app.page.locator('#busy-text')).toHaveText(/^362 vertices and .* ready$/, { timeout: 60_000 });
     await app.settled();
-    await app.page.waitForTimeout(2500);
     await s.snap(app, 'testdata-graph');
     await resetPlain();
   },

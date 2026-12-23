@@ -1,15 +1,15 @@
 ---
-description: Use the Schema view to see which labels exist, how they connect, which properties they have, and which properties have mixed types.
+description: Use the Schema tab to see which labels exist, how they connect, which properties they have, and which properties have mixed types.
 ---
 
 # See the shape of your data
 
-Use the **Schema** view to check what your graph holds without reading its elements:
+Use the **Schema** tab to check what your graph holds without reading its elements:
 which labels exist, how many of each, which properties they carry with which types, and
 which labels connect to which. It is the fastest way to spot data that an application
 wrote wrongly.
 
-## Open the Schema view
+## Open the Schema tab
 
 Click **Schema** in the top bar.
 
@@ -18,8 +18,8 @@ for each kind of connection. The pane on the right lists the labels and the
 connections.
 
 <figure class="gt-shot" markdown="span">
-  ![The Schema view of Northwind: a map of seven labels, such as order, product and customer, joined by edges such as contains and placed. The pane on the right lists 7 vertex labels and 7 edge labels with counts, and the connections between them.](../assets/shots/schema-northwind-light.webp#only-light){ width="1280" height="800" loading=lazy }
-  ![The Schema view of Northwind: a map of seven labels, such as order, product and customer, joined by edges such as contains and placed. The pane on the right lists 7 vertex labels and 7 edge labels with counts, and the connections between them.](../assets/shots/schema-northwind-dark.webp#only-dark){ width="1280" height="800" loading=lazy }
+  ![The Schema tab of Northwind: a map of seven labels, such as order, product and customer, joined by edges such as contains and placed. The pane on the right lists 7 vertex labels and 7 edge labels with counts, and the connections between them.](../assets/shots/schema-northwind-light.webp#only-light){ width="1280" height="800" loading=lazy }
+  ![The Schema tab of Northwind: a map of seven labels, such as order, product and customer, joined by edges such as contains and placed. The pane on the right lists 7 vertex labels and 7 edge labels with counts, and the connections between them.](../assets/shots/schema-northwind-dark.webp#only-dark){ width="1280" height="800" loading=lazy }
   <figcaption>Northwind, as labels instead of elements.</figcaption>
 </figure>
 
@@ -27,7 +27,7 @@ connections.
 
 Click a label on the map, or in the list on the right. The pane shows:
 
-- the label's count, and **Open in table**, which opens the **Table** view at that
+- the label's count, and **Open in table**, which opens the **Table** tab at that
   label;
 - **Properties**: each key, its types with how many elements use each, and whether all
   elements have it (**on all**) or only some (**on 61 of 77**);
@@ -46,9 +46,9 @@ Click **‹ All labels**, or the background of the map, to go back to the overvi
 A property stored with more than one type is often a bug in the program that wrote it:
 a number written once as text, a date written as a string.
 
-- In the Schema view, a label with mixed types has a **⚠** in the list. Its property
+- In the Schema tab, a label with mixed types has a **⚠** in the list. Its property
   table says **⚠ mixed types**, with each type and its count.
-- In the Graph view, the left pane lists them under **Mixed types**, such as
+- In the Graph tab, the left pane lists them under **Mixed types**, such as
   **⚠ order.total double on 37, string on 3**. Click it to select the elements with the
   less common type.
 

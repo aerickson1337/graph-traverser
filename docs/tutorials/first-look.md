@@ -63,8 +63,8 @@ Open <http://localhost:8186>. That is the viewer of the Northwind graph.
 Take a moment to look around. The screen has five parts:
 
 - **The top bar.** On the left, the graph you are connected to, with a green dot. In
-  the middle, the search. On the right, the three views: **Graph**, **Table** and
-  **Schema**.
+  the middle, the search. On the right, the tabs: **Graph**, **Table**,
+  **Schema** and **Views**.
 - **The left pane** lists the labels of the graph and how many elements have each. There
   are 830 orders, 91 customers and 77 products.
 - **The canvas** in the middle draws the graph. Above it are the tools: **Expand**,
@@ -117,8 +117,7 @@ customer: its id, its label, and each property with its type.
 The customer is still lost in the cloud. Double-click it.
 
 Now the canvas shows only the customer and its neighbours: six orders, each joined to
-it by a `placed` edge. A note above the canvas says **Showing 7 of 1,047 loaded
-vertices.** The rest of the graph is still loaded. It is out of sight.
+it by a `placed` edge. The rest of the graph is still loaded. It is out of sight.
 
 <figure class="gt-shot" markdown="span">
   ![Alfreds Futterkiste in the middle, with six orders around it, each joined by an arrow labelled placed. Each order has a small +4 or +5 after its name.](../assets/shots/first-look-focus-light.webp#only-light){ width="1280" height="800" loading=lazy }
@@ -164,14 +163,14 @@ would bring 245 orders back into view. Instead, let us go back.
 
 ## 7. Show everything, then step back
 
-Press ++s++, the key of **Show all**. The whole graph is back, and each vertex is where
+Press ++s++, the key of **Reset**. The whole graph is back, and each vertex is where
 it was before you focused.
 
 Now press ++b++, the key of **Back**. The canvas shows the customer, its orders and
-the order's neighbours again: what it showed before **Show all**.
+the order's neighbours again: what it showed before **Reset**.
 
 **Back** remembers each time the canvas was narrowed or widened, by **Focus**, a
-double-click, **Expand**, **Hide**, **Show all** and other ways. Press ++b++ once more, and
+double-click, **Expand**, **Hide**, **Reset** and other ways. Press ++b++ once more, and
 the canvas is as it was before you expanded the order.
 
 Press ++s++ again to see the whole graph.
@@ -189,9 +188,9 @@ The graph is good at connections. For comparing values, a table is better.
    expensive.
 
 <figure class="gt-shot" markdown="span">
-  ![The Table view with the product label chosen: 77 rows sorted by unitPrice, highest first. Côte de Blaye is the first row.](../assets/shots/first-look-table-light.webp#only-light){ width="1280" height="800" loading=lazy }
-  ![The Table view with the product label chosen: 77 rows sorted by unitPrice, highest first. Côte de Blaye is the first row.](../assets/shots/first-look-table-dark.webp#only-dark){ width="1280" height="800" loading=lazy }
-  <figcaption>The Table view: one label at a time, one column for each property key.</figcaption>
+  ![The Table tab with the product label chosen: 77 rows sorted by unitPrice, highest first. Côte de Blaye is the first row.](../assets/shots/first-look-table-light.webp#only-light){ width="1280" height="800" loading=lazy }
+  ![The Table tab with the product label chosen: 77 rows sorted by unitPrice, highest first. Côte de Blaye is the first row.](../assets/shots/first-look-table-dark.webp#only-dark){ width="1280" height="800" loading=lazy }
+  <figcaption>The Table tab: one label at a time, one column for each property key.</figcaption>
 </figure>
 
 Click any row, and the right pane shows that product, as on the canvas. Click **Graph**
@@ -202,11 +201,11 @@ to return to the canvas.
 - The **left pane** lists the labels. Its checkboxes hide and show them.
 - **Search** (++slash++) finds vertices and edges by any label, id or value.
 - A **double-click** focuses on a vertex. **Expand** (++e++) adds the neighbours of the
-  selected vertex. **Show all** (++s++) shows the whole graph again, and **Back** (++b++)
+  selected vertex. **Reset** (++s++) shows the whole graph again, and **Back** (++b++)
   returns to what the canvas showed before.
 - The **right pane** shows every property with its exact type, and the edges of a
   vertex.
-- The **Table** view lists one label as rows you can sort.
+- The **Table** tab lists one label as rows you can sort.
 
 When you are done, stop the example graphs from `examples/datasets`:
 

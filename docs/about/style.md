@@ -58,7 +58,9 @@ Use one word for one thing:
 | Word | Means |
 |---|---|
 | the viewer | graph-traverser while it runs, and its page in the browser |
-| the canvas | the drawing of the graph in the Graph view |
+| tab | **Graph**, **Table** or **Schema** |
+| view | a named part of the graph that the viewer loads instead of the whole. Never a tab |
+| the canvas | the drawing of the graph in the Graph tab |
 | the left pane | **Labels and layout**: the labels, their captions, and the layout settings |
 | the right pane | the properties and actions of what is selected; empty, a short help |
 | the bottom panels | **History** and **Console** |
@@ -66,7 +68,7 @@ Use one word for one thing:
 | label | a vertex's or an edge's label in the graph. Never the caption |
 | select | click an element, or check a checkbox. "Clear" unchecks it. "Choose" is for a menu item or a search hit |
 
-Write a control's name as the app shows it, in bold: **Expand**, **Show all**,
+Write a control's name as the app shows it, in bold: **Expand**, **Reset**,
 **Save as file**. Keys use the keys syntax: `++e++`, `++shift+enter++`,
 `++ctrl+enter++`. Text that the reader types, property keys, values, labels and flags
 are code: `customer`, `age:>30`, `-read-only`.

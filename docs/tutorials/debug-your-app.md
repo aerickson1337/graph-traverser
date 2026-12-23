@@ -1,5 +1,5 @@
 ---
-description: Import a shop's data written by a buggy application, then use the Schema view, the console and the editor to find and fix wrong types, reversed edges and orphans.
+description: Import a shop's data written by a buggy application, then use the Schema tab, the console and the editor to find and fix wrong types, reversed edges and orphans.
 ---
 
 # Find and fix what your app wrote
@@ -16,8 +16,8 @@ application wrote, look at its shape, and let the viewer point at what is wrong.
 are three bugs in it. You will find and fix all three.
 
 <figure class="gt-shot" markdown="span">
-  ![The Schema view of the shop: product, order and customer, with two placed edges between order and customer, one in each direction. On the right, the order label has a warning sign, and the Connections table lists order placed customer 2.](../assets/shots/debug-schema-light.webp#only-light){ width="1280" height="900" loading=lazy }
-  ![The Schema view of the shop: product, order and customer, with two placed edges between order and customer, one in each direction. On the right, the order label has a warning sign, and the Connections table lists order placed customer 2.](../assets/shots/debug-schema-dark.webp#only-dark){ width="1280" height="900" loading=lazy }
+  ![The Schema tab of the shop: product, order and customer, with two placed edges between order and customer, one in each direction. On the right, the order label has a warning sign, and the Connections table lists order placed customer 2.](../assets/shots/debug-schema-light.webp#only-light){ width="1280" height="900" loading=lazy }
+  ![The Schema tab of the shop: product, order and customer, with two placed edges between order and customer, one in each direction. On the right, the order label has a warning sign, and the Connections table lists order placed customer 2.](../assets/shots/debug-schema-dark.webp#only-dark){ width="1280" height="900" loading=lazy }
   <figcaption>Two of the bugs, on one screen: a warning on <code>order</code>, and a <code>placed</code> edge that goes both ways.</figcaption>
 </figure>
 
@@ -110,7 +110,7 @@ Nothing looks wrong. That is normal: 62 vertices is already too many to check by
 
 Click **Schema** in the top bar.
 
-The Schema view draws the labels instead of the elements: one vertex for each label, and
+The Schema tab draws the labels instead of the elements: one vertex for each label, and
 one edge for each kind of connection. On the right it lists the labels with their
 counts, and the **Connections** between them.
 
@@ -123,8 +123,8 @@ Two things stand out:
 Click **order** in the list on the right.
 
 <figure class="gt-shot gt-shot--narrow" markdown="span">
-  ![The order label in the Schema view: name string, placedAt date, status string, and total listed as double (37), string (3) with a warning mixed types.](../assets/shots/debug-schema-order-light.webp#only-light){ loading=lazy }
-  ![The order label in the Schema view: name string, placedAt date, status string, and total listed as double (37), string (3) with a warning mixed types.](../assets/shots/debug-schema-order-dark.webp#only-dark){ loading=lazy }
+  ![The order label in the Schema tab: name string, placedAt date, status string, and total listed as double (37), string (3) with a warning mixed types.](../assets/shots/debug-schema-order-light.webp#only-light){ loading=lazy }
+  ![The order label in the Schema tab: name string, placedAt date, status string, and total listed as double (37), string (3) with a warning mixed types.](../assets/shots/debug-schema-order-dark.webp#only-dark){ loading=lazy }
   <figcaption>What the graph knows about <code>order</code>. One property has two types.</figcaption>
 </figure>
 
@@ -163,11 +163,11 @@ Do the same for **order 1032** and **order 1033**. To select them again, click t
 
 !!! success "Check"
     After the third save, the **Mixed types** section is gone from the left pane. In the
-    Schema view, `total` is a `double` on all 40 orders.
+    Schema tab, `total` is a `double` on all 40 orders.
 
 ## 5. Find the edges that point the wrong way
 
-The Schema view told us that two `placed` edges go from an order to a customer. To find
+The Schema tab told us that two `placed` edges go from an order to a customer. To find
 which, we ask Gremlin. The console is right there.
 
 1. If the **Console** is not open at the bottom of the screen, click **Console** in the
@@ -221,13 +221,13 @@ Do the same for `order 1027` and its customer, Ben Okafor.
 
 !!! success "Check"
     Run the query from this step again. The console says **0 results**. In the Schema
-    view, the connections list `customer placed → order` 38 times, and nothing else
+    tab, the connections list `customer placed → order` 38 times, and nothing else
     between the two.
 
 ## 6. Find the orders without a customer
 
 The first complaint was that some orders show no customer. A vertex with no `placed`
-edge at all does not show up in the Schema view: it is missing a connection, not
+edge at all does not show up in the Schema tab: it is missing a connection, not
 holding a wrong one. This is a question for the console:
 
 ```groovy
@@ -274,7 +274,7 @@ docker network rm shop
 
 ## What you learned
 
-- The **Schema** view shows the shape of the data. It finds properties with mixed types
+- The **Schema** tab shows the shape of the data. It finds properties with mixed types
   and connections that should not exist, without a query.
 - **Mixed types** in the left pane selects the elements to fix, in one click.
 - The **console** finds what the shape cannot show, and **Show … on the graph** puts
@@ -284,7 +284,7 @@ docker network rm shop
 
 ## Next
 
-- [See the shape of your data](../how-to/schema.md): everything the Schema view shows.
+- [See the shape of your data](../how-to/schema.md): everything the Schema tab shows.
 - [Watch your application write](../how-to/watch-app.md): run your application with the
   viewer open, and see each write as it happens.
 - [Fill a graph with test data](../how-to/test-data.md): export the fixed schema, and
