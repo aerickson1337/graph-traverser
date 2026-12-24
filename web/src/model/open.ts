@@ -28,10 +28,10 @@ export function settleAgain() {
   void load(state.open);
 }
 
-/** Opens a view with its first range. */
-export const openNamed = (name: string, own: boolean) => {
+/** Opens a view, with its first range if it does not have the one asked for. */
+export const openNamed = (name: string, own: boolean, range: string | null = null) => {
   const v = (own ? mine() : state.info.views).find((x) => x.name === name);
-  return v && go(first(v, own));
+  return v && go({ ...first(v, own), ...(range && v.ranges?.includes(range) && { range }) });
 };
 
 export const openRange = (range: string) => go({ ...state.open, range });

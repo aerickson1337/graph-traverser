@@ -53,6 +53,7 @@ nav = [
     { "Watch and query" = [
       { "Watch your application write" = "how-to/watch-app.md" },
       { "Run Gremlin in the console" = "how-to/console.md" },
+      { "Let a coding agent see your graph" = "how-to/coding-agent.md" },
     ] },
     { "Data" = [
       { "Back up and restore a graph" = "how-to/backup.md" },
@@ -80,6 +81,8 @@ nav = [
     { "Search syntax" = "reference/search.md" },
     { "Property types" = "reference/types.md" },
     { "Command line and environment" = "reference/options.md" },
+    { "Terminal commands" = "reference/commands.md" },
+    { "Links" = "reference/links.md" },
     { "Go package viewer" = "reference/go-viewer.md" },
     { "HTTP API" = "reference/http-api.md" },
     { "File formats" = "reference/files.md" },

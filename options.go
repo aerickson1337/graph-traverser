@@ -4,6 +4,8 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
+	"maps"
 	"net/url"
 	"os"
 	"slices"
@@ -21,6 +23,19 @@ const usage = `graph-traverser: browse and edit a Gremlin graph in the browser.
   graph-traverser [flags] -- command ...   also start the server, and stop with it
   graph-traverser healthcheck              exit 0 if a local viewer answers
   graph-traverser licenses                 the licenses of the code built into it
+
+To look into a graph from a terminal, for people and for coding agents:
+
+  graph-traverser schema                   labels, properties with their types, connections
+  graph-traverser find words or key:value  elements that match, as in the search box
+  graph-traverser show id                  one vertex, and what it is connected to
+  graph-traverser query "g.V()..."         what a traversal gives. It may only read
+  graph-traverser check                    what is often a mistake in the data, and where
+  graph-traverser changes -- command ...   run a command, and say what it did to the graph
+
+Say where the graph is with -url and -source, or with GRAPH_TRAVERSER_URL and
+GRAPH_TRAVERSER_SOURCE. The defaults are ws://localhost:8182/gremlin and g. Each of these
+commands has more flags, and explains itself with -h.
 
 Every flag can also be set by an environment variable: -read-only is
 GRAPH_TRAVERSER_READ_ONLY. The password has no flag, because other users can see
@@ -40,16 +55,8 @@ var errDone = errors.New("nothing left to do")
 func parseOptions(args []string) (*options, error) {
 	opt := &options{}
 	fl := flag.NewFlagSet("graph-traverser", flag.ContinueOnError)
-	fl.Usage = func() {
-		_, _ = fmt.Fprint(fl.Output(), usage)
-		fl.PrintDefaults()
-	}
-	fl.StringVar(&opt.db.URL, "url", "", "Gremlin `URL` (default ws://localhost:8182/gremlin, or this host's own name with -- command)")
+	connectionFlags(fl, &opt.db)
 	fl.StringVar(&opt.listen, "listen", "127.0.0.1:8183", "`address` to serve the viewer on")
-	fl.StringVar(&opt.db.TraversalSource, "source", "g", "`name` of the traversal source")
-	fl.StringVar(&opt.db.Username, "username", "", "Gremlin `user`, if the server asks for one")
-	fl.BoolVar(&opt.db.SkipTLSVerify, "skip-tls-verify", false, "accept any certificate on wss:// URLs")
-	fl.DurationVar(&opt.db.Timeout, "query-timeout", 30*time.Second, "longest a query may run")
 	fl.BoolVar(&opt.server.ReadOnly, "read-only", false, "refuse every change, including the console")
 	fl.StringVar(&opt.server.Console, "console", server.ConsoleGroovy, "what the console runs: groovy for any script, traversals for Gremlin and no code, or off")
 	fl.IntVar(&opt.server.Limit, "limit", 2000, "most `vertices` to load at once")
@@ -62,7 +69,12 @@ func parseOptions(args []string) (*options, error) {
 	if err := fromEnvironment(fl); err != nil {
 		return nil, err
 	}
-	if err := fl.Parse(args); err != nil {
+	if err := parse(fl, args, "graph-traverser -h"); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			_, _ = fmt.Fprint(os.Stdout, usage)
+			fl.SetOutput(os.Stdout)
+			fl.PrintDefaults()
+		}
 		return nil, err
 	}
 	if *showVersion {
@@ -71,8 +83,8 @@ func parseOptions(args []string) (*options, error) {
 	}
 	opt.command = fl.Args()
 	embedded := slices.Contains(args, "--")
-	if len(opt.command) > 0 && !embedded && !slices.Contains([]string{"healthcheck", "licenses"}, opt.command[0]) {
-		return nil, fmt.Errorf("unexpected argument %q (put -- before a command to run)", opt.command[0])
+	if err := opt.checkCommand(embedded); err != nil {
+		return nil, err
 	}
 	if err := opt.check(); err != nil {
 		return nil, err
@@ -86,6 +98,26 @@ func parseOptions(args []string) (*options, error) {
 	opt.server.GremlinURL, opt.server.AllowedHosts, opt.server.Version = opt.db.URL, splitList(*hosts), builtVersion()
 	opt.server.Source = opt.db.TraversalSource
 	return opt, err
+}
+
+// parse is fl.Parse without all of the help after a mistake, which buries what is wrong.
+func parse(fl *flag.FlagSet, args []string, help string) error {
+	fl.SetOutput(io.Discard)
+	fl.Usage = func() {}
+	err := fl.Parse(args)
+	if err == nil || errors.Is(err, flag.ErrHelp) {
+		return err
+	}
+	return fmt.Errorf("%w. %q lists the flags", err, help)
+}
+
+// connectionFlags are those that say how to reach the database.
+func connectionFlags(fl *flag.FlagSet, db *gremlin.Config) {
+	fl.StringVar(&db.URL, "url", "", "Gremlin `URL` (default ws://localhost:8182/gremlin, or this host's own name with -- command)")
+	fl.StringVar(&db.TraversalSource, "source", "g", "`name` of the traversal source")
+	fl.StringVar(&db.Username, "username", "", "Gremlin `user`, if the server asks for one")
+	fl.BoolVar(&db.SkipTLSVerify, "skip-tls-verify", false, "accept any certificate on wss:// URLs")
+	fl.DurationVar(&db.Timeout, "query-timeout", 30*time.Second, "longest a query may run")
 }
 
 // read takes in the flags that say more than one thing.
@@ -111,6 +143,18 @@ func readViews(file string) ([]graph.View, error) {
 		return nil, err
 	}
 	return graph.ParseViews(b)
+}
+
+// checkCommand refuses a word that is neither a command to run nor one of the program's own.
+func (opt *options) checkCommand(embedded bool) error {
+	if len(opt.command) == 0 || embedded || slices.Contains([]string{"healthcheck", "licenses"}, opt.command[0]) {
+		return nil
+	}
+	if isLookCommand(opt.command[0]) {
+		return fmt.Errorf("%s does not take the flags of the viewer. \"graph-traverser %s -h\" lists its own", opt.command[0], opt.command[0])
+	}
+	return fmt.Errorf("there is no command %q. The commands are %s. To start a server with the viewer, put -- before its command",
+		opt.command[0], strings.Join(slices.Sorted(maps.Keys(lookCommands())), ", "))
 }
 
 // check refuses values that make no sense, and turns the console off when nothing may change.

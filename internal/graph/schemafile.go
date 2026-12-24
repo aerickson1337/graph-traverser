@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"slices"
+	"strings"
 )
 
 const (
@@ -87,6 +90,26 @@ func checkLabels(kind string, list []*LabelInfo) (map[string]bool, error) {
 	return known, nil
 }
 
+// checkTypes takes the names of types in capitals too, as in UUID and BigDecimal.
+func (p *PropInfo) checkTypes() error {
+	types := make(map[string]int, len(p.Types))
+	for t, n := range p.Types {
+		name := strings.ToLower(t)
+		if !KnownType(name) {
+			return fmt.Errorf("%q is not a type. The types are string, list, set, map, %s", t, strings.Join(slices.Sorted(maps.Keys(parsers)), ", "))
+		}
+		if n < 0 {
+			return fmt.Errorf("the type %s has a negative count", t)
+		}
+		types[name] += n
+	}
+	p.Types = types
+	if p.UUIDs < 0 || p.UUIDs > max(types["string"], 1) {
+		return errors.New("uuids is how many of the string values are UUIDs, so it cannot be more than those")
+	}
+	return nil
+}
+
 func (l *LabelInfo) checkProps() error {
 	for _, p := range l.Props {
 		if p == nil || p.Key == "" {
@@ -95,10 +118,8 @@ func (l *LabelInfo) checkProps() error {
 		if len(p.Types) == 0 {
 			return fmt.Errorf("%s.%s has no type", l.Label, p.Key)
 		}
-		for t, n := range p.Types {
-			if !KnownType(t) || n < 0 {
-				return fmt.Errorf("%s.%s: %q is not a type with a count", l.Label, p.Key, t)
-			}
+		if err := p.checkTypes(); err != nil {
+			return fmt.Errorf("%s.%s: %w", l.Label, p.Key, err)
 		}
 	}
 	return nil

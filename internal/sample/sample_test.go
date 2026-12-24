@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/aerickson1337/graph-traverser/internal/graph"
 	"github.com/aerickson1337/graph-traverser/internal/graphson"
 )
@@ -144,5 +146,30 @@ func TestLimits(t *testing.T) {
 		if _, err := Generate(schema(t), Options{Vertices: n}); err == nil {
 			t.Errorf("%d vertices were made", n)
 		}
+	}
+}
+
+// Many graphs have no type for a UUID, and hold it as text.
+func TestTextThatHoldsUUIDs(t *testing.T) {
+	seen := [][]graph.Prop{}
+	for i := range 10 {
+		mixed := "none"
+		if i < 5 {
+			mixed = "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
+		}
+		seen = append(seen, []graph.Prop{{Key: "userId", Value: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"}, {Key: "ref", Value: mixed}, {Key: "city", Value: "Oslo"}})
+	}
+	out := generate(t, &graph.Schema{Vertices: []*graph.LabelInfo{graph.Describe("user", 10, seen)}}, Options{Vertices: 200})
+	uuids := map[string]int{}
+	for _, v := range out.Vertices {
+		for _, p := range v.Props {
+			s, _ := p.Value.(string)
+			if uuid.Validate(s) == nil {
+				uuids[p.Key]++
+			}
+		}
+	}
+	if uuids["userId"] != 200 || uuids["ref"] < 60 || uuids["ref"] > 140 || uuids["city"] != 0 {
+		t.Errorf("got %v UUIDs of 200", uuids)
 	}
 }

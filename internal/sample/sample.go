@@ -164,6 +164,9 @@ func (g *generator) prop(info *graph.PropInfo, h hint, times int) []graph.Prop {
 	var out []graph.Prop
 	for range times {
 		v := g.value(t, h)
+		if t == "string" && info.UUIDs > 0 && g.rnd.IntN(max(info.Types[t], 1)) < info.UUIDs {
+			v = g.uuid().String()
+		}
 		if !slices.ContainsFunc(out, func(p graph.Prop) bool { return graph.Same(p.Value, v) }) {
 			out = append(out, graph.Prop{Key: info.Key, Value: v})
 		}

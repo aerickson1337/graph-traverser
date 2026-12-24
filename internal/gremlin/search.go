@@ -15,15 +15,7 @@ func (db *DB) Search(ctx context.Context, q graph.Query, limit int) (*graph.Foun
 		return nil, err
 	}
 	return read(ctx, db, func(s *session) (*graph.Found, error) {
-		matching := func(t *gremlingo.GraphTraversal) *gremlingo.GraphTraversal {
-			if q.Text != "" {
-				t = anywhere(t, q.Text)
-			}
-			for _, term := range q.Terms {
-				t = t.Filter(fits(term))
-			}
-			return t.Limit(limit)
-		}
+		matching := func(t *gremlingo.GraphTraversal) *gremlingo.GraphTraversal { return matches(t, q).Limit(limit) }
 		out := &graph.Found{Ends: []*graph.Vertex{}}
 		var err error
 		if out.Vertices, err = s.vertices(matching(s.g.V())); err != nil {
@@ -39,6 +31,20 @@ func (db *DB) Search(ctx context.Context, q graph.Query, limit int) (*graph.Foun
 		out.Ends, err = s.vertices(s.g.V(ends...).Dedup())
 		return out, err
 	})
+}
+
+// matches keeps the elements that fit all of a valid query.
+func matches(t *gremlingo.GraphTraversal, q graph.Query) *gremlingo.GraphTraversal {
+	if q.Text != "" {
+		t = anywhere(t, q.Text)
+	}
+	for _, word := range q.Words {
+		t = anywhere(t, word)
+	}
+	for _, term := range q.Terms {
+		t = t.Filter(fits(term))
+	}
+	return t
 }
 
 func anywhere(t *gremlingo.GraphTraversal, text string) *gremlingo.GraphTraversal {

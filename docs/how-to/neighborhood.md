@@ -85,5 +85,6 @@ Vertices return to where they were before you narrowed the canvas. A step back o
 ## Related
 
 - [Find vertices and edges](find.md): start from a search instead of a click.
+- [Links](../reference/links.md): give someone the address of a vertex or a search.
 - [Make a busy graph readable](readable.md): captions, labels and layout.
 - [Keyboard and mouse](../reference/keyboard.md): every shortcut.

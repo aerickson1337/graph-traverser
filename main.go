@@ -63,6 +63,20 @@ func main() {
 }
 
 func run(args []string) error {
+	if name, rest := lookIn(args); name != "" {
+		return inspectGraph(name, rest, os.Stdout)
+	}
+	switch strings.Join(args, " ") {
+	case "help":
+		args = []string{"-h"}
+	case "version":
+		args = []string{"-version"}
+	}
+	return view(args)
+}
+
+// view serves the viewer, or does one of the small things that its flags ask for.
+func view(args []string) error {
 	opt, err := parseOptions(args)
 	if errors.Is(err, errDone) {
 		return nil

@@ -32,6 +32,27 @@ func isConnectionError(err error) bool {
 	return false
 }
 
+// wrongID is what TinkerGraph says to an id of a kind that it does not take.
+var wrongID = regexp.MustCompile(`Expected an id that is convertible to class (?:\w+\.)*(\w+) but received class (?:\w+\.)*(\w+)(?: - \[[^\]]*\])?`)
+
+// WrongID reports whether the graph refused an id because its ids are of another type.
+func WrongID(err error) bool { return err != nil && wrongID.MatchString(err.Error()) }
+
+var wrongSource = regexp.MustCompile(`traversal source \[.*\] for alias|Could not alias \[`)
+
+// WrongSource reports whether the server has no traversal source of the name it was given.
+func WrongSource(err error) bool { return err != nil && wrongSource.MatchString(err.Error()) }
+
+// explainIDs says what to do when the ids of a file are not of the graph's kind. It
+// keeps the rest of the message, which may say that the old graph could not be put back.
+func explainIDs(err error) error {
+	if !WrongID(err) {
+		return err
+	}
+	return errors.New(wrongID.ReplaceAllString(err.Error(), "the ids in this graph are of type $1, and the file has an id of type $2. "+
+		`To import it, select "Give everything new ids"`))
+}
+
 var serverMessage = regexp.MustCompile(`(?s)'?\{code:\d+ message:(.*?) attributes:map\[`)
 
 // isCollision reports whether another change got in the way. TinkerGraph then says

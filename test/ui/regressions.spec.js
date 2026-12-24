@@ -169,9 +169,9 @@ ui('1,800 vertices are arranged in reasonable time, without holding up the page'
 
 ui('the table offers only what makes sense without the canvas', people(), async (app) => {
   await app.clickOn('Ada');
-  expect(await app.actions()).toEqual(['Focus', 'Hide', 'Connect', 'Duplicate', 'Copy as JSON', 'Delete']);
+  expect(await app.actions()).toEqual(['Focus', 'Hide', 'Connect', 'Duplicate', 'Copy as JSON', 'Copy link', 'Delete']);
   await app.view('table');
-  expect(await app.actions()).toEqual(['View in graph', 'Duplicate', 'Copy as JSON', 'Delete']);
+  expect(await app.actions()).toEqual(['View in graph', 'Duplicate', 'Copy as JSON', 'Copy link', 'Delete']);
   await expect(app.panel).toContainText(/label\s*person/);
   await app.button('Copy as JSON').click();
   const copied = JSON.parse(await app.pasted()); // the search box keeps it on one line

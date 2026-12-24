@@ -96,9 +96,10 @@ Marker 9. What is selected. **›** on its edge folds it.
 | A removed element, from the history | How it was last seen, **Create it again…** for a vertex, and **Copy as JSON**. |
 
 The actions of one element are **Focus** (in other tabs, **View in graph**),
-**Expand**, **Hide**, **Connect**, **Duplicate**, **Copy as JSON** and **Delete**. A
-user who may not edit sees **Focus**, **Expand** where it applies, **Hide** and
-**Copy as JSON**.
+**Expand**, **Hide**, **Connect**, **Duplicate**, **Copy as JSON**, **Copy link** and
+**Delete**. A user who may not edit sees **Focus**, **Expand** where it applies, **Hide**,
+**Copy as JSON** and **Copy link**. The link opens the viewer at this element. See
+[Links](links.md).
 
 While a property is edited, **Discard** and **Save** stay at the bottom of the pane.
 

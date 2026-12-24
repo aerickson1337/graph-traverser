@@ -12,9 +12,22 @@ import (
 
 // CreateVertex adds a vertex. A nil ID lets the graph choose one.
 func (db *DB) CreateVertex(ctx context.Context, v *graph.Vertex) (*graph.Vertex, error) {
-	return write(ctx, db, func(s *session) (*graph.Vertex, error) {
-		return one(s.vertices(addVertex(s.g.AddV(v.Label), v, true)))
-	})
+	var made *graph.Vertex
+	create := func(v *graph.Vertex) (err error) {
+		made, err = write(ctx, db, func(s *session) (*graph.Vertex, error) {
+			return one(s.vertices(addVertex(s.g.AddV(v.Label), v, true)))
+		})
+		return err
+	}
+	err := create(v)
+	if v.ID == nil {
+		err = db.withIDs(ctx, err, func(newID func() any) error {
+			c := *v
+			c.ID = newID()
+			return create(&c)
+		})
+	}
+	return made, err
 }
 
 func addVertex(t *gremlingo.GraphTraversal, v *graph.Vertex, withID bool) *gremlingo.GraphTraversal {

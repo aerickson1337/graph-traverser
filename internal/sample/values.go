@@ -118,6 +118,7 @@ var texts = []struct {
 	word string
 	make func(*generator, hint) string
 }{
+	{"uuid", func(g *generator, _ hint) string { return g.uuid().String() }}, {"guid", func(g *generator, _ hint) string { return g.uuid().String() }},
 	{"email", func(g *generator, _ hint) string {
 		return fmt.Sprintf("%s.%s%d@example.com", strings.ToLower(g.choose(firstNames)), strings.ToLower(g.choose(lastNames)), g.rnd.IntN(100))
 	}},
@@ -144,7 +145,6 @@ var texts = []struct {
 	}},
 	{"description", (*generator).sentence}, {"comment", (*generator).sentence}, {"note", (*generator).sentence}, {"bio", (*generator).sentence},
 	{"title", func(g *generator, _ hint) string { return capital(g.choose(words)) + " " + g.choose(words) }},
-	{"uuid", func(g *generator, _ hint) string { return g.uuid().String() }},
 }
 
 func (g *generator) text(h hint) string {

@@ -7,6 +7,7 @@ import { edgesOf } from '../model/catalog.ts';
 import { ApiError, post } from '../lib/api.ts';
 import { confirm, copy, during, h, maybe, oops, swatch, toast } from '../lib/dom.ts';
 import { show } from '../lib/value.ts';
+import { linkTo } from '../top/links.ts';
 import { focus, widen } from '../graph/reach.ts';
 import { differing } from '../model/diff.ts';
 import { copyJSON, elementLink, endsOf, nowText, pane } from './parts.ts';
@@ -64,6 +65,7 @@ function actions(el: Element) {
     onGraph && edit && h('button', { onclick: () => emit('connect', onGraph), title: 'Add an edge from here (c)' }, 'Connect'),
     v && edit && h('button', { onclick: () => emit('new-vertex', { copy: el }) }, 'Duplicate'),
     h('button', { onclick: () => copyJSON([el]) }, 'Copy as JSON'),
+    h('button', { title: 'Copy the address that opens this in the viewer', onclick: () => copy(linkTo(el), 'Link copied') }, 'Copy link'),
     edit && h('button', { class: 'danger', onclick: () => remove([el.key]) }, 'Delete'));
 }
 

@@ -52,8 +52,8 @@ The history lists only the changes of the selection. The right pane of a selecte
 element also lists its own last 20 changes, under **History**.
 
 <figure class="gt-shot" markdown="span">
-  ![The History panel: a strip with a striped band labelled not watching, and four changes. Two of them say by 09:03:09, because they happened while the page was not watching.](../assets/shots/watch-history-light.webp#only-light){ loading=lazy }
-  ![The History panel: a strip with a striped band labelled not watching, and four changes. Two of them say by 09:03:09, because they happened while the page was not watching.](../assets/shots/watch-history-dark.webp#only-dark){ loading=lazy }
+  ![The History panel: a strip with a striped band labelled not watching, and four changes. Two of them have by before the time, because they happened while the page was not watching.](../assets/shots/watch-history-light.webp#only-light){ loading=lazy }
+  ![The History panel: a strip with a striped band labelled not watching, and four changes. Two of them have by before the time, because they happened while the page was not watching.](../assets/shots/watch-history-dark.webp#only-dark){ loading=lazy }
   <figcaption>Live was off for a while. The changes made then show at the end of the striped band, with <strong>by</strong> before their time.</figcaption>
 </figure>
 
@@ -65,7 +65,7 @@ element also lists its own last 20 changes, under **History**.
 
 A striped band on the strip is a time when the page was not watching: **Live** was off,
 the tab was in the background, or the database could not be reached. What changed then
-shows at the end of the band. Its time reads **by** 09:03:09: the change happened at that
+shows at the end of the band. Its time starts with **by**: the change happened at that
 time or before.
 
 ## Pause, and read once
@@ -94,4 +94,6 @@ The history lives in the page. A reload empties it.
 - [What the history is](../explanation/history.md)
 - [How the viewer stays live](../explanation/live.md)
 - [Find and fix what your app wrote](../tutorials/debug-your-app.md)
+- [`changes`](../reference/commands.md#changes): the same question in the terminal, for one run of a
+  program or a test.
 - [File formats](../reference/files.md): the history file.

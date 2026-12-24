@@ -194,6 +194,7 @@ A property:
 | `on` | number | no | On how many of the elements looked at the property is set. |
 | `multi` | bool | no | `true` when a vertex has several values under the key. |
 | `types` | object | yes, at least one | For each type, how many elements have a value of that type. |
+| `uuids` | number | no | How many of the `string` values are UUIDs written as text. Test data gets as many. |
 
 A connection:
 
@@ -206,7 +207,8 @@ A connection:
 
 The names of the types are those of [Property types](types.md): `string`, `bool`, `byte`,
 `short`, `int`, `long`, `float`, `double`, `bigint`, `bigdecimal`, `uuid`, `date`,
-`bytes`, `list`, `set`, `map`, `null` and `other`.
+`bytes`, `list`, `set`, `map`, `null` and `other`. Capitals make no difference: `UUID` is
+`uuid`.
 
 ### What the export looks at
 

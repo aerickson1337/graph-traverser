@@ -28,7 +28,7 @@ test.describe('embedded', () => {
     await as(app, gremlin, host, 'reader');
     expect(await app.names()).toEqual(['Ada', 'Ben', 'Core', 'Cy']);
     await app.clickOn('Ada');
-    expect(await app.actions()).toEqual(['Focus', 'Hide', 'Copy as JSON']);
+    expect(await app.actions()).toEqual(['Focus', 'Hide', 'Copy as JSON', 'Copy link']);
     await expect(app.page.locator('#import')).toBeHidden();
     await expect(app.page.locator('#console-toggle')).toBeHidden();
     const status = await app.page.evaluate(async () => (await fetch('api/vertex', { method: 'POST', body: '{"label":"x","props":[]}' })).status);

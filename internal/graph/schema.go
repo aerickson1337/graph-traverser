@@ -3,6 +3,8 @@ package graph
 import (
 	"cmp"
 	"slices"
+
+	"github.com/google/uuid"
 )
 
 // Schema describes what is in the graph. Counts are exact. Property details come
@@ -29,6 +31,9 @@ type PropInfo struct {
 	On    int            `json:"on"`
 	Multi bool           `json:"multi"`
 	Types map[string]int `json:"types"`
+	// UUIDs is how many of those with type string hold a UUID as text, as graphs do that
+	// have no type for it.
+	UUIDs int `json:"uuids,omitempty"`
 }
 
 // Connection counts the edges of one label between two vertex labels.
@@ -66,18 +71,27 @@ func NewSchema(vertices, edges []*LabelInfo, links []Connection) *Schema {
 	return out
 }
 
+// uuidText reports whether a value is a UUID written as text, in its usual form.
+func uuidText(v any) bool {
+	s, ok := v.(string)
+	return ok && len(s) == 36 && uuid.Validate(s) == nil
+}
+
+// prop finds what is known about a key, or starts it.
+func (l *LabelInfo) prop(key string) *PropInfo {
+	for _, p := range l.Props {
+		if p.Key == key {
+			return p
+		}
+	}
+	info := &PropInfo{Key: key, Types: map[string]int{}}
+	l.Props = append(l.Props, info)
+	return info
+}
+
 func (l *LabelInfo) add(props []Prop) {
 	for key, list := range ByKey(props) {
-		var info *PropInfo
-		for _, p := range l.Props {
-			if p.Key == key {
-				info = p
-			}
-		}
-		if info == nil {
-			info = &PropInfo{Key: key, Types: map[string]int{}}
-			l.Props = append(l.Props, info)
-		}
+		info := l.prop(key)
 		info.On++
 		info.Multi = info.Multi || len(list) > 1
 		seen := map[string]bool{}
@@ -86,6 +100,9 @@ func (l *LabelInfo) add(props []Prop) {
 				seen[t] = true
 				info.Types[t]++
 			}
+		}
+		if !slices.ContainsFunc(list, func(p Prop) bool { return !uuidText(p.Value) }) {
+			info.UUIDs++
 		}
 	}
 }

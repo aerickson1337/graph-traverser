@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -8,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/aerickson1337/graph-traverser/internal/gremlin"
 	"github.com/aerickson1337/graph-traverser/internal/server"
 	"github.com/aerickson1337/graph-traverser/web"
 )
@@ -156,5 +158,85 @@ func TestViewsOption(t *testing.T) {
 	}
 	if _, err := parseOptions([]string{"-views", file + ".none"}); err == nil {
 		t.Error("no error for a file that is not there")
+	}
+}
+
+func TestUsageNamesTheCommands(t *testing.T) {
+	for name := range lookCommands() {
+		if !strings.Contains(usage, "graph-traverser "+name) {
+			t.Errorf("%s is missing from the usage", name)
+		}
+	}
+}
+
+func TestLookIn(t *testing.T) {
+	for line, want := range map[string]string{
+		"schema -max 5":                "schema -max 5",
+		"-url ws://h/gremlin schema":   "schema -url ws://h/gremlin",
+		"-json -max 5 find a b":        "find -json -max 5 a b",
+		"-source check query g.V()":    "query -source check g.V()",
+		"-url h changes -- check me":   "changes -url h -- check me",
+		"help query":                   "query -h",
+		"-- check":                     "", // a program that the viewer starts
+		"-url ws://h/gremlin -- check": "",
+		"-listen :1 schema":            "", // a flag of the viewer
+		"-url ws://h/gremlin":          "",
+		"healthcheck":                  "",
+		"":                             "",
+	} {
+		name, rest := lookIn(strings.Fields(line))
+		if got := strings.TrimSpace(name + " " + strings.Join(rest, " ")); got != want {
+			t.Errorf("%q: %q, want %q", line, got, want)
+		}
+	}
+}
+
+// Whoever sets it for an agent counts on it.
+func TestReadOnlyRefusesWrite(t *testing.T) {
+	if _, _, err := parseLook("query", []string{"-write", "g.V()"}); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("GRAPH_TRAVERSER_READ_ONLY", "true")
+	if _, _, err := parseLook("query", []string{"-write", "g.V()"}); err == nil {
+		t.Error("it may write")
+	}
+	if _, _, err := parseLook("query", []string{"g.V()"}); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestMistakesSayWhatToDo(t *testing.T) {
+	for line, want := range map[string]string{
+		"shema":              "The commands are changes, check, find, query, schema, show",
+		"schema -foo":        `"graph-traverser schema -h" lists the flags`,
+		"-foo":               `"graph-traverser -h" lists the flags`,
+		"schema order":       `takes no "order"`,
+		"query g.V() -- ls":  "Only changes takes one",
+		"-listen :1 schema":  "does not take the flags of the viewer",
+		"check -url ftp://h": "ws://",
+	} {
+		if err := run(strings.Fields(line)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v, want %q", line, err, want)
+		}
+	}
+	missing := &gremlin.Config{URL: "ws://localhost:8182/gremlin", TraversalSource: "shop"}
+	for _, err := range []error{gremlin.ErrUnavailable, errors.New("The traversal source [shop] for alias [g] is not configured on the server."), errors.New("Could not alias [g] to [shop] as [shop] not in the Graph")} { //nolint:revive // the words of the server
+		if got := whereToLook(err, missing); !strings.Contains(got.Error(), "\n! ") || !errors.Is(got, err) {
+			t.Errorf("%v: no advice", got)
+		}
+	}
+}
+
+func TestLookFlagsStandAnywhere(t *testing.T) {
+	l, cfg, err := parseLook("find", []string{"label:order", "-max", "3", "Berlin", "-url", "db"})
+	if err != nil || l.most != 3 || len(l.args) != 2 || cfg.URL != "ws://db:8182/gremlin" {
+		t.Errorf("got %+v, %+v, %v", l, cfg, err)
+	}
+	l, _, err = parseLook("changes", []string{"-json", "--", "sh", "-c", "exit 3"})
+	if err != nil || !l.json || len(l.command) != 3 {
+		t.Errorf("got %+v, %v", l, err)
+	}
+	if _, _, err = parseLook("show", []string{"-write", "1"}); err == nil {
+		t.Error("show took -write")
 	}
 }

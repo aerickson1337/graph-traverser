@@ -71,6 +71,40 @@ func TestFailedImport(t *testing.T) {
 	}
 }
 
+// New vertices get an id on any graph. The one to run this against is a
+// TinkerTransactionGraph with edgeIdManager=UUID, vertexPropertyIdManager=UUID and
+// no vertexIdManager, or LONG, which cannot make up ids for vertices itself.
+func TestNewVerticesGetIDs(t *testing.T) {
+	db, ctx := testDB(t)
+	v := must(db.CreateVertex(ctx, &graph.Vertex{Label: "one", Props: []graph.Prop{{Key: "name", Value: "x"}}}))(t)
+	if v == nil || v.ID == nil {
+		t.Fatalf("got %+v", v)
+	}
+	in := &graph.Elements{}
+	for n := range 60 {
+		in.Vertices = append(in.Vertices, &graph.Vertex{ID: int64(n), Label: "many", Props: []graph.Prop{{Key: "n", Value: int64(n)}}})
+		in.Edges = append(in.Edges, &graph.Edge{ID: int64(n), Label: "next", Out: int64(n), In: int64((n + 1) % 60)})
+	}
+	for _, replace := range []bool{false, true} {
+		if err := db.Import(ctx, in, ImportOptions{NewIDs: true, Replace: replace}); err != nil {
+			t.Fatalf("replace %v: %v", replace, err)
+		}
+	}
+	all := must(db.All(ctx))(t)
+	n := map[string]int64{}
+	for _, v := range all.Vertices {
+		n[graph.Key(v.ID)], _ = v.Props[0].Value.(int64)
+	}
+	for _, e := range all.Edges {
+		if from, to := n[graph.Key(e.Out)], n[graph.Key(e.In)]; to != (from+1)%60 {
+			t.Errorf("an edge goes from %d to %d", from, to)
+		}
+	}
+	if got := size(t, db); got != [2]int{60, 60} {
+		t.Errorf("got %v", got)
+	}
+}
+
 // freshID makes up an id of the kind that the graph uses.
 func freshID(like any, n int) any {
 	if _, ok := like.(int64); ok {

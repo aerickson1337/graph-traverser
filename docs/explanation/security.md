@@ -126,6 +126,11 @@ Two more things to know:
 does not limit reading: a read-only viewer still shows the whole graph to whoever can
 open it. Use it to show a graph to people who should look, but not touch.
 
+In the terminal, `graph-traverser query` reads only, unless you add `-write`. This is for
+mistakes, such as those of a coding agent that tries something. It is no protection from
+someone who means harm: whoever can run the command can add `-write`, or talk to the
+database without it. For that, use a database user without the right to write.
+
 ## Passwords
 
 If Gremlin Server asks for a password, give it in the environment variable

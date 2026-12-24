@@ -2,7 +2,9 @@ package gremlin
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"regexp"
 	"time"
 
 	gremlingo "github.com/apache/tinkerpop/gremlin-go/v3/driver"
@@ -28,6 +30,33 @@ func traversals(run submit) submit {
 	return func(query string, opts *gremlingo.RequestOptionsBuilder, each func(any)) error {
 		return run(parseOnly, opts.AddBinding("traversal", query), each)
 	}
+}
+
+// parseToRead is parseOnly, with a g that refuses each step that changes the graph.
+// UNTESTED ON NEPTUNE, which runs no code around a traversal.
+const parseToRead = `new org.apache.tinkerpop.gremlin.jsr223.GremlinLangScriptEngine()
+	.eval(traversal, new javax.script.SimpleBindings([g: g.withStrategies(
+		org.apache.tinkerpop.gremlin.process.traversal.strategy.verification.ReadOnlyStrategy.instance())]))`
+
+// notReading finds what ReadOnlyStrategy lets pass: io() reads and writes files on the
+// server and fills the graph, call() runs a service, tx() opens a transaction, and withoutStrategies() takes the
+// strategy away. In a text between quotes they do no harm, and are refused all the same.
+var notReading = regexp.MustCompile(`\b(io|call|tx|withoutStrategies)\s*\(`)
+
+// ErrNotReading refuses a query that may do more than read.
+var ErrNotReading = errors.New("this query may only read")
+
+// Read runs a traversal that may not change the graph. It keeps out mistakes, not
+// attackers: for those, give the database user no right to write.
+func (db *DB) Read(ctx context.Context, traversal string, limit int) (*ScriptResult, error) {
+	if m := notReading.FindStringSubmatch(traversal); m != nil {
+		return nil, fmt.Errorf("%w, and %s() can do more", ErrNotReading, m[1])
+	}
+	return db.collect(ctx, func(run submit) submit {
+		return func(query string, opts *gremlingo.RequestOptionsBuilder, each func(any)) error {
+			return run(parseToRead, opts.AddBinding("traversal", query), each)
+		}
+	}, traversal, limit)
 }
 
 // submit runs a Gremlin string and hands over each result. Its error is as the driver gave it.
@@ -69,13 +98,19 @@ func scripts[T any](ctx context.Context, db *DB, f func(submit) (T, error)) (T, 
 // Script runs a Gremlin string: as Groovy, which can do anything that the server
 // can, or else as a traversal.
 func (db *DB) Script(ctx context.Context, query string, groovy bool, limit int) (*ScriptResult, error) {
+	as := traversals
+	if groovy {
+		as = func(run submit) submit { return run }
+	}
+	return db.collect(ctx, as, query, limit)
+}
+
+// collect runs a query as something, and keeps up to limit results.
+func (db *DB) collect(ctx context.Context, as func(submit) submit, query string, limit int) (*ScriptResult, error) {
 	start := time.Now()
 	return scripts(ctx, db, func(run submit) (*ScriptResult, error) {
-		if !groovy {
-			run = traversals(run)
-		}
 		out := &ScriptResult{Items: []graph.Value{}}
-		err := run(query, new(gremlingo.RequestOptionsBuilder), func(v any) {
+		err := as(run)(query, new(gremlingo.RequestOptionsBuilder), func(v any) {
 			if out.Total++; len(out.Items) < limit {
 				out.Items = append(out.Items, graph.Encode(v))
 			}

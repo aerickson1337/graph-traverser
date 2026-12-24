@@ -72,6 +72,7 @@ users see the graph empty, or half full.
 
 | Message | Cause | Fix |
 |---|---|---|
+| **the ids in this graph are of type UUID, and the file has an id of type Long** (or other types) | The graph takes one kind of id only, and the file has another. | Select **Give everything new ids**. |
 | **some vertex ids in the file are already in use** | The graph has elements with the file's ids. | Select **Give everything new ids**, or replace the graph. |
 | **… is not valid GraphSON** | The file is not GraphSON 3, or it is damaged. | Export it again, with the viewer or `g.io()`. |
 | The import failed and was undone | The database refused part of the file. | Read the rest of the message: it names the reason. Nothing was changed. |

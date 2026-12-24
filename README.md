@@ -19,6 +19,9 @@ how-to guides, reference and explanations. Its source is in [`docs/`](docs/).
   to it. Everyone who has a view open shares one read of the database.
 - **Files:** export and import GraphSON 3, the format of TinkerPop's own `g.io()`.
   Export a schema, and fill a graph with made-up data that fits it.
+- **For coding agents, and your terminal:** `schema`, `find`, `check`, `query` and
+  `changes -- go test ./store` say in a few lines what is in the graph, and what your code
+  did to it. Coding agents can use them too.
 - **Inside your Go program:** package [`viewer`](viewer/viewer.go) is the whole viewer as
   an `http.Handler`, for behind your own login. Please remember this is primarily a developer tool, not a generic graph UI. If you do not configure it correctly and hand it to a naive user bad things can happen. 
 
@@ -89,6 +92,8 @@ that is installed, or the one at `CHROME_PATH`; a failed one leaves a trace in
 | `internal/server` | The JSON API and who may use it |
 | `web/src/model` | What the browser knows, and what changed |
 | `web/src/graph`, `panel`, `dock`, `views`, `top` | The canvas, the pane on the right, the panels at the bottom, the other views, the top bar |
+| `internal/inspect` | What the terminal commands say about a graph: changes, hints, data that stands out |
+| `evals` | Problems with a graph that measure what the commands do for a coding agent. See [its README](evals/README.md) |
 | `test/unit`, `test/ui`, `test/e2e` | Browser tests, from small to whole |
 
 The UI in `web/src` is TypeScript, which Vite builds into `web/dist`. `web/dist` is

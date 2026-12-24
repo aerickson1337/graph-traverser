@@ -36,8 +36,8 @@ open.
 5. Click **Create**.
 
 <figure class="gt-shot gt-shot--narrow" markdown="span">
-  ![The right pane of the removed vertex vadas, with a red note Removed at 07:27:56, by you, and the buttons Create it again and Copy as JSON.](../assets/shots/edit-removed-light.webp#only-light){ loading=lazy }
-  ![The right pane of the removed vertex vadas, with a red note Removed at 07:27:56, by you, and the buttons Create it again and Copy as JSON.](../assets/shots/edit-removed-dark.webp#only-dark){ loading=lazy }
+  ![The right pane of the removed vertex vadas, with a red note that says when it was removed, and by whom, and the buttons Create it again and Copy as JSON.](../assets/shots/edit-removed-light.webp#only-light){ loading=lazy }
+  ![The right pane of the removed vertex vadas, with a red note that says when it was removed, and by whom, and the buttons Create it again and Copy as JSON.](../assets/shots/edit-removed-dark.webp#only-dark){ loading=lazy }
   <figcaption>A removed vertex in the right pane.</figcaption>
 </figure>
 

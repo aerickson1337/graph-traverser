@@ -12,6 +12,8 @@ type Query struct {
 	// Text may be in the label, the id, or the name or value of any property.
 	Text  string `json:"text"`
 	Terms []Term `json:"terms"`
+	// Words are more of such texts, all of which it has to fit.
+	Words []string `json:"-"`
 }
 
 // Term is what one property, or "label" or "id", has to be like.
@@ -87,7 +89,7 @@ func DateSpan(text string) (from, to time.Time, ok bool) {
 
 // Validate reports what is wrong with the query, if anything.
 func (q Query) Validate() error {
-	if q.Text == "" && len(q.Terms) == 0 {
+	if q.Text == "" && len(q.Terms) == 0 && len(q.Words) == 0 {
 		return fmt.Errorf("nothing to search for")
 	}
 	for _, t := range q.Terms {

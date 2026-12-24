@@ -287,6 +287,8 @@ docker network rm shop
 - [See the shape of your data](../how-to/schema.md): everything the Schema tab shows.
 - [Watch your application write](../how-to/watch-app.md): run your application with the
   viewer open, and see each write as it happens.
+- [Let a coding agent see your graph](../how-to/coding-agent.md): find the same mistakes
+  from the terminal, with `check`.
 - [Fill a graph with test data](../how-to/test-data.md): export the fixed schema, and
   generate data that fits it for your tests.
 - [Why look at a graph](../explanation/why.md): what a picture shows that a query does

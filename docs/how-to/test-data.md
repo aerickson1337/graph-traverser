@@ -98,6 +98,7 @@ everything with testData = true** was selected.
 |---|---|---|
 | **Generate** stays greyed out | The dialog has not read a schema yet. | Choose a file, or paste valid schema JSON. The line under the zone says what is wrong. |
 | **that would make more than 20000 edges** | The connections in the schema make too many edges for this number of vertices. | Ask for fewer vertices. |
+| **Expected an id that is convertible to class java.util.UUID** (up to v0.8.0) | A TinkerTransactionGraph with `edgeIdManager=UUID` and no UUID for its vertices cannot make vertex ids. | Set `gremlin.tinkergraph.vertexIdManager=UUID`, or use a later version, which makes the ids itself. |
 | There is no **Generate test data…** | The viewer is read-only, or your role may not generate. | Ask whoever runs the viewer. |
 
 ## Related

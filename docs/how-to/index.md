@@ -30,6 +30,7 @@ you do not yet, start with [Explore your first graph](../tutorials/first-look.md
 <div class="gt-cards">
 <a class="gt-card" href="watch-app/"><span class="gt-card__title">Watch your application write</span><span class="gt-card__text">See each write as it happens, follow one element, and save what you saw.</span></a>
 <a class="gt-card" href="console/"><span class="gt-card__title">Run Gremlin in the console</span><span class="gt-card__text">Suggestions, earlier queries, results as a table, and results on the graph.</span></a>
+<a class="gt-card" href="coding-agent/"><span class="gt-card__title">Let a coding agent see your graph</span><span class="gt-card__text">Tell the agent about the terminal commands, and let it check what its code writes.</span></a>
 </div>
 
 ## Data

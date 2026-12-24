@@ -23,7 +23,7 @@ function propRow(p: PropInfo, seen: number) {
   const types = Object.entries(p.types).sort((a, b) => b[1] - a[1]);
   const several = types.length > 1;
   return h('tr', {}, h('td', {}, p.key),
-    h('td', {}, types.map(([t, n]) => (several ? `${t} (${n})` : t)).join(', '), p.multi && ' (several values)',
+    h('td', {}, types.map(([t, n]) => (several ? `${t} (${n})` : t)).join(', '), p.uuids === p.types['string'] && p.uuids ? ' (UUIDs)' : '', p.multi && ' (several values)',
       several && h('span', { class: 'warn', title: MIXED }, ' ⚠ mixed types')),
     h('td', { class: 'quiet' }, p.on === seen ? 'on all' : `on ${p.on} of ${seen}`));
 }

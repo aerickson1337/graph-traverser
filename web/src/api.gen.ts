@@ -166,6 +166,11 @@ export interface PropInfo {
   on: number;
   multi: boolean;
   types: Record<string, number>;
+  /**
+   * UUIDs is how many of those with type string hold a UUID as text, as graphs do that
+   * have no type for it.
+   */
+  uuids?: number;
 }
 
 /** Query says what to search for. An element has to fit the text and every term. */

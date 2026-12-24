@@ -26,6 +26,14 @@ const (
 
 // Import adds elements to the graph. If it fails, the graph is as it was before.
 func (db *DB) Import(ctx context.Context, in *graph.Elements, opt ImportOptions) error {
+	err := db.add(ctx, in, opt)
+	if !opt.NewIDs {
+		return explainIDs(err)
+	}
+	return err
+}
+
+func (db *DB) add(ctx context.Context, in *graph.Elements, opt ImportOptions) error {
 	// From here on, a closed browser tab must not stop the work halfway.
 	ctx = context.WithoutCancel(ctx)
 	if opt.Replace {
@@ -99,6 +107,19 @@ func (db *DB) clear(ctx context.Context) error {
 // store writes everything, in one transaction if the graph has them. If it has
 // none, a failure leaves something behind: the vertices returned with the error.
 func (db *DB) store(ctx context.Context, in *graph.Elements, newIDs bool) (left []any, err error) {
+	left, err = db.storeOnce(ctx, in, newIDs)
+	if !newIDs || len(left) > 0 {
+		return left, err
+	}
+	err = db.withIDs(ctx, err, func(newID func() any) error {
+		var failed error
+		left, failed = db.storeOnce(ctx, renumbered(in, newID), false)
+		return failed
+	})
+	return left, err
+}
+
+func (db *DB) storeOnce(ctx context.Context, in *graph.Elements, newIDs bool) (left []any, err error) {
 	tx, err := db.Transactions(ctx)
 	if err != nil {
 		return nil, err

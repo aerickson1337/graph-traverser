@@ -38,7 +38,7 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
       edges: graph.edges.filter((e) => want.has(key(e.out)) && want.has(key(e.in))) };
   };
   const matching = (text) => (el) => [el.label, el.id.v, ...el.props.flatMap((p) => [p.key, p.value.v])].some((s) => s.toLowerCase().includes(text.toLowerCase()));
-  const fits = (el) => ({ key: name, op, value, anyCase }) => (name === 'label' ? el.label === value : el.props.some((p) => (anyCase ? p.key.toLowerCase() === name.toLowerCase() : p.key === name)
+  const fits = (el) => ({ key: name, op, value, anyCase }) => (name === 'label' ? el.label === value : name === 'id' ? el.id.v === value : el.props.some((p) => (anyCase ? p.key.toLowerCase() === name.toLowerCase() : p.key === name)
     && (op === ':=' ? p.value.v.toLowerCase() === value.toLowerCase() : p.value.v.toLowerCase().includes(value.toLowerCase()))));
   const add = (list) => (body) => {
     const made = { props: [], id: typed(9000 + graph.vertices.length + graph.edges.length), ...body };

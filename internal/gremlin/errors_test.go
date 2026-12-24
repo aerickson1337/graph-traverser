@@ -2,6 +2,7 @@ package gremlin
 
 import (
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -28,5 +29,17 @@ func TestTimeoutIsShort(t *testing.T) {
 	}
 	if errors.Is(cleanError(errors.New("'{code:500 message:no attributes:map[]}'")), ErrTimeout) {
 		t.Error("another failure is")
+	}
+}
+
+func TestExplainIDs(t *testing.T) {
+	err := explainIDs(errors.New("the import failed: Expected an id that is convertible to class java.util.UUID but received class java.lang.Long - [1], and the previous graph could not be put back"))
+	for _, want := range []string{"of type UUID", "of type Long", "Give everything new ids", "could not be put back"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("no %q in %s", want, err)
+		}
+	}
+	if other := errors.New("no"); !errors.Is(explainIDs(other), other) || explainIDs(nil) != nil {
+		t.Error("another error was changed")
 	}
 }

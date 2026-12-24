@@ -11,10 +11,12 @@ graph-traverser [flags]                  connect to a Gremlin server
 graph-traverser [flags] -- command ...   also start the server, and stop with it
 graph-traverser healthcheck              exit 0 if a local viewer answers
 graph-traverser licenses                 the licenses of the code built into it
+graph-traverser schema                   answer a question in the terminal
 graph-traverser -version                 print the version
 ```
 
-`graph-traverser -h` prints this usage and every flag.
+`graph-traverser -h` prints this usage and every flag. `schema`, `find`, `show`, `check`,
+`query` and `changes` are on their own page: [Terminal commands](commands.md).
 
 Flags come before `healthcheck`, `licenses` and `--`. Any other word after the flags is
 an error: `unexpected argument "x" (put -- before a command to run)`.

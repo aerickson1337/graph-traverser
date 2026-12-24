@@ -19,8 +19,8 @@ At the end you have a program of about a hundred lines, which you can copy into 
 service.
 
 <figure class="gt-shot gt-shot--half" markdown="span">
-  ![Two right panes side by side for the same customer. A reader sees only Focus, Hide and Copy as JSON, and no remove buttons on the properties. An editor also sees Connect, Duplicate and Delete, and can change each property.](../assets/shots/embed-roles-light.webp#only-light){ loading=lazy }
-  ![Two right panes side by side for the same customer. A reader sees only Focus, Hide and Copy as JSON, and no remove buttons on the properties. An editor also sees Connect, Duplicate and Delete, and can change each property.](../assets/shots/embed-roles-dark.webp#only-dark){ loading=lazy }
+  ![Two right panes side by side for the same customer. A reader sees only Focus, Hide, Copy as JSON and Copy link, and no remove buttons on the properties. An editor also sees Connect, Duplicate and Delete, and can change each property.](../assets/shots/embed-roles-light.webp#only-light){ loading=lazy }
+  ![Two right panes side by side for the same customer. A reader sees only Focus, Hide, Copy as JSON and Copy link, and no remove buttons on the properties. An editor also sees Connect, Duplicate and Delete, and can change each property.](../assets/shots/embed-roles-dark.webp#only-dark){ loading=lazy }
   <figcaption>The same vertex for a reader (left) and an editor (right). The viewer shows each user only what they may do.</figcaption>
 </figure>
 

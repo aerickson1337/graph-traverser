@@ -1,0 +1,20 @@
+# Three graphs in one server: g is the shop's, archive that of last year, and parcels that of
+# the parcel company, which has transactions.
+host: 0.0.0.0
+port: 8182
+evaluationTimeout: 15000
+graphs: {
+  shop_graph: conf/course.properties,
+  archive_graph: conf/course.properties,
+  parcels_graph: conf/course-tx.properties}
+scriptEngines: {
+  gremlin-groovy: {
+    plugins: { org.apache.tinkerpop.gremlin.server.jsr223.GremlinServerGremlinPlugin: {},
+               org.apache.tinkerpop.gremlin.tinkergraph.jsr223.TinkerGraphGremlinPlugin: {},
+               org.apache.tinkerpop.gremlin.jsr223.ScriptFileGremlinPlugin: {files: [scripts/course.groovy]}}}}
+serializers:
+  - { className: org.apache.tinkerpop.gremlin.util.ser.GraphBinaryMessageSerializerV1 }
+processors:
+  - { className: org.apache.tinkerpop.gremlin.server.op.session.SessionOpProcessor, config: { sessionTimeout: 60000 }}
+  - { className: org.apache.tinkerpop.gremlin.server.op.traversal.TraversalOpProcessor}
+maxContentLength: 10485760

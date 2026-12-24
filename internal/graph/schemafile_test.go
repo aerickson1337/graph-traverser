@@ -19,6 +19,13 @@ func TestSchemaFile(t *testing.T) {
 	}
 }
 
+func TestReadSchemaTakesTypesInCapitals(t *testing.T) {
+	s, err := ReadSchema(strings.NewReader(`{"format":"graph-traverser/schema","version":1,"vertices":[{"label":"a","props":[{"key":"k","types":{"UUID":2,"uuid":1,"BigDecimal":1}}]}]}`))
+	if err != nil || !reflect.DeepEqual(s.Vertices[0].Props[0].Types, map[string]int{"uuid": 3, "bigdecimal": 1}) {
+		t.Errorf("got %+v, %v", s, err)
+	}
+}
+
 func TestReadSchemaRejects(t *testing.T) {
 	file := func(rest string) string { return `{"format":"graph-traverser/schema","version":1,` + rest + `}` }
 	for what, in := range map[string]string{
@@ -28,6 +35,7 @@ func TestReadSchemaRejects(t *testing.T) {
 		"a label without name": file(`"vertices":[{"count":1}]`),
 		"a label twice":        file(`"vertices":[{"label":"a"},{"label":"a"}]`),
 		"an unknown type":      file(`"vertices":[{"label":"a","props":[{"key":"k","types":{"text":1}}]}]`),
+		"too many UUIDs":       file(`"vertices":[{"label":"a","props":[{"key":"k","types":{"string":2},"uuids":3}]}]`),
 		"no type":              file(`"vertices":[{"label":"a","props":[{"key":"k"}]}]`),
 		"a loose connection":   file(`"vertices":[{"label":"a"}],"edges":[{"label":"e"}],"connections":[{"from":"a","edge":"e","to":"b"}]`),
 		"null":                 file(`"vertices":[null]`),
