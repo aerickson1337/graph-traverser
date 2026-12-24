@@ -102,7 +102,7 @@ and do not repeat these numbers.
 
 | What | Number | Applies to | Change it with |
 |---|---|---|---|
-| Steps of **Back** | 50 | Focus, double-click, **Expand**, **Hide**, **Show only these**, **Show all in the graph** and **Reset**. | no |
+| Characters of a shared link | 4000 | **Share**. A longer link leaves out the selection. If it is still too long, the viewer refuses it. | no |
 | Zoom of the canvas | 0.05 to 4 times | The mouse wheel and **Fit** | no |
 | Zoom of **Fit** | 1.5 times at most | A few vertices do not fill the screen. | no |
 | Zoom to show a chosen element | at least 0.9 times | A search hit, a link or a history entry | no |

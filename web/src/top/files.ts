@@ -1,5 +1,6 @@
 // Import and export.
-import { state } from '../model/state.ts';
+import { take } from '../model/steps.ts';
+import { inView, state } from '../model/state.ts';
 import { refresh } from '../model/sync.ts';
 import { ApiError, upload } from '../lib/api.ts';
 import { $, confirm, dialog, during, h, oops, plural, saveFile, toast } from '../lib/dom.ts';
@@ -37,13 +38,13 @@ export async function adding(text: string, done: string, work: () => Promise<api
   try {
     const n = await work();
     toast(`${done} ${plural(n.vertices, 'vertex', 'vertices')} and ${plural(n.edges, 'edge')}`);
-    state.visible = null;
+    take({ how: 'all', what: [], keys: [], aside: 'ours' });
     await refresh({ quiet: true, full: true });
     void arrange();
     return true;
   } catch (e) {
     oops(e);
-    await refresh({ quiet: true, full: true });
+    await refresh({ quiet: true, full: !inView() }); // a view keeps what was added to it
     return false;
   } finally { state.working = false; note.remove(); }
 }

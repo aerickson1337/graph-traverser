@@ -26,7 +26,7 @@
 #history-counts { display: flex; gap: 12px; white-space: nowrap; color: var(--dim); font-size: 12.5px; }
 #history-counts .sign { display: inline; }
 .entry { display: grid; grid-template-columns: 11.5ch 1ch minmax(80px, 22ch) minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; font: 12px/1.4 var(--mono); }
-.open #history-now { visibility: hidden; } /* the list shows it */
+.open #history-now { visibility: hidden; height: 0; } /* the list shows it */
 #history-now .entry { display: flex; white-space: nowrap; }
 #history-now .entry > * { flex: none; }
 #history-now .entry .does { flex: 0 1 auto; min-width: 0; }
@@ -76,10 +76,16 @@ button.entry.on { background: var(--on); }
 @media (max-width: 900px) {
   #dock { grid-area: 2 / 1; margin: 0; grid-template-columns: minmax(0, 1fr); }
   #dock.open { grid-template-rows: auto minmax(0, 1fr); gap: 8px 0; max-height: 32vh; }
-  main:has(#dock.open) { grid-template-rows: minmax(0, 1fr) auto minmax(0, 26vh); } /* leaves room for the graph */
-  #dock.open:has(#console:not([hidden])) { grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); }
+  main:has(#dock.open) { grid-template-rows: minmax(200px, 1fr) max-content 26vh; } /* leaves room for the graph */
+  #dock.open:has(#console:not([hidden])) { grid-template-rows: auto minmax(200px, 1fr) minmax(130px, 1fr); overflow-y: auto; } /* room to use each, and what does not fit scrolls */
   #dock-split { grid-area: 1 / 1; }
-  #console { grid-area: 3 / 1; }
-  #history, #history:has(+ #console[hidden]) { grid-area: 2 / 1; }
+  #console { grid-area: 2 / 1; }
+  #history { grid-area: 3 / 1; }
+  #history:has(+ #console[hidden]) { grid-area: 2 / 1; }
   #history-counts { display: none; }
+}
+@media (max-width: 600px) {
+  .dock-head { flex-wrap: wrap; gap: 4px 12px; }
+  #history-now { order: 1; flex-basis: 100%; }
+  .open #history-now { display: none; }
 }

@@ -25,6 +25,7 @@ These keys work on the whole page, with these exceptions:
 | ++c++ | **Connect**: starts a new edge at the selected vertex. The next vertex you click is its other end. Opens the Graph tab. | One vertex is selected. Not in a read-only viewer. |
 | ++b++ | **Back**: shows what the canvas showed before the last step, such as Focus, **Expand**, **Hide** or **Reset**. | Graph tab |
 | ++s++ | **Reset**: undoes what you narrowed, hid or added, and shows the whole graph or what the [view](views.md) gives. | Graph tab, while there is something to undo |
+| ++l++ | **Share**: copies a [link](links.md#share-what-is-on-the-canvas) to what is on the canvas. | Graph tab |
 | ++delete++ or ++backspace++ | Deletes what is selected, after a confirmation. | Something is selected. Not in a read-only viewer. |
 | ++escape++ | In a field: leaves the field. Elsewhere: cancels the form for a new vertex or edge. With no form open, it clears the selection. | Always |
 

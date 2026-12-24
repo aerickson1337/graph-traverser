@@ -70,6 +70,7 @@ Marker 7. Each tool shows its key.
 | **Fit** | ++f++ | Fits everything into the canvas. |
 | **Back** | ++b++ | Shows what the canvas showed before, one step at a time. |
 | **Reset** | ++s++ | Undoes what you narrowed, hid or added. The canvas shows the whole graph again, or what the open view gives. |
+| **Share** | ++l++ | Copies a link that shows someone else what is on the canvas. See [Links](links.md#share-what-is-on-the-canvas). |
 
 ### The view bar
 

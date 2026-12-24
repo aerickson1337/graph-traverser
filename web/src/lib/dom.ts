@@ -61,8 +61,11 @@ export async function during<T>(text: string, work: Promise<T>): Promise<T> {
 /** The message of something thrown. */
 export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+/** Thrown by what waited for the server while something newer was done, which counts instead. Nobody needs to hear of it. */
+export class Superseded extends Error {}
+
 /** Shows what went wrong. */
-export const oops = (e: unknown) => toast(messageOf(e), 'error');
+export const oops = (e: unknown) => { if (!(e instanceof Superseded)) toast(messageOf(e), 'error'); };
 
 /** Copies text. Browsers offer navigator.clipboard only on https and localhost, not on a LAN address. */
 export async function copy(text: string, done: string) {

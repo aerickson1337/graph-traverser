@@ -5,7 +5,7 @@ import { missingNeighbors, select, shown } from '../model/scope.ts';
 import { caption, styleOf } from '../model/look.ts';
 import { $ } from '../lib/dom.ts';
 import { cy, create, keyOf, restyle, reveal as unveil, suit, visibleOnScreen } from './engine.ts';
-import { arrange, arrangeSoon, arrangeWanted, arranging, keepPlaces, moved as movedByHand, notSoon, prepare } from './arrange.ts';
+import { arrange, arrangeSoon, dropNarrowed, arrangeWanted, arranging, keepPlaces, moved as movedByHand, notSoon, prepare } from './arrange.ts';
 import { busy, large, painted } from './busy.ts';
 import { fit, fitted, follow, land, lookAt } from './camera.ts';
 import { connecting, startHandle } from './connect.ts';
@@ -96,7 +96,7 @@ async function redraw({ refit = false, slow = false } = {}) {
     await painted();
   }
   const known = sync([], { labels: true });
-  if (back && known) { notSoon(); busy(null); cy.resize(); fit(); } else if (refit) void arrange();
+  if (back && known) { dropNarrowed(); busy(null); cy.resize(); fit(); } else if (refit) void arrange();
   else if (!arranging()) busy(null);
 }
 

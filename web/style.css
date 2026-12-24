@@ -70,7 +70,7 @@ ul.plain, ul.labels, ul.past, #hits { list-style: none; margin: 0; padding: 0; }
 #hits { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow); max-height: 60vh; overflow: auto; padding: 4px; }
 #hits li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; overflow: hidden; }
 #hits li[aria-selected=true], #hits li[role]:hover { background: var(--raised); }
-#hits .for-all { border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; border-radius: 0; cursor: default; }
+#hits .for-all { flex-wrap: wrap; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 8px; border-radius: 0; cursor: default; }
 #hits .for-all kbd { position: static; margin-left: 8px; }
 .saved .name { flex: 1; min-width: 0; font: 12px var(--mono); }
 .saved .icon { padding: 0 2px; }
@@ -141,7 +141,7 @@ aside { overflow: auto; padding: 12px; }
 #connect-note { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--panel); border-radius: 5px; padding: 5px 12px; pointer-events: none; white-space: nowrap; }
 .pref { min-height: 26px; }
 .pref select { margin-left: auto; padding: 1px 4px; }
-#canvas-top { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; pointer-events: none; }
+#canvas-top { container-type: inline-size; position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; pointer-events: none; }
 #canvas-top > * { pointer-events: auto; }
 #viewbar { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 5px 10px; margin-bottom: 8px; min-height: 38px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 #open-view { font-weight: 600; max-width: 34ch; padding: 4px 6px; }
@@ -163,7 +163,7 @@ aside { overflow: auto; padding: 12px; }
 #canvas-note { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; }
 #canvas-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; text-align: center; padding: 20px; }
 #canvas-empty button { pointer-events: auto; }
-#canvas-tools { display: flex; gap: 6px; }
+#canvas-tools { display: flex; flex-wrap: wrap; gap: 6px; }
 #canvas-tools .sep { width: 1px; margin: 4px 2px; background: var(--line); }
 #canvas-tools button { display: flex; align-items: center; gap: 7px; border-color: var(--line); padding: 4px 8px 4px 10px; }
 /* The spinner takes the place of the key, so that nothing moves. */
@@ -171,6 +171,12 @@ aside { overflow: auto; padding: 12px; }
 #expand .spinner { position: absolute; right: 11px; display: none; }
 #expand[aria-busy] .spinner { display: block; }
 #expand[aria-busy] kbd { visibility: hidden; }
+@container (max-width: 660px) {
+  #canvas-tools button { padding-right: 10px; }
+  #canvas-tools kbd { display: none; }
+  #expand[aria-busy] { color: transparent; }
+  #expand .spinner { left: calc(50% - 7px); right: auto; }
+}
 
 .labels li { display: flex; align-items: center; gap: 6px; min-height: 26px; }
 .label { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; cursor: pointer; }
@@ -287,8 +293,12 @@ dialog p { margin: 8px 0 12px; overflow-wrap: anywhere; }
 .check input { margin-top: 3px; }
 .check small { display: block; color: var(--dim); }
 
+@media (max-width: 560px) {
+  #top .card { max-width: 100%; }
+  #top .card:last-child { flex-wrap: wrap; gap: 0 10px; padding: 5px 10px; }
+}
 @media (max-width: 900px) {
-  main { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); padding: 8px; gap: 8px; }
+  main { grid-template: minmax(240px, 1fr) max-content auto / minmax(0, 1fr); padding: 8px; gap: 8px; overflow-y: auto; } /* on a low window the panes scroll, and the graph keeps some room */
   #left, .rail { display: none; }
   #view-table { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   #view-table .table-labels { border-right: 0; border-bottom: 1px solid var(--line); display: flex; gap: 4px; overflow-x: auto; padding: 6px; }

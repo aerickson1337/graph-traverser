@@ -14,15 +14,16 @@ const visit = async (app, hash, { anew = true } = {}) => {
   if (anew) { await app.page.goto('about:blank'); await app.page.goto(`${origin}/${hash}`); await app.settled(); } else await app.page.evaluate((h) => { location.hash = h; }, hash);
 };
 
-ui('a link to an id shows that vertex with its neighbors, and the page forgets the link', people(), async (app, { graph }) => {
+ui('a link to an id shows that vertex with its neighbors, and the address keeps it until something else shows', people(), async (app, { graph }) => {
   const all = await app.names();
   await visit(app, `#id=${idOf(graph, 'Ada')}`);
   await expect.poll(() => app.names()).toEqual(['Ada', 'Ben', 'Core']);
   await expect(app.page.locator('#right h2')).toHaveText('Ada');
-  expect(new URL(app.page.url()).hash).toBe('');
+  expect(new URL(app.page.url()).hash).toBe(`#id=${idOf(graph, 'Ada')}`);
   await visit(app, `#id=${idOf(graph, 'Cy')}`, { anew: false });
   await expect(app.page.locator('#right h2')).toHaveText('Cy');
   await app.page.locator('#show-all').click();
+  await expect.poll(() => new URL(app.page.url()).hash).toBe('');
   await expect.poll(() => app.names()).toEqual(all);
 });
 

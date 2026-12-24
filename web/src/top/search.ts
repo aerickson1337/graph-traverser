@@ -113,19 +113,23 @@ function footer() {
     !searches.includes(text) && h('button', { tabIndex: -1, onmousedown: act(() => { keep(text); toast('Saved in the pane on the left'); }) }, 'Save this search'));
 }
 
-async function choose(el: Hit) {
+/** Selects a hit, bringing it to the canvas if it is not there. */
+export async function choose(el: Hit) {
   box().value = '';
   box().blur();
-  const step = before(true);
-  try { if (!element(el.key)) await during('Loading what you chose…', bring(step, 'out' in el ? [el.out, el.in] : [el.id])); } catch (e) { oops(e); return; }
+  const start = before();
+  const ids = 'out' in el ? [el.out, el.in] : [el.id];
+  try {
+    if (!element(el.key)) { await during('Loading what you chose…', bring(start, ids)); }
+  } catch (e) { oops(e); return; }
   if (!element(el.key)) { toast('It was deleted from the graph in the meantime.', 'error'); return; }
   if (isVertex(el.key) && takeTarget(el.key)) return;
   for (const k of endsOf(el.key)) state.hidden.delete(`v:${element(k)?.label}`);
   if (!isVertex(el.key)) state.hidden.delete(`e:${el.label}`);
   emit('labels');
   if (state.view !== 'graph' && state.view !== 'table') setView('graph');
+  added(start, { how: 'add', what: ids, keys: endsOf(el.key) });
   select([el.key], { reveal: true });
-  added(step);
   emit('visible');
 }
 

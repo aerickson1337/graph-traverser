@@ -18,7 +18,7 @@ import { start as startViews } from './views/manage.ts';
 import { startDock, toggleConsole } from './dock/dock.ts';
 import { exportGraph, importFile } from './top/files.ts';
 import { setPane, startPanes, views } from './top/panes.ts';
-import { follow, startWithLinked } from './top/links.ts';
+import { follow, share, startWithLinked } from './top/links.ts';
 import { startSearch } from './top/search.ts';
 import { startViewbar } from './top/viewbar.ts';
 import { status } from './top/status.ts';
@@ -82,6 +82,7 @@ $('#expand').onclick = expandIt;
 $('#connect').onclick = connectIt;
 $('#back').onclick = backIt;
 $('#show-all').onclick = reset;
+$('#share').onclick = share;
 
 function tools() {
   $<HTMLButtonElement>('#expand').disabled = !one() || !narrowed();
@@ -101,6 +102,7 @@ const KEYS: Record<string, () => unknown> = {
   e: expandIt,
   b: backIt,
   s: reset,
+  l: () => { if (state.view === 'graph') share(); },
   Delete: removeIt,
   Backspace: removeIt,
 };

@@ -421,6 +421,10 @@ func TestBeyond(t *testing.T) {
 			t.Errorf("%s: %d vertices, %d edges, %d in the view", c.name, len(s.Vertices), len(s.Edges), s.InView)
 		}
 	}
+	// The page takes a list, also when it is empty, and nil would be null there.
+	if s := must(db.Beyond(ctx, view("g.V().has('leaf','n',5)", 10), []any{leaves.Vertices[0].ID}, nil, 10))(t); len(s.Vertices) != 2 || s.Edges == nil {
+		t.Errorf("without edges: %d vertices, edges %v", len(s.Vertices), s.Edges)
+	}
 }
 
 // TestViewCuts checks that a range cut from a longer one is what reading only that

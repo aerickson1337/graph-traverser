@@ -1,13 +1,16 @@
 // What is selected, and which part of the graph is on screen.
 import { element, emit, isVertex, setView, state } from './state.ts';
+import { alsoShow, idsOf, latest, settle, showsAll, take, type Step } from './steps.ts';
 import { fetchMore, letGo } from './sync.ts';
+import { Superseded } from '../lib/dom.ts';
 import type { Edge, Key, VKey } from './types.ts';
 import type { Value } from '../api.gen.ts';
 
 export function select(keys: Key[], { reveal = false } = {}) {
   state.selection = keys.filter((k) => element(k));
   if (reveal && state.visible) {
-    for (const k of state.selection) for (const v of endsOf(k)) state.visible.add(v);
+    const { visible } = state;
+    alsoShow([...new Set(state.selection.flatMap(endsOf))].filter((k) => !visible.has(k)));
     emit('visible');
   }
   emit('selection', { reveal });
@@ -49,104 +52,118 @@ export function missingNeighbors(keys: Iterable<VKey>, edges: Iterable<Edge>, vi
   return counts;
 }
 
-/** What was shown before a change of what is shown, for Back. */
-export interface Step {
-  visible: Set<VKey> | null;
-  small: boolean; // it added or hid a few vertices, and left the rest where it was
-  brought: VKey[]; // what it added to what the open view gives
-  taken: Value[]; // the ids of what it took away of that
+/** A step that is about to be taken, and may have to load something first. */
+export interface Start {
+  brought: VKey[]; // what it loaded so far
+  still: () => boolean; // whether nothing has replaced the canvas since
 }
 
-const earlier: Step[] = []; // newest last
+let turn = 0;
 
-export const back = { clear: () => { earlier.length = 0; } };
+/** Has loads that are under way for the canvas come to nothing. */
+export const interrupt = () => { turn++; };
 
-/** What is shown now, to go back to from a change that is about to start. */
-export const before = (small = false): Step => ({ visible: state.visible && new Set(state.visible), small, brought: [], taken: [] });
-
-function remember(step: Step) {
-  earlier.push(step);
-  if (earlier.length > 50) earlier.shift();
+export function before(brought: VKey[] = []): Start {
+  const [{ open }, from, its] = [state, latest(), turn];
+  return { brought, still: () => state.open === open && latest() === from && turn === its };
 }
 
-function put(keys: Iterable<VKey> | null, refit = true) { state.visible = keys === null ? null : new Set(keys); emit('visible', { refit }); }
-
-/** Shows only these vertices, or all with null. Back returns to what was shown before, or to an earlier step. */
-export function showOnly(keys: Iterable<VKey> | null, step = before()) { remember(step); put(keys); }
+/** Ends work that something newer has replaced. */
+export function goOn({ still }: Start) { if (!still()) throw new Superseded(); }
 
 /** Loads vertices as a part of a step, so that Back takes them away again. Returns whether not all neighbors came. */
-export async function bring(step: Step, wanted: Value[], around?: Value) {
-  const had = state.extra;
-  const cut = await fetchMore(wanted, around);
-  step.brought.push(...[...state.extra].filter((k) => !had.has(k)));
+export async function bring(start: Start, wanted: Value[], around?: Value) {
+  const { cut, fresh } = await fetchMore(wanted, around, start.still);
+  start.brought.push(...fresh);
   return cut;
 }
 
-/** Ends a step that only added something, if it did. */
-export function added(step: Step) {
-  if (!step.brought.length && (state.visible?.size ?? 0) <= (step.visible?.size ?? 0)) return;
-  remember(step);
-  emit('visible');
+/** Shows only these vertices, or all with null. Back returns to what was shown before. */
+export function showOnly(keys: Iterable<VKey> | null, { brought } = before(), as?: Pick<Step, 'how' | 'what' | 'sure'>) {
+  const list = [...keys ?? []];
+  take({ how: keys ? 'show' : 'all', what: idsOf(list), ...as, keys: list, brought });
+  emit('visible', { refit: true });
 }
 
-export const canGoBack = () => earlier.length > 0;
+/** Takes a step that only adds to the canvas, if it does. */
+export function added({ brought }: Start, step: Pick<Step, 'how' | 'what' | 'keys' | 'sure'>) {
+  const size = () => state.visible?.size ?? 0;
+  const had = size();
+  const { steps } = state;
+  take({ ...step, small: true, brought, ...(step.how === 'with' && !showsAll() && { aside: 'ours' }) }); // that is for the table, and the canvas stays as it is
+  if (brought.length || size() > had) emit('visible');
+  else { state.steps = steps; settle(); }
+}
 
-/** Shows again what was shown before the last change, without what has gone from the graph since. */
+const lastOne = () => state.steps.findLastIndex(({ aside }) => !aside);
+
+export const canGoBack = () => lastOne() >= 0;
+
+/** Shows again what was shown before the last step, without what has gone from the graph since. */
 export async function goBack() {
-  const step = earlier.pop();
+  const step = state.steps[lastOne()];
   if (!step) return;
-  if (step.taken.length) {
-    const { length } = earlier;
-    try { await fetchMore(step.taken); } catch (e) { remember(step); throw e; }
-    if (earlier.length !== length) return; // something else was done in the meantime
-  }
-  letGo(step.brought);
-  put(step.visible && [...step.visible].filter((k) => state.vertices.has(k)), !step.small);
+  if (step.taken?.length) await fetchMore(step.taken, undefined, () => state.steps[lastOne()] === step);
+  const gone = state.steps.slice(lastOne());
+  state.steps = state.steps.slice(0, lastOne());
+  letGo(gone.flatMap(({ brought }) => brought ?? []));
+  settle();
+  emit('visible', { refit: !step.small });
+  const now = latest();
+  if (now?.unfinished) await finish(now);
 }
 
 /** Shows all that the graph or the open view gives, without what was added to that. */
 export function startOver() {
-  const step = before();
-  step.taken = [...state.extra].flatMap((k) => state.vertices.get(k)?.id ?? []);
-  if (!step.visible && !step.taken.length) { emit('visible', { slow: true }); return; }
+  interrupt();
+  const taken = idsOf(state.extra);
+  if (!state.visible && !taken.length) { emit('visible', { slow: true }); return; }
   letGo([...state.extra]);
-  showOnly(null, step);
+  take({ how: 'all', what: [], keys: [], taken });
+  emit('visible', { refit: true });
 }
 
 /** Adds the neighbors of a vertex. Returns whether not all of them came. */
-export async function expand(key: VKey) {
+export async function expand(key: VKey, start = before()) {
   const v = element(key);
-  const step = before(true);
-  const cut = state.partial && v ? await bring(step, [], v.id) : false;
-  if (state.visible) for (const k of neighbors(key)) state.visible.add(k);
-  added(step);
+  if (!v) return false;
+  const cut = state.partial ? await bring(start, [], v.id) : false;
+  added(start, { how: 'expand', what: [v.id], keys: [key, ...neighbors(key)] });
   return cut;
 }
 
+/** Loads the neighbors for a step that shows a vertex with them. */
+async function finish(step: Step) {
+  const [key] = step.keys;
+  const v = key && element(key);
+  if (!v) return false;
+  const near = () => { step.keys = [key, ...neighbors(key)]; settle(); emit('visible', { refit: true }); };
+  step.unfinished = state.partial;
+  try {
+    const cut = state.partial && await bring(before(step.brought), [], v.id);
+    step.unfinished = false;
+    near();
+    return cut;
+  } catch (e) { if (!(e instanceof Superseded)) near(); throw e; }
+}
+
 /** Goes to the graph and shows only a vertex with its neighbors, or an edge with its ends. */
-export async function explore(key: Key) {
+export async function explore(key: Key, { brought } = before()) {
   const el = element(key);
   setView('graph');
-  const step = before();
-  remember(step);
-  let cut = false;
-  if (isVertex(key) && state.partial && el) {
-    state.visible = new Set([key]); // before asking, so the rest is not drawn just to go again
-    emit('busy', 'Loading neighbors…');
-    try { cut = await bring(step, [], el.id); } catch (e) { put([key, ...neighbors(key)]); throw e; }
-  }
-  if (!element(key)) { put(null); return false; }
-  put(isVertex(key) ? [key, ...neighbors(key)] : endsOf(key));
+  if (!el) { showOnly(null); return false; }
+  const step = take({ how: isVertex(key) ? 'id' : 'edge', what: [el.id], keys: endsOf(key), brought }); // before asking for more, so the rest is not drawn just to go again
+  if (isVertex(key) && state.partial) emit('busy', 'Loading neighbors…');
+  const cut = isVertex(key) && await finish(step); // which draws it, once: each time would be a layout
+  if (!isVertex(key)) emit('visible', { refit: true });
+  if (!element(key)) { showOnly(null); return false; }
   select([key]);
   return cut;
 }
 
 export function hide(keys: VKey[]) {
   if (!keys.length) return;
-  remember(before(true));
-  const visible = new Set(state.visible ?? state.vertices.keys());
-  for (const k of keys) visible.delete(k);
-  state.visible = visible;
+  take({ how: 'hide', what: idsOf(keys), keys, small: true });
   state.selection = [];
   emit('visible');
   emit('selection');

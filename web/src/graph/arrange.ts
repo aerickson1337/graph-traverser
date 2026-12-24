@@ -13,6 +13,7 @@ import type { Point } from '../model/types.ts';
 
 let worker: Worker | null = null;
 let running = false; // a layout is being worked out
+let narrowed = false; // that layout is of a narrowed view
 let refining = false; // a rough one is on screen meanwhile, which can be used
 let unfinished = false; // the whole graph still has the places of a rough one
 let pending = false; // one is wanted once the canvas is on screen
@@ -36,6 +37,13 @@ export function prepare() {
 function stop() {
   if (running) { worker?.terminate(); worker = null; }
   running = refining = false;
+}
+
+/** Everything is back where it was, and the layout of a narrowed view must not move it. */
+export function dropNarrowed() {
+  notSoon();
+  clearTimeout(spinning);
+  if (narrowed) stop();
 }
 
 function ask(message: LayoutRequest, onRough: (points: Map<string, Point>) => void): Promise<Map<string, Point>> {
@@ -74,6 +82,7 @@ export async function arrange({ keep = false } = {}) {
   if (cy.nodes().empty()) { stop(); busy(null); return; }
   land();
   cy.resize();
+  narrowed = Boolean(state.visible);
   const count = cy.nodes().length;
   const blank = $('#canvas').classList.contains('blank');
   const saying = `Arranging ${plural(count, 'vertex', 'vertices')}…`;

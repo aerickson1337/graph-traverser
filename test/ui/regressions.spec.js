@@ -145,6 +145,19 @@ ui('show all puts everything back where it was', star(120), async (app) => {
   for (const n of before) expect(Math.hypot(n.at.x - now.get(n.name).x, n.at.y - now.get(n.name).y), n.name).toBeLessThan(1);
 });
 
+ui('Show all during a layout is not undone when that ends', star(120), async (app) => {
+  const before = await app.nodes();
+  await app.choose('n3');
+  await app.page.evaluate(async () => {
+    [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Focus').click();
+    await new Promise((r) => { setTimeout(r); });
+    document.querySelector('#show-all').click();
+  });
+  await app.page.waitForTimeout(1200); // by now it would have ended
+  const now = new Map((await app.nodes()).map((n) => [n.name, n.at]));
+  for (const n of before) expect(Math.hypot(n.at.x - now.get(n.name).x, n.at.y - now.get(n.name).y), n.name).toBeLessThan(1);
+});
+
 ui('1,800 vertices are arranged in reasonable time, without holding up the page', shop(), async (app) => {
   const start = Date.now();
   await app.page.locator('#relayout').click();

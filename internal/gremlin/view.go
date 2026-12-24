@@ -400,7 +400,7 @@ func (db *DB) Beyond(ctx context.Context, base *graph.Snapshot, ids []any, expan
 		if room := max(0, maxEdges-len(base.Edges)); len(edges) > room {
 			edges, out.EdgesCut = edges[:room], true
 		}
-		out.Edges = slices.Concat(base.Edges, graph.Between(out.Vertices, edges))
+		out.Edges = append(slices.Clip(base.Edges), graph.Between(out.Vertices, edges)...) // an empty list stays one: Concat would make it nil, and null for the page
 		return &out, nil
 	})
 }

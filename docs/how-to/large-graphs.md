@@ -54,12 +54,19 @@ The viewer loads at most 200 neighbours at a time. When a vertex has more, a mes
   <figcaption>LHR, found by search and focused. Its neighbours came from the database, loaded or not.</figcaption>
 </figure>
 
+## Let go of what you loaded
+
+- Press ++b++, or click **Back**, to take away what the last step loaded.
+- Press ++s++, or click **Reset**, to return to the part that the page started with.
+
+The page then no longer reads those vertices every few seconds. They stay in the graph.
+
 ## Know what covers the whole graph
 
 | Covers the whole graph | Covers only the loaded part |
 |---|---|
 | Search, and **Show all in the graph**: the loaded matches, and up to 50 vertices and 50 edges more | The left pane's counts, and the **Table** tab |
-| **Focus** and **Expand** | **Reset**: it returns to the loaded part |
+| **Focus** and **Expand** | **Reset**: it returns to the part that the page started with |
 | The **Schema** tab's counts | The **History**: changes outside the loaded part do not show |
 | **Export** | Saved searches' counts, shown with a **+** |
 | The **Console** | |

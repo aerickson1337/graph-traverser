@@ -29,8 +29,8 @@ function schemaOf({ vertices, edges }) {
   return { vertices: labels(vertices), edges: labels(edges), connections, sampled: false };
 }
 
-/** delay is called with each request's path and body, and says how many milliseconds to hold it up. */
-export async function serve({ vertices, edges, limit = 2000, delay = () => 0, info = {} }) {
+/** Answers each call of the API for a graph, without a server around it. */
+export function standIn({ vertices, edges, limit = 2000, hits = 50, neighbors = 200, info = {} }) {
   const graph = { vertices: [...vertices], edges: [...edges] };
   const some = (ids, truncated = false) => {
     const want = new Set(ids.map(key));
@@ -62,20 +62,22 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
   };
   const api = {
     export: () => ({ vertices: graph.vertices, edges: graph.edges }),
-    info: () => ({ connected: true, limit, neighbors: 200, views, readOnly: false, import: true, generate: true, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', console: 'groovy', source: 'g', ...info }),
+    info: () => ({ connected: true, limit, neighbors, views, readOnly: false, import: true, generate: true, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', console: 'groovy', source: 'g', ...info }),
     graph: (asked) => (viewed(asked) ? some(viewed(asked)) : some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit)),
     subgraph: ({ ids = [], expand, ...asked }) => {
-      const near = expand ? graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]) : [];
+      const around = expand ? [...new Map(graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]).filter((id) => key(id) !== key(expand)).map((id) => [key(id), id])).values()] : [];
+      const near = expand ? [expand, ...around.slice(0, neighbors)] : [];
+      const truncated = around.length > neighbors;
       const base = viewed(asked);
-      if (!base) return some([...near, ...ids]);
+      if (!base) return { ...some([...near, ...ids]), truncated };
       const all = some([...base, ...near, ...ids]);
       const its = new Set(base.map(key));
-      return { ...all, vertices: [...all.vertices].sort((a, b) => its.has(key(b.id)) - its.has(key(a.id))), inView: base.length };
+      return { ...all, truncated, vertices: [...all.vertices].sort((a, b) => its.has(key(b.id)) - its.has(key(a.id))), inView: base.length };
     },
     search: ({ text, terms = [] }) => {
       const wanted = (el) => matching(text)(el) && terms.every(fits(el));
-      const found = graph.edges.filter(wanted).slice(0, 50);
-      return { vertices: graph.vertices.filter(wanted).slice(0, 50), edges: found, ends: some(found.flatMap((e) => [e.out, e.in])).vertices };
+      const found = graph.edges.filter(wanted).slice(0, hits);
+      return { vertices: graph.vertices.filter(wanted).slice(0, hits), edges: found, ends: some(found.flatMap((e) => [e.out, e.in])).vertices };
     },
     schema: () => schemaOf(graph),
     view: make,
@@ -94,6 +96,12 @@ export async function serve({ vertices, edges, limit = 2000, delay = () => 0, in
     vertex: add('vertices'),
     edge: add('edges'),
   };
+  return { graph, own, api };
+}
+
+/** delay is called with each request's path and body, and says how many milliseconds to hold it up. */
+export async function serve({ delay = () => 0, ...options }) {
+  const { graph, own, api } = standIn(options);
   const tag = (text) => `"${createHash('sha256').update(text).digest('hex').slice(0, 32)}"`;
   const forgets = (view) => Boolean(view?.startsWith('own:')) && !own.has(view);
   // Like internal/server: the whole graph comes with an ETag, and a request with

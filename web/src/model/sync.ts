@@ -1,9 +1,11 @@
 // Keeps the state in step with the graph: reads, and the results of our own writes.
-import { element, emit, inView, isVertex, state, toEdge, toVertex, type Placed } from './state.ts';
+import { element, emit, inView, state, toEdge, toVertex, vKey, type Placed } from './state.ts';
+import { alsoShow, settle } from './steps.ts';
 import { nameOf } from './look.ts';
 import { compare, joined, type Loaded } from './diff.ts';
 import { ofOpen } from './own.ts';
 import { get, getGraph, getPart, post } from '../lib/api.ts';
+import { Superseded } from '../lib/dom.ts';
 import type * as api from '../api.gen.ts';
 import type { Change, Key, Point, Value, VKey } from './types.ts';
 
@@ -122,31 +124,39 @@ function take(snap: api.Snapshot, { known, quiet, since }: { known: boolean; qui
   const on = inView();
   const other = anew || (state.partial && !known && !on); // another part of a large graph, so a difference says nothing
   anew = false;
+  if (!known) atFirst = new Set(snap.vertices.map((v) => toVertex(v).key));
   if (!known) Object.assign(state, { partial: on || snap.truncated, more: snap.truncated, since: snap.since ?? null });
   addedByHand(known ? snap : null);
   // What is no longer in the view is not here either, and has not been removed.
   merge(snap, { quiet: quiet || other, since, record: state.loaded && !other && (!quiet || state.working), cut: on || (!known && state.partial) });
 }
 
-/** Takes in which vertices of an answer do not come from the view. */
+let atFirst = new Set<VKey>(); // what came without asking for more
+
+/** Takes in which vertices of an answer are here only because someone asked for them. */
 function addedByHand(snap: api.Snapshot | null) {
-  state.extra = new Set(snap && inView() ? snap.vertices.slice(snap.inView ?? 0).map((v) => toVertex(v).key) : []);
+  const keys = (snap && state.partial ? snap.vertices : []).map((v) => vKey(v.id));
+  state.extra = new Set(inView() ? keys.slice(snap?.inView ?? 0) : keys.filter((k) => !atFirst.has(k)));
 }
 
 const byKey = <E extends { key: Key }>(list: E[]) => new Map(list.map((el) => [el.key as E['key'], el]));
 
-interface Merging { quiet?: boolean; record?: boolean; since?: number | undefined; cut?: boolean }
+interface Merging { quiet?: boolean; record?: boolean; since?: number | undefined; cut?: boolean; asked?: (next: Loaded) => Set<VKey> }
 
-function merge(snap: api.Snapshot, { quiet = true, record = false, since, cut = false }: Merging = {}) {
+function merge(snap: api.Snapshot, { quiet = true, record = false, since, cut = false, asked }: Merging = {}) {
   const next: Loaded = { vertices: byKey(snap.vertices.map(toVertex)), edges: byKey(snap.edges.map(toEdge)) };
   const found = compare(state, next);
   // Which edges make the cut can differ each time, so a difference says nothing.
   const changes = [...found.vertices, ...(snap.edgesCut || state.edgesCut ? [] : found.edges)]
     .filter((c) => !cut || c.what !== 'removed'); // what is missing may only not have fit
   for (const c of changes) if (c.what === 'removed') c.name = nameOf(c.key); // while it is still known
-  // New vertices join a narrowed view only if something in it connects to them.
-  if (state.visible) state.visible = joined(state.visible, state, next);
+  // What is new in the graph joins a narrowed canvas if something on it connects to that. What we asked for is a step of its own.
+  const { visible } = state;
+  const ours = asked?.(next);
+  const near = visible ? [...joined(visible, state, next)].filter((k) => !ours?.has(k)) : [];
   Object.assign(state, next, { edgesCut: snap.edgesCut, loaded: true });
+  settle();
+  alsoShow(near.filter((k) => !state.visible?.has(k)), 'theirs');
   if (record) note(changes, { you: state.working, since });
   pruneSelection();
   emit('data', quiet ? [] : changes);
@@ -164,16 +174,23 @@ function pruneSelection() {
   if (left.length !== state.selection.length) { state.selection = left; emit('selection'); }
 }
 
-/** Adds vertices that are not loaded yet, for a graph that is only partly here. Returns whether not all neighbors came. */
-export async function fetchMore(wanted: Value[], around?: Value): Promise<boolean> {
+/**
+ * Adds vertices that are not loaded yet, for a graph that is only partly here. Returns which came, and whether
+ * not all neighbors did. If still() is false once the answer is here, it is dropped: something newer was done.
+ */
+export async function fetchMore(wanted: Value[], around: Value | undefined, still: () => boolean): Promise<{ cut: boolean; fresh: VKey[] }> {
   const started = epoch;
-  const snap = await ofOpen((open) => post('subgraph', { ids: [...wanted, ...(inView() ? extraIds() : loadedIds())], ...(around && { expand: around }), ...open })); // the first ones are sure to get their edges
-  if (started !== epoch) return fetchMore(wanted, around);
+  const snap = await ofOpen((open) => post('subgraph', { ids: [...wanted, ...(inView() ? extraIds() : loadedIds())], ...(around && { expand: around }), ...open })) // the first ones are sure to get their edges
+    .catch((e: unknown) => { throw still() ? e : new Superseded(); });
+  if (!still()) throw new Superseded();
+  if (started !== epoch) return fetchMore(wanted, around, still);
   touch(); // a refresh that is under way did not ask for these, and would drop them
   beyondView();
+  const had = state.extra;
   addedByHand(snap);
-  merge(snap);
-  return snap.truncated;
+  const center = around && vKey(around);
+  merge(snap, { asked: ({ edges }) => new Set([...wanted.map(vKey), ...[...edges.values()].flatMap((e) => (e.from === center || e.to === center ? [e.from, e.to] : []))]) });
+  return { cut: snap.truncated, fresh: [...state.extra].filter((k) => !had.has(k)) };
 }
 
 const OURS = { you: true };
@@ -185,8 +202,8 @@ export function putVertex(v: api.Vertex, at?: Point) {
   const x = toVertex(v);
   const before = state.vertices.get(x.key);
   state.vertices = new Map(state.vertices).set(x.key, x);
-  state.visible?.add(x.key);
-  if (inView()) state.extra = new Set(state.extra).add(x.key); // it stays, also if the view does not have it
+  if (state.visible ? !state.visible.has(x.key) : state.partial && !before) alsoShow([x.key]);
+  if (state.partial && !before) state.extra = new Set(state.extra).add(x.key); // it stays, also if the view does not have it
   beyondView();
   note([before ? { what: 'changed', key: x.key, label: x.label, before, after: x } : { what: 'added', key: x.key, label: x.label, after: x }], OURS);
   const placed: Placed[] = at ? [{ what: 'placed', key: x.key, at }] : [];
@@ -212,7 +229,7 @@ export function letGo(keys: VKey[]) {
   state.vertices = new Map([...state.vertices].filter(([k]) => !gone.has(k)));
   state.edges = new Map([...state.edges].filter(([, e]) => !gone.has(e.from) && !gone.has(e.to)));
   state.extra = new Set([...state.extra].filter((k) => !gone.has(k)));
-  for (const k of gone) state.visible?.delete(k);
+  settle();
   pruneSelection();
   emit('data', []);
 }
@@ -226,7 +243,8 @@ export function dropElements(keys: Key[]) {
   const changes = [...found.vertices, ...found.edges].map((c) => ({ ...c, name: nameOf(c.key) }));
   Object.assign(state, next);
   note(changes, OURS);
-  for (const k of keys) { state.drafts.delete(k); if (isVertex(k)) state.visible?.delete(k); }
+  for (const k of keys) state.drafts.delete(k);
+  settle();
   pruneSelection();
   emit('data', []);
 }

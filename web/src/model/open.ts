@@ -1,6 +1,6 @@
 // The view that is open: what of the graph the server is asked for.
 import { emit, mine, openView, save, saved, state, type Open } from './state.ts';
-import { back, select } from './scope.ts';
+import { select } from './scope.ts';
 import { tryOut } from './own.ts';
 import { refresh, startAnew } from './sync.ts';
 import { ApiError } from '../lib/api.ts';
@@ -48,8 +48,7 @@ async function go(next: Open) {
 
 async function load(open: Open) {
   state.open = open;
-  back.clear();
-  Object.assign(state, { opening: true, visible: null, extra: new Set() });
+  Object.assign(state, { opening: true, steps: [], visible: null, extra: new Set() });
   select([]);
   startAnew();
   emit('open');

@@ -1,7 +1,7 @@
 // The Gremlin console. The viewer may be started without one, and a read-only one always is.
 import { save, saved, setView, state } from '../model/state.ts';
 import { refresh } from '../model/sync.ts';
-import { before, bring, select, showOnly } from '../model/scope.ts';
+import { before, bring, goOn, select, showOnly } from '../model/scope.ts';
 import { post } from '../lib/api.ts';
 import { $, during, h, messageOf, oops, plural } from '../lib/dom.ts';
 import { suggestions } from './suggest.ts';
@@ -86,6 +86,7 @@ async function showOnGraph(ids: Value[]) {
   try {
     if (state.partial && keys.some((k) => !state.vertices.has(k))) await during('Loading the result…', bring(step, ids));
     else await during('Loading the result…', refresh());
+    goOn(step);
   } catch (e) { oops(e); return; }
   setView('graph');
   showOnly(keys.filter((k) => state.vertices.has(k)), step);

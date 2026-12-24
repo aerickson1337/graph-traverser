@@ -1,6 +1,7 @@
 // What the browser knows, and how parts of the page hear that it changed.
 import type * as api from '../api.gen.ts';
 import type { ApiError } from '../lib/api.ts';
+import type { Step } from './steps.ts';
 import { keyOf } from '../lib/value.ts';
 import { History } from './history.ts';
 import type { Change, Draft, EKey, Edge, Element, Entry, Key, Point, Prefs, VKey, Vertex, View } from './types.ts';
@@ -31,8 +32,9 @@ export const state = {
   open: saved<Open>('open', { view: '*', range: null }),
   opening: false, // what is here is still of the view before
   mine: saved<api.View[]>('views', []), // saved in this browser
-  extra: new Set<VKey>(), // vertices that were added by hand to what the view gives
-  visible: null as Set<VKey> | null, // the vertices on the canvas, or null for all
+  extra: new Set<VKey>(), // vertices that were asked for, beyond what the view or the first part of a large graph gives
+  steps: [] as readonly Step[], // what was done to the canvas since the view was opened
+  visible: null as Set<VKey> | null, // the vertices on the canvas, or null for all. Only settle() sets it, from the steps
   hidden: new Set<string>(), // labels switched off, as "v:person" or "e:knows"
   selection: [] as Key[], // vertices and edges mixed
   view: 'graph' as View,
@@ -121,9 +123,11 @@ export const toVertex = (v: api.Vertex): Vertex => ({ ...v, key: vKey(v.id) });
 
 export const toEdge = (e: api.Edge): Edge => ({ ...e, key: eKey(e.id), from: vKey(e.out), to: vKey(e.in) });
 
+const kept = { ...state.prefs }; // without what only a link asked for
+
 export function setPref<K extends keyof Prefs>(name: K, value: Prefs[K]) {
-  state.prefs[name] = value;
-  save('prefs', state.prefs);
+  state.prefs[name] = kept[name] = value;
+  save('prefs', kept);
   emit('labels');
   emit('visible');
 }

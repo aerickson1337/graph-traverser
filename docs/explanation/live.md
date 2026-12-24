@@ -202,7 +202,7 @@ does the whole read.
 
 These reads are not shared. Five pages mean five reads every three seconds. Each read can
 be larger than the limit, since the loaded part grows with every **Expand** and search
-hit.
+hit. **Back** and **Reset** make it smaller again.
 
 This has two consequences for what you see:
 

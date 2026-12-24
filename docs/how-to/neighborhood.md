@@ -74,17 +74,22 @@ Hiding changes only the canvas. The graph keeps the elements.
 ## Step back
 
 - Press ++b++, or click **Back**, to return to what the canvas showed before the last
-  **Focus**, double-click, **Expand**, **Hide**, **Show only these** or **Reset**. The
-  viewer remembers 50 steps.
+  **Focus**, double-click, **Expand**, **Hide**, **Show only these** or **Reset**.
 - Press ++s++, or click **Reset**, to undo everything at once: what you narrowed, hid or
   added.
 
 Vertices return to where they were before you narrowed the canvas. A step back over
 **Expand** or **Hide** moves nothing else.
 
+## Show it to someone else
+
+Press ++l++, or click **Share**, to copy a link. It opens the viewer with the same
+vertices, labels and selection. The places on the canvas can differ, and the graph is as it
+is when they open the link.
+
 ## Related
 
 - [Find vertices and edges](find.md): start from a search instead of a click.
-- [Links](../reference/links.md): give someone the address of a vertex or a search.
+- [Links](../reference/links.md): what a link holds, and how to write one yourself.
 - [Make a busy graph readable](readable.md): captions, labels and layout.
 - [Keyboard and mouse](../reference/keyboard.md): every shortcut.
