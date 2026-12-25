@@ -85,7 +85,7 @@ export function share() {
   const link = all.length > LONGEST ? address(canvas(false)) : all;
   if (link.length > LONGEST) {
     toast(`A link to this canvas would have ${link.length.toLocaleString('en')} characters, and many programs cut such links. Links stay short after Focus, Expand or a search, however much those show.`, 'error');
-  } else void copy(link, link === all ? 'Link to this canvas copied' : 'Link to this canvas copied, without what is selected');
+  } else void copy(link, `Copied a link to the whole canvas${link === all ? '' : ', without what is selected'}`);
 }
 
 /* reading */

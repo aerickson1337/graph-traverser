@@ -14,7 +14,12 @@ An address with something after the `#` opens the viewer at that place.
 | `http://localhost:8183/#view=Late orders` | A [view](views.md) that the viewer offers |
 | `http://localhost:8183/#view=Late orders&range=7d` | The same, for one of its time ranges |
 
-To copy a link to a vertex or an edge, select it and click **Copy link** in the right pane.
+Two buttons copy a link. A message says which one you have:
+
+| Button | Copies a link to | Message |
+|---|---|---|
+| **Copy link**, in the right pane | The selected vertex with its neighbours, or the selected edge with its ends | **Copied a link to the vertex** and its name, or **Copied a link to this edge** and its label |
+| **Share**, above the canvas | All that the canvas shows | **Copied a link to the whole canvas** |
 
 ## Share what is on the canvas
 
@@ -65,6 +70,8 @@ your own values.
 
 ## Rules
 
+- `id=` is for vertices and `edge=` is for edges. A link from version 0.9.0 that has an edge
+  in `id=` no longer opens. Write `edge=` in it.
 - Put commas between several ids. In a list, write a comma that is part of an id as `%252C`.
   For `id=` and `edge=`, which take one id, write it as it is.
 - Write a space as `%20`, `&` as `%26`, `+` as `%2B` and `%` as `%25`. Browsers accept a

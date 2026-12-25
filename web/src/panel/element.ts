@@ -65,7 +65,7 @@ function actions(el: Element) {
     onGraph && edit && h('button', { onclick: () => emit('connect', onGraph), title: 'Add an edge from here (c)' }, 'Connect'),
     v && edit && h('button', { onclick: () => emit('new-vertex', { copy: el }) }, 'Duplicate'),
     h('button', { onclick: () => copyJSON([el]) }, 'Copy as JSON'),
-    h('button', { title: 'Copy the address that opens this in the viewer', onclick: () => copy(linkTo(el), 'Link copied') }, 'Copy link'),
+    h('button', { title: 'Copy the address that opens this in the viewer', onclick: () => copy(linkTo(el), v ? `Copied a link to the vertex ${nameOf(v)}` : `Copied a link to this edge, ${el.label}`) }, 'Copy link'),
     edit && h('button', { class: 'danger', onclick: () => remove([el.key]) }, 'Delete'));
 }
 

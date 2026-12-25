@@ -56,8 +56,12 @@ ui('Copy link gives a link to what is selected', { ...people(), vertices: [...pe
   await app.page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.copied = t; return Promise.resolve(); } } }); });
   await app.choose('Odd');
   await app.button('Copy link').click();
+  await expect(app.toasts).toContainText('Copied a link to the vertex Odd');
   const link = await app.page.evaluate(() => window.copied);
   expect(link).toContain('#id=a%20b%26c');
   await visit(app, new URL(link).hash);
   await expect(app.page.locator('#right h2')).toHaveText('Odd');
+  await visit(app, '#edge=10');
+  await app.button('Copy link').click();
+  await expect(app.toasts).toContainText('Copied a link to this edge, knows');
 });

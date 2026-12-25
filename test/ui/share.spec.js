@@ -42,7 +42,7 @@ ui('what was focused, expanded, hidden and turned off is there for someone else'
   await app.settled();
   await app.clickOn('Cy');
   const link = await share(app);
-  await expect(app.toasts).toContainText('Link to this canvas copied');
+  await expect(app.toasts).toContainText('Copied a link to the whole canvas');
   const mine = await seen(app);
   expect(mine.names).toEqual(['Ada', 'Ben', 'Cy']);
   await elsewhere(app, link, async (other) => {
