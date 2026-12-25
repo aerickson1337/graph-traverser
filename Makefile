@@ -9,7 +9,7 @@ VERSION       ?= $(shell git describe --tags --always --dirty 2>/dev/null || ech
 # Caps memory on a host that has the `capped` wrapper, and does nothing elsewhere.
 CAPPED        := $(if $(shell command -v capped),CAP=3G capped)
 
-.PHONY: build web web-check api image release check lint lint-fix test test-ui test-live test-e2e dev hooks licenses
+.PHONY: build web web-check api image release release-notes check lint lint-fix test test-ui test-live test-e2e dev hooks licenses
 .PHONY: docs docs-lan docs-build docs-install docs-check docs-shots
 
 build:
@@ -32,6 +32,12 @@ api:
 # The release files, into .build/release: a binary for each platform, and SHA256SUMS.
 release:
 	scripts/release.sh $(VERSION)
+
+# The notes of the next release, from the commits since the last one. Of an older one:
+# make release-notes TAG=v0.10.0
+TAG ?= HEAD
+release-notes:
+	@scripts/release-notes.sh $(TAG)
 
 image:
 	docker build --build-arg VERSION=$(VERSION) -t graph-traverser .

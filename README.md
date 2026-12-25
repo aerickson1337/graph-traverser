@@ -69,6 +69,7 @@ make web         # build the UI into web/dist, which the binary embeds
 make api         # after a change to what the API sends: web/src/api.gen.ts
 make test-ui     # the UI in Chrome, against a stand-in for the server
 make dev         # serve web/ on :5183 with live reload, using the viewer on :8183
+make release-notes  # what the notes of the next release would say
 make docs        # serve the documentation site on :8000 (docs/, Zensical)
 make docs-check  # build it strictly, and check its pictures, links and Go example
 make docs-shots  # draw its pictures and clips again from the real app
@@ -105,8 +106,8 @@ sources build to. The types of what the API sends are generated from the Go type
 Commit messages are [Conventional Commits](https://www.conventionalcommits.org), and the
 release notes are made from them. What to know before an upgrade goes in a line that starts
 with `BREAKING CHANGE:` or `Upgrade:`. [AGENTS.md](AGENTS.md) has the rules, for people too.
-CI checks them, and the hook of `make hooks` checks the title. `scripts/release-notes.sh HEAD`
-prints the notes that the next release would have.
+CI checks them, and the hook of `make hooks` checks the title. `make release-notes` prints the
+notes that the next release would have.
 
 To release: tag a commit on main (`git tag v0.1.0 && git push origin v0.1.0`).
 Development and CI happen on a private Gitea, which mirrors main and the tags to
