@@ -64,7 +64,7 @@ lists them all.
 
 ```sh
 make check       # linting, types and unit tests, Go and TypeScript; no server needed
-make hooks       # run `make check` before every commit
+make hooks       # run `make check` before every commit, and check its message
 make web         # build the UI into web/dist, which the binary embeds
 make api         # after a change to what the API sends: web/src/api.gen.ts
 make test-ui     # the UI in Chrome, against a stand-in for the server
@@ -101,6 +101,12 @@ committed, so `go build` and `go install` need no Node; after a change to the UI
 `make web` and commit what it builds. `make check` fails if `web/dist` is not what the
 sources build to. The types of what the API sends are generated from the Go types into
 `web/src/api.gen.ts`, and `make check` fails if they differ, too.
+
+Commit messages are [Conventional Commits](https://www.conventionalcommits.org), and the
+release notes are made from them. What to know before an upgrade goes in a line that starts
+with `BREAKING CHANGE:` or `Upgrade:`. [AGENTS.md](AGENTS.md) has the rules, for people too.
+CI checks them, and the hook of `make hooks` checks the title. `scripts/release-notes.sh HEAD`
+prints the notes that the next release would have.
 
 To release: tag a commit on main (`git tag v0.1.0 && git push origin v0.1.0`).
 Development and CI happen on a private Gitea, which mirrors main and the tags to

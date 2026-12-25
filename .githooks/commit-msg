@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# A title that is no Conventional Commit is refused here, before CI does it.
+exec scripts/release-notes.sh --check-message "$1"
