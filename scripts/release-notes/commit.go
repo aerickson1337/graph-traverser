@@ -42,40 +42,32 @@ func parse(hash, title, body string) commit {
 }
 
 // read takes the list and the footers from a body. An item goes on in the lines that are
-// indented, and a footer until a blank line or the next footer.
+// indented, and a footer until a blank line or the next footer. A line inside of prose is
+// no footer, whatever it starts with: a sentence can wrap there.
 func (c *commit) read(body string) {
-	var into *[]string
-	footer := false
+	var into *[]string // what the next line can add to
+	footer, prose := false, false
 	for line := range strings.Lines(body) {
 		line = strings.TrimRight(line, " \t\r\n")
 		text := strings.TrimSpace(line)
 		if m := itemForm.FindStringSubmatch(line); m != nil && !footer {
 			c.details = append(c.details, m[1])
-			into = &c.details
-			continue
+			into, prose = &c.details, false
+		} else if m := footerForm.FindStringSubmatch(line); m != nil && !prose {
+			into, footer = c.footer(m[1]), true
+			*into = append(*into, m[2])
+		} else if into != nil && text != "" && (footer || text != line) {
+			last := &(*into)[len(*into)-1]
+			*last = strings.TrimSpace(*last + " " + text)
+		} else {
+			into, footer, prose = nil, false, text != ""
 		}
-		if m := footerForm.FindStringSubmatch(line); m != nil {
-			if list := c.footer(m[1]); list != nil {
-				*list = append(*list, m[2])
-				into, footer = list, true
-				continue
-			}
-			into, footer = nil, false
-			continue
-		}
-		indented := text != line
-		if text == "" || into == nil || !footer && !indented {
-			into, footer = nil, false
-			continue
-		}
-		last := &(*into)[len(*into)-1]
-		*last = strings.TrimSpace(*last + " " + text)
 	}
 	blank := func(s string) bool { return strings.TrimSpace(s) == "" }
 	c.breaking, c.upgrade = slices.DeleteFunc(c.breaking, blank), slices.DeleteFunc(c.upgrade, blank)
 }
 
-// footer returns where the text of a footer goes, or nil for one that the notes do not use.
+// footer returns where the text of a footer goes: nowhere, for one that the notes do not use.
 func (c *commit) footer(name string) *[]string {
 	switch name {
 	case "BREAKING CHANGE", "BREAKING-CHANGE":
@@ -83,7 +75,7 @@ func (c *commit) footer(name string) *[]string {
 	case "Upgrade":
 		return &c.upgrade
 	}
-	return nil
+	return new([]string)
 }
 
 // noticed reports whether someone who upgrades can notice the commit.
