@@ -64,11 +64,11 @@ export function retell(): Told[] {
       if (isAnew(how)) return shorter([{ how: 'show', what: idsOf(now) }]);
       continue;
     }
-    const before = on;
-    const news = isAnew(how) ? keys : keys.filter((k) => before.has(k) === (how === 'hide'));
-    const gone = new Set(news);
+    const had = on;
+    const news = isAnew(how) ? keys : keys.filter((k) => had.has(k) === (how === 'hide'));
     if (!isAnew(how) && !news.length) continue; // it makes no difference any more
-    on = isAnew(how) ? new Set(keys) : how === 'hide' ? new Set([...on].filter((k) => !gone.has(k))) : new Set([...on, ...news]);
+    if (isAnew(how)) on = new Set(keys);
+    else for (const k of news) { if (how === 'hide') had.delete(k); else had.add(k); } // in place: a copy for each step is slow
     told.push({ how, what: ['show', 'add', 'hide'].includes(how) ? idsOf(news) : what });
   }
   const add = [...now].filter((k) => !on.has(k));
