@@ -15,7 +15,6 @@ const list = h('aside', { class: 'view-list', 'aria-label': 'All views' });
 const page = h('div', { class: 'view-page' });
 const form = builder((name) => { chosen = { own: true, name }; setView('graph'); });
 
-const canMake = () => state.info.console !== 'off';
 const find = ({ own, name }: Chosen) => (own ? mine() : state.info.views).find((v) => v.name === name);
 const isOpen = (v: View) => openView() === v;
 
@@ -64,9 +63,9 @@ function drawList() {
     h('span', { class: 'name' }, v.name), isOpen(v) && h('span', { class: 'quiet' }, 'open')));
   const group = (title: string, own: boolean, views: View[], none: string) => [h('h3', {}, title), views.length ? h('ul', { class: 'plain' }, views.map(one(own))) : h('p', { class: 'quiet' }, none)];
   list.replaceChildren(...h('div', {},
-    canMake() && h('button', { class: 'primary', 'aria-current': chosen?.own && chosen.name === undefined && 'true', onclick: () => choose({ own: true }) }, 'New view'),
+    h('button', { class: 'primary', 'aria-current': chosen?.own && chosen.name === undefined && 'true', onclick: () => choose({ own: true }) }, 'New view'),
     group('For everyone', false, state.info.views, ''),
-    canMake() && group('Saved in this browser', true, mine(), 'None yet.')).childNodes);
+    group('Saved in this browser', true, mine(), 'None yet.')).childNodes);
 }
 
 const head = (title: string, ...buttons: Child[]) => h('header', {}, h('h2', {}, title), h('div', { class: 'tools' }, ...buttons));
@@ -74,7 +73,7 @@ const head = (title: string, ...buttons: Child[]) => h('header', {}, h('h2', {},
 /** A view that the server offers: what it is, which only its operator can change. */
 function offered(v: View) {
   return [
-    head(v.name, h('button', { class: 'primary', onclick: () => open(false, v) }, 'Open'), !v.whole && canMake() && h('button', { title: 'Make a view of your own that starts as this one', onclick: () => another(v) }, 'Make a copy'),
+    head(v.name, h('button', { class: 'primary', onclick: () => open(false, v) }, 'Open'), !v.whole && h('button', { title: 'Make a view of your own that starts as this one', onclick: () => another(v) }, 'Make a copy'),
       h('button', { onclick: () => asText(v) }, 'Copy as JSON')),
     v.about && h('p', {}, v.about),
     v.whole ? h('p', { class: 'quiet' }, `The whole graph, up to ${state.info.limit.toLocaleString('en')} vertices.`)
@@ -104,7 +103,7 @@ function draw() {
 async function turnTo() {
   if (chosen) { draw(); return; }
   const v = openView();
-  if (v && (!v.whole || !canMake())) await choose({ own: Boolean(state.open.mine), name: v.name });
+  if (v && !v.whole) await choose({ own: Boolean(state.open.mine), name: v.name });
   else await choose({ own: true });
 }
 
@@ -112,9 +111,4 @@ export function start() {
   $('#view-views').append(list, page);
   on('view', () => { if (state.view === 'views') void turnTo(); });
   on('open', draw);
-  on(['open', 'status'], () => {
-    const some = canMake() || state.info.views.some((v) => !v.whole);
-    $('#tabs [data-view=views]').hidden = !some;
-    if (!some && state.view === 'views') setView('graph');
-  });
 }

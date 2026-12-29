@@ -1,6 +1,6 @@
 // Import and export.
 import { take } from '../model/steps.ts';
-import { inView, state } from '../model/state.ts';
+import { inView, shows, state } from '../model/state.ts';
 import { refresh } from '../model/sync.ts';
 import { ApiError, upload } from '../lib/api.ts';
 import { $, confirm, dialog, during, h, oops, plural, saveFile, toast } from '../lib/dom.ts';
@@ -67,7 +67,7 @@ export async function exportGraph() {
   const sure = await dialog<true>((close) => h('form', { onsubmit: (ev) => { ev.preventDefault(); close(true); } },
     h('h2', {}, 'Export the graph'),
     h('p', {}, 'Downloads ', all ? 'the whole graph, also what is not loaded here,' : `all ${countText(state.vertices.size, state.edges.size)}`, ' as a GraphSON 3 file. Import here, or TinkerPop’s own g.io(), reads it back.'),
-    h('p', { class: 'quiet' }, 'For the labels, properties and types alone, without any values, use Export schema in the Schema tab.'),
+    shows('schema') && h('p', { class: 'quiet' }, 'For the labels, properties and types alone, without any values, use Export schema in the Schema tab.'),
     h('div', { class: 'buttons' }, h('button', { type: 'button', onclick: () => close(null) }, 'Cancel'), h('button', { class: 'primary' }, 'Export'))));
   if (!sure) return;
   try { await download('export'); } catch (e) {

@@ -64,6 +64,7 @@ func parseOptions(args []string) (*options, error) {
 	views := fl.String("views", "", "JSON `file` with the views to choose from: named parts of the graph, or all of it. A page opens with the first (default: the whole graph)")
 	hosts := fl.String("allow-host", "", "comma-separated domain `names` the viewer may be reached under; IPs and localhost always work")
 	frames := fl.String("frame-ancestors", "", "space-separated `pages` that may show the viewer in a frame, as 'self' or https://admin.example.com (default: none)")
+	hide := fl.String("hide", "", "comma-separated `parts` of the viewer to leave out: table, schema, history, export, address (default: none)")
 	showVersion := fl.Bool("version", false, "print the version")
 
 	if err := fromEnvironment(fl); err != nil {
@@ -89,7 +90,7 @@ func parseOptions(args []string) (*options, error) {
 	if err := opt.check(); err != nil {
 		return nil, err
 	}
-	if err := opt.read(*views, *caption, *frames); err != nil {
+	if err := opt.read(*views, *caption, *frames, *hide); err != nil {
 		return nil, err
 	}
 	var err error
@@ -121,7 +122,7 @@ func connectionFlags(fl *flag.FlagSet, db *gremlin.Config) {
 }
 
 // read takes in the flags that say more than one thing.
-func (opt *options) read(views, caption, frames string) (err error) {
+func (opt *options) read(views, caption, frames, hide string) (err error) {
 	if opt.server.Views, err = readViews(views); err != nil {
 		return fmt.Errorf("-views: %w", err)
 	}
@@ -130,6 +131,10 @@ func (opt *options) read(views, caption, frames string) (err error) {
 	}
 	if opt.server.FrameAncestors = strings.Fields(frames); server.CheckFrameAncestors(opt.server.FrameAncestors) != nil {
 		return fmt.Errorf("-frame-ancestors: %w", server.CheckFrameAncestors(opt.server.FrameAncestors))
+	}
+	opt.server.Hide = splitList(hide)
+	if err := server.CheckParts(nil, opt.server.Hide); err != nil {
+		return fmt.Errorf("-hide: %w", err)
 	}
 	return nil
 }

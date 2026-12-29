@@ -12,7 +12,7 @@ import (
 
 // Info describes the viewer and the graph it shows.
 type Info struct {
-	URL          string       `json:"url"` // without its login
+	URL          string       `json:"url"` // without its login. Empty if it is hidden
 	Source       string       `json:"source"`
 	ReadOnly     bool         `json:"readOnly"`
 	Console      string       `json:"console" ts:"'groovy' | 'traversals' | 'off'"`
@@ -23,6 +23,7 @@ type Info struct {
 	Neighbors    int          `json:"neighbors"` // most neighbors added at once
 	Views        []graph.View `json:"views"`     // all there is to open, the whole graph too if it is offered; a page opens with the first
 	Version      string       `json:"version"`
+	Hidden       []string     `json:"hidden" ts:"('table' | 'schema' | 'history' | 'export' | 'address')[]"` // the parts that this user does not get
 	Connected    bool         `json:"connected"`
 	Transactions bool         `json:"transactions"`
 	Error        string       `json:"error,omitempty"` // why it is not connected

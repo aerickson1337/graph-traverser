@@ -60,14 +60,18 @@ export function framing(at: Point[], zoomFor: (width: number, height: number) =>
 
 const MARGIN = 55; // around a fitted graph, enough for the captions and the buttons on the canvas
 
-/** The same at the top, and more when there is a note below the buttons. */
-const topMargin = () => Math.min(room().h / 3, Math.max(MARGIN, $('#canvas-top').offsetHeight + 25));
+/** The same above and below, and more where the buttons are, which on a phone is at the bottom. */
+function margins() {
+  const bar = $('#canvas-top');
+  const more = Math.min(room().h / 3, Math.max(MARGIN, bar.offsetHeight + 25));
+  return bar.offsetTop > room().h / 2 ? { top: MARGIN, bottom: more } : { top: more, bottom: MARGIN };
+}
 
 /** The view that shows the whole graph. */
 export function fitted() {
-  const top = topMargin();
-  const { zoom, pan } = framing(cy.nodes().map((n) => n.position()), (width, height) => Math.max(0.05, Math.min(MAX_FIT, (room().w - 2 * MARGIN) / width, (room().h - top - MARGIN) / height)));
-  return { zoom, pan: { x: pan.x, y: pan.y + (top - MARGIN) / 2 } };
+  const { top, bottom } = margins();
+  const { zoom, pan } = framing(cy.nodes().map((n) => n.position()), (width, height) => Math.max(0.05, Math.min(MAX_FIT, (room().w - 2 * MARGIN) / width, (room().h - top - bottom) / height)));
+  return { zoom, pan: { x: pan.x, y: pan.y + (top - bottom) / 2 } };
 }
 
 /** Moves to these elements, and closer if they are too small to read. */
@@ -78,9 +82,21 @@ export function lookAt(eles: cytoscape.CollectionReturnValue) {
   cy.animate({ ...framing(at, () => Math.max(cy.zoom(), 0.9)), duration: calm ? 0 : 250 });
 }
 
-/** Takes in that the canvas has another size. What was all in view stays so, and else the middle stays the middle. */
+const looking = () => JSON.stringify([cy.zoom(), cy.pan()]);
+
+let owed = ''; // where the canvas looks, while it shows all again once it has the room for that
+
+/** Puts a vertex in the middle of what is free of buttons, as close as it was. */
+function centre(node: cytoscape.NodeSingular) {
+  const { x, y } = node.renderedPosition();
+  const { top, bottom } = margins();
+  cy.panBy({ x: room().w / 2 - x, y: (top + room().h - bottom) / 2 - y });
+}
+
+/** Takes in that the canvas has another size. What was all in view stays so, and else the middle stays the middle, or what is selected in sight. */
 export function follow() {
   const before = size;
+  const chosen = cy.nodes(':selected');
   const all = cy.nodes().map((n) => n.renderedPosition());
   cy.resize();
   size = { w: cy.width(), h: cy.height() };
@@ -88,7 +104,20 @@ export function follow() {
   const holds = ({ w, h }: { w: number; h: number }, edge = 0) => all.every((p) => p.x >= edge && p.y >= edge && p.x <= w - edge && p.y <= h - edge);
   const by = { x: (size.w - before.w) / 2, y: (size.h - before.h) / 2 };
   const [whole, clear] = [holds(before), holds(before, CLEAR)];
+  const due = owed === looking() && size.w * size.h > before.w * before.h;
   cy.panBy(by);
   for (const p of all) { p.x += by.x; p.y += by.y; }
-  if ((whole && !holds(size)) || (clear && !holds(size, CLEAR))) cy.viewport(fitted());
+  if (due) { cy.viewport(fitted()); owed = ''; return; }
+  if ((whole && !holds(size)) || (clear && !holds(size, CLEAR))) {
+    const view = fitted();
+    // On a phone, the pane that opens for what was selected would leave the whole graph too small to see.
+    const little = size.h < 0.75 * before.h || view.zoom < 0.7 * cy.zoom();
+    if (chosen.length !== 1 || !little) { cy.viewport(view); return; }
+    centre(chosen.first());
+    owed = looking();
+  } else if (chosen.length === 1) {
+    const at = chosen.first().renderedPosition();
+    const inIt = (p: Point, { w, h }: { w: number; h: number }) => p.x >= 0 && p.y >= 0 && p.x <= w && p.y <= h;
+    if (inIt({ x: at.x - by.x, y: at.y - by.y }, before) && !inIt(at, size)) centre(chosen.first()); // that pane is where it was
+  }
 }

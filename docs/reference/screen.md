@@ -17,14 +17,14 @@ page names each region and each control. The numbers match the picture.
 
 | # | Control | What it does |
 |---|---|---|
-| 1 | Connection | The Gremlin address, without `ws://` and `/gremlin`, after the traversal source when it is not `g`. A green dot means connected. A hollow red ring means the database cannot be reached. **read-only** follows it on a read-only viewer. |
+| 1 | Connection | The Gremlin address, without `ws://` and `/gremlin`, after the traversal source when it is not `g`. A green dot means connected. A hollow red ring means the database cannot be reached. **read-only** follows it on a read-only viewer. Not shown when the address is [hidden](options.md#hidden-parts). |
 | 2 | **Live** | Reads the graph again every few seconds, and shows changes. On by default. |
-| | **↻** | Reads the graph once now. Key: ++r++. |
+| | **↻** | Reads the graph once now. Key: ++r++. On a read-only viewer, shown only while **Live** is off. |
 | 3 | Search | Finds vertices and edges in the whole graph. Key: ++slash++. See [Search syntax](search.md). |
-| 4 | **Graph**, **Table**, **Schema**, **Views** | The tabs. **Views** is not shown when the console is off and the viewer offers no views. The current one is filled with the accent colour. |
+| 4 | **Graph**, **Table**, **Schema**, **Views** | The tabs. **Views** is not shown when the console is off, since nobody can then make one. The current one is filled with the accent colour. |
 | 5 | **Console** | Opens or closes the Gremlin console. Key: ++grave++. Not shown when the console is off. |
 | | **Import** | Loads a GraphSON file into the graph. Shown only to users who may import. |
-| | **Export** | Downloads the whole graph as a GraphSON file. |
+| | **Export** | Downloads the whole graph as a GraphSON file. Not shown when it is [hidden](options.md#hidden-parts). |
 | | **◐** | Switches between the light and the dark theme. |
 
 A red banner under the top bar appears when the database cannot be reached. It says
@@ -104,6 +104,9 @@ The actions of one element are **Focus** (in other tabs, **View in graph**),
 
 While a property is edited, **Discard** and **Save** stay at the bottom of the pane.
 
+On a read-only viewer the pane is there only while something is selected, and lists the
+properties as text.
+
 ## The bottom panels
 
 Click **History** to open or close both panels. Drag the line above them to change their
@@ -180,6 +183,21 @@ those **Saved in this browser**. **open** marks the one that the other tabs show
 | **How far back** | The lengths to choose from while the view is open. |
 | **Preview** | Reads what the view gives, and says how much that is. Nothing is saved. |
 | **Save and open** | Saves the view in this browser, and opens it on the canvas. |
+
+## On a narrow screen
+
+On a window of 900 pixels or less:
+
+- The right pane is below the canvas while something is selected. **×** closes it. For who
+  may edit, **New vertex** stays there.
+- **Labels**, among the canvas tools, opens the left pane in the same place.
+
+On a phone, also:
+
+- The tabs are a menu.
+- **⋯** shows **Live**, **History**, **Console**, **Import**, **Export** and **◐**.
+- The canvas tools are at the bottom, and only those that can be used are there.
+- With the phone on its side, the pane is next to the canvas.
 
 ## What the browser remembers
 

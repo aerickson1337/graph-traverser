@@ -34,6 +34,10 @@ test.describe('embedded', () => {
     const status = await app.page.evaluate(async () => (await fetch('api/vertex', { method: 'POST', body: '{"label":"x","props":[]}' })).status);
     expect(status).toBe(403);
     expect(await gremlin('g.V().count()')).toEqual([4]);
+    await expect(app.page.locator('#export')).toBeHidden();
+    const [exported, info] = await app.page.evaluate(async () => [(await fetch('api/export')).status, await (await fetch('api/info')).json()]);
+    expect(exported).toBe(403);
+    expect(info).toMatchObject({ url: '', hidden: ['export', 'address'], connected: true });
   });
 
   test('an editor may edit, but not import or use the console', async ({ app, gremlin }) => {
@@ -41,6 +45,8 @@ test.describe('embedded', () => {
     await as(app, gremlin, host, 'editor');
     await app.clickOn('Ben');
     expect(await app.actions()).toContain('Delete');
+    await expect(app.page.locator('#export')).toBeVisible();
+    await expect(app.page.locator('#conn'), 'where the database is').toBeHidden();
     await expect(app.page.locator('#import')).toBeHidden();
     await expect(app.page.locator('#console-toggle')).toBeHidden();
     await app.button('Delete').click();

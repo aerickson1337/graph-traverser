@@ -16,8 +16,12 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 		u.User, u.RawQuery = nil, ""
 		shown = u.String()
 	}
+	if s.hides(r, PartAddress) {
+		shown = ""
+	}
 	out := Info{
-		URL: shown, Source: s.Source, ReadOnly: !s.may(r, ActionEdit), Console: s.Console,
+		Hidden: s.hidden(r),
+		URL:    shown, Source: s.Source, ReadOnly: !s.may(r, ActionEdit), Console: s.Console,
 		Import: s.may(r, ActionImport), Generate: s.may(r, ActionGenerate),
 		Limit: s.Limit, Views: append([]graph.View{}, s.Views...), Neighbors: neighborRows, Version: s.Version, Connected: true, Caption: s.Caption,
 	}
@@ -34,7 +38,7 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 		out.Transactions, err = s.db.Transactions(ctx)
 	}
 	if err != nil {
-		out.Connected, out.Error = false, err.Error()
+		out.Connected, out.Error = false, s.told(err).Error()
 	}
 	s.send(w, http.StatusOK, out)
 }

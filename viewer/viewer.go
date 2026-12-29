@@ -90,6 +90,32 @@ type Options struct {
 	// against clickjacking. A dashboard on another site also needs your login
 	// cookie to be SameSite=None and Secure.
 	FrameAncestors []string
+	// Show and Hide change which parts of the viewer there are. Most programs need
+	// neither: what cannot be used is not there, the address of the database is
+	// hidden, and only users who may edit can export the whole graph.
+	//
+	// To hide a part keeps the page simple, and no secrets: except for PartExport
+	// and PartAddress, its data can still be asked for.
+	Show, Hide []Part
+}
+
+// Part is a part of the viewer; see [Options.Show] and [Options.Hide].
+type Part string
+
+const (
+	PartTable   Part = server.PartTable   // the Table tab
+	PartSchema  Part = server.PartSchema  // the Schema tab
+	PartHistory Part = server.PartHistory // the panel of what changed
+	PartExport  Part = server.PartExport  // the download of the whole graph, which is then refused too
+	PartAddress Part = server.PartAddress // the address of the database, also in errors
+)
+
+func names(parts []Part) []string {
+	out := make([]string, len(parts))
+	for i, p := range parts {
+		out[i] = string(p)
+	}
+	return out
 }
 
 // View is a named part of the graph; see [Options.Views].
@@ -183,6 +209,7 @@ func New(o Options) (*Viewer, error) {
 		Assets: web.Dist(), GremlinURL: o.URL, Source: o.TraversalSource,
 		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Views: views, Version: version(),
 		Caption: caption, Logger: o.Logger, FrameAncestors: o.FrameAncestors,
+		Show: names(o.Show), Hide: names(o.Hide), Embedded: true,
 		// Any host name: the login in front keeps a DNS-rebinding page out (see
 		// the package doc). The program's check is for a viewer with no login.
 		AllowedHosts: []string{"*"},
@@ -225,6 +252,9 @@ func (o *Options) check() error {
 	}
 	if err := server.CheckFrameAncestors(o.FrameAncestors); err != nil {
 		return fmt.Errorf("viewer: Options.FrameAncestors: %w", err)
+	}
+	if err := server.CheckParts(names(o.Show), names(o.Hide)); err != nil {
+		return fmt.Errorf("viewer: Options.Show and Options.Hide: %w", err)
 	}
 	o.TraversalSource = cmp.Or(o.TraversalSource, "g")
 	o.Timeout = cmp.Or(o.Timeout, 30*time.Second)

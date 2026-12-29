@@ -10,7 +10,7 @@ import { show } from '../lib/value.ts';
 import { linkTo } from '../top/links.ts';
 import { focus, widen } from '../graph/reach.ts';
 import { differing } from '../model/diff.ts';
-import { copyJSON, elementLink, endsOf, nowText, pane } from './parts.ts';
+import { closer, copyJSON, elementLink, endsOf, nowText, pane } from './parts.ts';
 import { past } from './past.ts';
 import { ONE_VALUE, readRows, repeats, rowList, toRow } from './properties.ts';
 import { remove } from './remove.ts';
@@ -36,7 +36,7 @@ export function drawElement(el: Element) {
     if (!state.drafts.has(el.key)) state.drafts.set(el.key, { base: el.props, rows, name: nameOf(el.key) });
     drawFooter();
   };
-  pane().replaceChildren(
+  pane().replaceChildren(closer(),
     h('div', { class: 'title' }, vertex && swatch(styleOf(el.label)), h('div', {}, h('h2', {}, vertex ? nameOf(el.key) : el.label), h('div', { class: 'quiet' }, kind))),
     h('div', { class: 'id' }, h('span', { class: 'quiet' }, `id (${el.id.t})`), h('code', {}, show(el.id)),
       h('button', { class: 'link', onclick: () => copy(show(el.id), 'Id copied') }, 'Copy'),

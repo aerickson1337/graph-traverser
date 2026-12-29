@@ -99,7 +99,7 @@ func (s *server) reply(w http.ResponseWriter, v any, err error) {
 		s.fail(w, http.StatusServiceUnavailable, err)
 	case errors.Is(err, gremlin.ErrUnavailable):
 		s.Logger.Warn("gremlin server unreachable", "err", err)
-		s.fail(w, http.StatusServiceUnavailable, err)
+		s.fail(w, http.StatusServiceUnavailable, s.told(err))
 	default:
 		s.fail(w, http.StatusUnprocessableEntity, err)
 	}

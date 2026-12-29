@@ -29,6 +29,7 @@ type Console string
 type Policy interface { Allow(r *http.Request, a Action) bool }
 type PolicyFunc func(r *http.Request, a Action) bool
 type Action string
+type Part string
 ```
 
 ## Options
@@ -53,6 +54,7 @@ field is the careful choice: no console, and every change allowed unless `ReadOn
 | `Caption` | `string` | the label | What to write under vertices, in the syntax of the program's `-caption`, such as `"name,code"` or `"airport=code,name"`. See [Command line and environment](options.md). |
 | `Logger` | `*slog.Logger` | `slog.Default()` | Gets what goes wrong, such as a database that cannot be reached. |
 | `FrameAncestors` | `[]string` | none | Pages that may show the viewer in a frame, as Content Security Policy sources, one in each item: `"'self'"` or `"https://admin.example.com"`. |
+| `Show`, `Hide` | `[]Part` | none | Parts of the page to show or hide, other than the usual ones. See [Parts of the page](#parts). |
 
 A dashboard on another site that frames the viewer also needs your login cookie to be
 `SameSite=None` and `Secure`. Else the browser leaves the cookie out of requests from the
@@ -95,6 +97,43 @@ const (
 
 `ConsoleScripts` runs any code on the Gremlin server. The program's default is
 `groovy`, but the package's default is `ConsoleOff`.
+
+## Parts of the page {#parts}
+
+```go
+type Part string
+
+const (
+	PartTable   Part = "table"   // the Table tab
+	PartSchema  Part = "schema"  // the Schema tab
+	PartHistory Part = "history" // the panel of what changed
+	PartExport  Part = "export"  // the download of the whole graph, which is then refused too
+	PartAddress Part = "address" // the address of the database, also in errors
+)
+```
+
+Most programs need neither `Show` nor `Hide`. These are the defaults:
+
+| Part | In your program | In the program `graph-traverser` |
+|---|---|---|
+| Table, Schema, History | shown | shown |
+| Export | shown to users who may `Edit` | shown |
+| The address of the database | hidden | shown |
+
+The users of your program are often not the people who run the database. They have no use
+for its address, and the whole graph as one file is more than a reader needs. To show both
+to everyone, and leave out a tab:
+
+```go
+Show: []viewer.Part{viewer.PartExport, viewer.PartAddress},
+Hide: []viewer.Part{viewer.PartSchema},
+```
+
+- What a user cannot use is never shown, and has no part: **Import**, the **Console**, the
+  **Views** tab without a console, and forms to edit.
+- A hidden export answers `403`. A hidden address is left out of `/api/info` and of errors.
+  `Logger` still gets it.
+- To hide the other parts only makes the page simpler. Their data can still be read.
 
 ## Policy and actions
 
@@ -160,6 +199,7 @@ func New(o Options) (*Viewer, error)
     | `Limit` or `Timeout` is negative | `viewer: Options.Limit and Options.Timeout may not be negative` |
     | A source in `FrameAncestors` is empty, or has a space, a tab, a line break, `;`, `,` or a quote, other than `'self'` | `viewer: Options.FrameAncestors: frame ancestor ...` |
     | `Views` has a view without a name, or with a mistake that its text shows | `viewer: Options.Views: ...` |
+    | `Show` or `Hide` has an unknown part, or both have the same one | `viewer: Options.Show and Options.Hide: ...` |
     | `Caption` has a part such as `airport=` | `viewer: Options.Caption: ...` |
 
 Check the error at startup. The package has no sentinel errors to compare with.
@@ -195,6 +235,8 @@ After `Shutdown` or `Close` starts, every request gets `503` with
   neither. Without a login, check `r.Host` yourself, as `examples/neptune` does.
 - The default of `Console` is `ConsoleOff`, not `groovy`.
 - `URL` is used as it is.
+- **Export** is for users who may edit, and the address of the database is hidden. See
+  [Parts of the page](#parts).
 
 ## Shutdown
 
@@ -265,7 +307,7 @@ To count or alert on errors, wrap the viewer in middleware that records status c
 | Status | When |
 |---|---|
 | `400` | The viewer cannot read the request. |
-| `403` | Not allowed: `ReadOnly`, `Policy`, a console that is off, or a write from another site. |
+| `403` | Not allowed: `ReadOnly`, `Policy`, a console that is off, a hidden export, or a write from another site. |
 | `404` | The element is gone. |
 | `409` | Someone else changed the properties first. The UI offers to overwrite. |
 | `422` | The Gremlin server refused the query, or did not answer in time. |

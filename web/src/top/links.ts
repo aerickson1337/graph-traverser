@@ -10,6 +10,7 @@ import { current, idsOf, type How, type Told } from '../model/steps.ts';
 import { retell, selectsJust } from '../model/retell.ts';
 import { openNamed } from '../model/open.ts';
 import { loadFound, showFound } from '../model/find.ts';
+import { address } from './address.ts';
 import { sayCut } from '../graph/reach.ts';
 import { post } from '../lib/api.ts';
 import { copy, during, oops, plural, Superseded, toast } from '../lib/dom.ts';
@@ -27,8 +28,6 @@ const listed = (texts: string[]) => texts.map((t) => t.replace(/[%,]/g, encodeUR
 
 /** For the address. A comma and a colon are fine there, and brackets at the end are what programs lose. */
 const encoded = (s: string) => encodeURIComponent(s).replace(/%2C/g, ',').replace(/%3A/g, ':').replace(/[()'!*]/g, (c) => `%${c.charCodeAt(0).toString(16)}`);
-
-const address = (hash: string) => `${location.origin}${location.pathname}${location.search}#${hash}`;
 
 export const linkTo = (el: Element) => address(`${isEdge(el) ? 'edge' : 'id'}=${encodeURIComponent(show(el.id))}`);
 
@@ -77,6 +76,9 @@ function canvas(withSelection = true) {
   return [...parts.filter(([, text]) => text), ...told.map((a) => partOf(a, type)), ...rest.filter(([, text]) => text), ...selection]
     .map(([name, text]) => `${name}=${encoded(text)}`).join('&');
 }
+
+/** The address of what is on the canvas, in the whole viewer. */
+export const linkToCanvas = () => address(canvas());
 
 /** Copies a link to what is on the canvas. */
 export function share() {

@@ -4,7 +4,7 @@ import { styleOf } from '../model/look.ts';
 import { describe } from '../model/diff.ts';
 import { clock, copy, h, swatch } from '../lib/dom.ts';
 import { show } from '../lib/value.ts';
-import { copyJSON, endsOf, pane } from './parts.ts';
+import { closer, copyJSON, endsOf, pane } from './parts.ts';
 import { rowList, toRow } from './properties.ts';
 import type { Entry, Key, What } from '../model/types.ts';
 
@@ -29,7 +29,7 @@ export function drawGone({ batch, change }: Entry) {
   const el = change.before;
   if (!el) return;
   const vertex = !isEdge(el);
-  pane().replaceChildren(
+  pane().replaceChildren(closer(),
     h('div', { class: 'title' }, vertex && swatch(styleOf(el.label)), h('div', {}, h('h2', {}, change.name ?? el.label), h('div', { class: 'quiet' }, vertex ? 'vertex' : 'edge'))),
     h('p', { class: 'error' }, `Removed ${batch.since ? `between ${clock(batch.since)} and` : 'at'} ${clock(batch.at)}${batch.you ? ', by you' : ''}. This is how it was last seen.`),
     h('div', { class: 'id' }, h('span', { class: 'quiet' }, `id (${el.id.t})`), h('code', {}, show(el.id)),

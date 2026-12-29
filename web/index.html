@@ -12,7 +12,7 @@
 </head>
 <body>
 <header id="top">
-  <div class="card">
+  <div class="card watch">
     <div id="conn" class="conn" role="status"></div>
     <label class="switch" title="Check the graph for changes every 3 seconds"><input id="auto" type="checkbox"><span>Live</span></label>
     <button id="refresh" title="Refresh now (r)" aria-label="Refresh">↻</button>
@@ -22,14 +22,22 @@
     <kbd>/</kbd>
     <ul id="hits" role="listbox" hidden></ul>
   </div>
-  <div class="card">
+  <div class="card places">
     <nav id="tabs" aria-label="Tabs">
       <button data-view="graph">Graph</button>
       <button data-view="table">Table</button>
       <button data-view="schema">Schema</button>
       <button data-view="views" title="The parts of the graph that have a name, to open them again">Views</button>
     </nav>
+    <select id="tab-pick" aria-label="Tab">
+      <option value="graph">Graph</option>
+      <option value="table">Table</option>
+      <option value="schema">Schema</option>
+      <option value="views">Views</option>
+    </select>
+    <button id="more" aria-expanded="false" aria-label="More">⋯</button>
     <div class="actions">
+      <button id="history-open">History</button>
       <button id="console-toggle" title="Gremlin console (`)" aria-expanded="false">Console</button>
       <button id="import" title="Load a GraphSON file">Import</button>
       <button id="export" title="Download the whole graph as GraphSON">Export</button>
@@ -67,6 +75,8 @@
           <button id="back" title="Show what was shown before">Back <kbd>b</kbd></button>
           <button id="show-all" title="Undo what you narrowed, hid or added">Reset <kbd>s</kbd></button>
           <button id="share" title="Copy a link that shows what is on the canvas">Share <kbd>l</kbd></button>
+          <button id="labels-toggle" aria-controls="left" aria-expanded="false">Labels</button>
+          <a id="open-full" class="button" href="./" target="_blank" title="Open this in the whole viewer">Open ↗</a>
         </div>
         <div id="canvas-note" hidden></div>
       </div>

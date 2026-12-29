@@ -1,9 +1,9 @@
 // The bar above the canvas: which view is open and how far back it looks.
-import { inView, mine, on, openView, state } from '../model/state.ts';
+import { canvasOnly, inView, mine, on, openView, state } from '../model/state.ts';
 import { changedByHand, openNamed, openRange } from '../model/open.ts';
 import { wait } from '../views/controls.ts';
 import { editView, newView } from '../views/manage.ts';
-import { inWords } from '../model/build.ts';
+import { inBrief, inWords } from '../model/build.ts';
 import { $, h, plural, type Child } from '../lib/dom.ts';
 import type { View } from '../api.gen.ts';
 
@@ -15,7 +15,7 @@ function drawChoice() {
     ...(info.console === 'off' ? [] : [h('option', { 'data-new': true }, 'New view…')]));
   const ranges = openView()?.ranges ?? [];
   $('#ranges').hidden = !ranges.length;
-  $('#ranges').replaceChildren(...ranges.map((r) => h('button', { 'aria-pressed': String(open.range === r), title: `The last ${inWords(r)}`, onclick: () => openRange(r) }, inWords(r))));
+  $('#ranges').replaceChildren(...ranges.map((r) => h('button', { 'aria-pressed': String(open.range === r), title: `The last ${inWords(r)}`, 'aria-label': inWords(r), onclick: () => openRange(r) }, h('span', { class: 'long' }, inWords(r)), h('span', { class: 'brief' }, inBrief(r)))));
   $('#about-view').hidden = !openView() || (!inView() && !openView()?.about);
 }
 
@@ -43,7 +43,7 @@ function explain(v: View): Child {
 
 function draw() {
   const { views } = state.info;
-  $('#viewbar').hidden = (state.view !== 'graph' && state.view !== 'table') || (views.every((v) => v.whole) && views.length < 2 && !mine().length); // there is nothing to choose
+  $('#viewbar').hidden = canvasOnly || (state.view !== 'graph' && state.view !== 'table') || (views.every((v) => v.whole) && views.length < 2 && !mine().length); // there is nothing to choose
   const v = openView();
   $('#view-sum').replaceChildren(...h('div', {}, state.opening ? state.view === 'table' && wait('Opening…') : state.loaded && sum()).childNodes);
   $('#view-about').hidden = !v || $('#about-view').getAttribute('aria-expanded') !== 'true';

@@ -37,6 +37,10 @@ type Config struct {
 	// sources such as 'self' or https://admin.example.com; see
 	// CheckFrameAncestors. None if empty, against clickjacking.
 	FrameAncestors []string
+	// Show and Hide name parts of the viewer, for who wants others than the usual ones; see CheckParts.
+	Show, Hide []string
+	// Embedded is for a viewer inside another program, whose users are not the ones who run the database.
+	Embedded bool
 }
 
 // The actions that Config.Allow is asked about. Reading is not one: whoever
@@ -97,6 +101,9 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	if err := CheckFrameAncestors(cfg.FrameAncestors); err != nil {
 		return nil, err
 	}
+	if err := CheckParts(cfg.Show, cfg.Hide); err != nil {
+		return nil, err
+	}
 	s := &server{Config: cfg, db: db, csp: policy(cfg.FrameAncestors)}
 	if len(s.Views) == 0 {
 		s.Views = graph.WholeGraph()
@@ -110,7 +117,7 @@ func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
 	mux.HandleFunc("GET /api/info", s.info)
 	mux.HandleFunc("GET /api/graph", s.load)
 	mux.HandleFunc("GET /api/schema", s.schema)
-	mux.HandleFunc("GET /api/export", s.export)
+	mux.HandleFunc("GET /api/export", s.shown(PartExport, s.export))
 	mux.HandleFunc("GET /api/export/schema", s.exportSchema)
 	mux.HandleFunc("POST /api/subgraph", s.subgraph)
 	mux.HandleFunc("POST /api/search", answer(s, s.search))

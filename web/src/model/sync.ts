@@ -1,5 +1,5 @@
 // Keeps the state in step with the graph: reads, and the results of our own writes.
-import { element, emit, inView, state, toEdge, toVertex, vKey, type Placed } from './state.ts';
+import { element, emit, introduced, inView, state, toEdge, toVertex, used, vKey, type Placed } from './state.ts';
 import { alsoShow, settle } from './steps.ts';
 import { nameOf } from './look.ts';
 import { compare, joined, type Loaded } from './diff.ts';
@@ -39,7 +39,7 @@ export function askFirst() {
 
 export async function loadInfo(asked = get('info')) {
   try {
-    state.info = await asked;
+    state.info = used(await asked);
     state.error = state.info.connected ? null : new Error(state.info.error);
   } catch (e) { error(e); return; }
   emit('status');
@@ -95,7 +95,7 @@ function looked(res: Look, sent: number, how: { known: boolean; full: boolean; q
   const since = state.history.look(Date.now(), wasDown ? 'no connection' : 'not watching', sent);
   state.error = null;
   if (res) keep(res, { ...how, since });
-  if (wasDown || !state.info.url) void loadInfo();
+  if (wasDown || !introduced()) void loadInfo();
   else emit('status');
 }
 

@@ -96,7 +96,7 @@ export interface GenerateRequest {
 
 /** Info describes the viewer and the graph it shows. */
 export interface Info {
-  /** without its login */
+  /** without its login. Empty if it is hidden */
   url: string;
   source: string;
   readOnly: boolean;
@@ -114,6 +114,8 @@ export interface Info {
   /** all there is to open, the whole graph too if it is offered; a page opens with the first */
   views: View[];
   version: string;
+  /** the parts that this user does not get */
+  hidden: ('table' | 'schema' | 'history' | 'export' | 'address')[];
   connected: boolean;
   transactions: boolean;
   /** why it is not connected */

@@ -9,6 +9,9 @@ import type { Element, Key, Prop } from '../model/types.ts';
 
 export const pane = () => $('#right');
 
+/** Closes the pane where it lies below the canvas, on a phone. Elsewhere its edge does that. */
+export const closer = () => h('button', { class: 'icon close', 'aria-label': 'Close', onclick: () => select([]) }, '×');
+
 export function elementLink(key: Key) {
   const el = element(key);
   if (!el) return h('span', {}, '(gone)');

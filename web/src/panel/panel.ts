@@ -15,6 +15,9 @@ let shownSig = '';
 
 let gone: Entry | null = null; // the removal, as the history has it, of an element to look back at
 
+/** Whether there is nothing to show but what one could do. */
+export const idle = () => !creating() && !state.selection.length && !gone;
+
 export function start() {
   on('new-vertex', (how) => newVertex(how));
   on('connect', connect);

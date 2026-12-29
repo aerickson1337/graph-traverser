@@ -41,7 +41,7 @@ ui('a view is made by choosing: the label, the property that says when, and how 
   await length('Add').click();
   await expect(builder(app).getByLabel('Name', { exact: true })).toHaveValue('Recent order');
   await app.page.getByRole('button', { name: 'Save and open' }).click();
-  await expect(app.page.locator('#ranges button')).toHaveText(['90 minutes', '1 day', '7 days']);
+  await expect(app.page.locator('#ranges button')).toHaveText(['90 minutes', '1 day', '7 days'], { useInnerText: true });
   expect(await kept(app)).toEqual([{ name: 'Recent order', start: ["g.V().hasLabel('order')"], edges: 'both()', time: 'made', ranges: ['90m', '1d', '7d'] }]);
 
   await expect(app.page.locator('#view-graph')).toBeVisible(); // it opened
@@ -179,9 +179,9 @@ ui('the views of the server are there to read, open and copy', offered(TEAMS, PE
   await expect(row(app, 'Edges').getByRole('textbox')).toHaveValue("out('works_in')"); // one direction is for Gremlin
 });
 
-ui('without a console there is a tab only if there are views to read', { ...offered(TEAMS), info: { views: [TEAMS], console: 'off' } }, async (app) => {
-  await app.view('views');
-  await expect(page(app).getByRole('heading')).toHaveText('Teams');
-  await expect(app.page.getByRole('button', { name: 'New view' })).toBeHidden();
-  await expect(page(app).getByRole('button', { name: 'Make a copy' })).toBeHidden();
+ui('without a console nobody can make a view, so there is no tab for it, and the bar opens those there are', { ...offered(TEAMS), info: { views: [TEAMS], console: 'off' } }, async (app) => {
+  await expect(app.page.locator('#open-view')).toBeVisible();
+  await expect(app.page.locator('#tabs [data-view=views]')).toBeHidden();
+  await app.page.locator('#about-view').click();
+  await expect(app.page.locator('#view-about')).toContainText('Start from');
 });

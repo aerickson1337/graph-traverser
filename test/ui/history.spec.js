@@ -25,8 +25,7 @@ ui('what was removed can be looked at, and made again', people(), async (app, { 
   await expect(entries(app)).toHaveText(/Ada.*removed, with 2 edges/);
   await entries(app).click();
   await expect(app.panel).toContainText('This is how it was last seen');
-  await expect(app.value('salad')).toHaveValue('romaine');
-  await expect(app.value('salad')).not.toBeEditable();
+  await expect(app.fact('salad')).toHaveText('romaine');
   await app.page.waitForTimeout(3300); // a refresh does not take it away
   await app.button('Create it again…').click();
   await app.button('Create').click();

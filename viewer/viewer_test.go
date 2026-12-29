@@ -439,3 +439,15 @@ func TestViews(t *testing.T) {
 		t.Errorf("a view without a start: %v", err)
 	}
 }
+
+// Show and Hide reach the server, and a mistake in them is found at the start.
+func TestParts(t *testing.T) {
+	srv := mounted(t, viewer.Options{URL: nowhere, ReadOnly: true, Show: []viewer.Part{viewer.PartExport}, Hide: []viewer.Part{viewer.PartSchema}})
+	_, body := get(t, srv.URL+"/tools/graph/api/info", "")
+	if !strings.Contains(body, `"hidden":["schema","address"]`) || strings.Contains(body, "127.0.0.1") {
+		t.Errorf("info: %s", body)
+	}
+	if _, err := viewer.New(viewer.Options{URL: nowhere, Hide: []viewer.Part{"menu"}}); err == nil || !strings.Contains(err.Error(), "Options.Hide") {
+		t.Errorf("an unknown part: %v", err)
+	}
+}

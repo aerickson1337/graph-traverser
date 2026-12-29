@@ -75,7 +75,8 @@ Each value is `{"t": type, "v": value}`. Scalars travel as text next to their ty
 
 | Field | Type | Means |
 |---|---|---|
-| `url` | string | The Gremlin URL, without a user, a password or a query |
+| `url` | string | The Gremlin URL, without a user, a password or a query. Empty if the address is hidden. |
+| `hidden` | list | The parts of the page that this request does not get: `table`, `schema`, `history`, `export`, `address`. See [Hidden parts](options.md#hidden-parts). |
 | `source` | string | The traversal source |
 | `readOnly` | bool | `true` if this request may not edit |
 | `console` | `"groovy"`, `"traversals"` or `"off"` | What the console runs for this request. `off` if it may not use the console. |
@@ -179,7 +180,7 @@ Two answers have more fields:
 | Status | When |
 |---|---|
 | `400` | The viewer cannot read the request: bad JSON, an unknown field, a body over the limit, a missing id or label, a search with nothing to search for, a bad GraphSON or schema file, bad test-data options. |
-| `403` | Not allowed: an unknown host name, a read-only viewer, a console that is off, a refusal by the `Policy`, or a write from another site. |
+| `403` | Not allowed: an unknown host name, a read-only viewer, a console that is off, a hidden export, a refusal by the `Policy`, or a write from another site. |
 | `404` | The element is gone, or the viewer has no such path. |
 | `405` | The endpoint takes another method, which the header `Allow` names. |
 | `409` | Someone else changed the properties since the editor read them. The UI offers to overwrite. |

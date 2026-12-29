@@ -92,6 +92,25 @@ dashboard and the viewer on one site.
             style="width: 100%; height: 80vh; border: 0"></iframe>
     ```
 
+## Show a small graph in a page
+
+A frame in the middle of a page has no room for tabs and panes. Add `?show=canvas` to the
+address, before the `#`, to show the canvas alone:
+
+1. Add the frame, with a [link](../reference/links.md) to what it shows:
+
+    ```html
+    <iframe src="/tools/graph/?show=canvas#id=1037" title="What order 1037 is joined to"
+            style="width: 100%; height: 420px; border: 0"></iframe>
+    ```
+
+The frame has **Fit**, and **Open ↗**, which opens the same canvas in the whole viewer in a
+new tab. **Expand**, **Back** and **Reset** show once there is a use for them.
+
+- Nobody can change the graph in such a frame.
+- Without `#`, it shows the first [view](../reference/views.md).
+- It is a layout, and not access control. Whoever sees the frame can open the whole viewer.
+
 ## Check the result
 
 1. Ask for the viewer's headers:
@@ -108,7 +127,7 @@ dashboard and the viewer on one site.
 
     Without the setting, it says `frame-ancestors 'none'`.
 
-2. Open the dashboard. The frame shows the viewer, with a green dot in its top bar.
+2. Open the dashboard. The frame shows the graph.
 
 ## If something goes wrong
 

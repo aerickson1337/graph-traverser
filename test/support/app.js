@@ -92,6 +92,8 @@ export class App {
   title() { return this.panel.locator('h2'); }
   label() { return this.panel.locator('[name=label]'); }
   value(key) { return this.panel.getByLabel(`Value of ${key}`, { exact: true }); }
+  /** The value of a property that can only be read. */
+  fact(key) { return this.panel.locator('.facts > div').filter({ has: this.page.locator('dt', { hasText: new RegExp(`^${key}$`) }) }).locator('.text'); }
   type(key) { return this.panel.getByLabel(`Type of ${key}`, { exact: true }); }
 
   /** Adds a property row to whatever form is open. */
@@ -110,7 +112,10 @@ export class App {
     await expect(this.button('Save')).toHaveCount(0);
   }
 
-  actions() { return this.panel.locator('.row').first().getByRole('button').allInnerTexts(); }
+  async actions() {
+    await expect(this.panel).toBeVisible(); // it opens a moment after what is selected
+    return this.panel.locator('.row').first().getByRole('button').allInnerTexts();
+  }
 
   /** What is on the clipboard, read by pasting it. */
   async pasted() {

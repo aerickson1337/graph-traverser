@@ -1,5 +1,5 @@
 // The pane beside the map: every label at a glance, or all that is known about one.
-import { state } from '../model/state.ts';
+import { shows, state } from '../model/state.ts';
 import { styleOf } from '../model/look.ts';
 import { h, oops, plural, swatch } from '../lib/dom.ts';
 import { download } from '../top/files.ts';
@@ -58,7 +58,7 @@ export function details(s: Schema, { kind, label }: Chosen, { choose, table }: {
     h('button', { class: 'link back', onclick: () => choose() }, '‹ All labels'),
     h('h2', { class: 'schema-title' }, mark(kind, label), h('span', {}, label), count(l.count)),
     h('p', { class: 'quiet' }, kind === 'v' ? 'Vertex label' : 'Edge label',
-      h('button', { class: 'open', onclick: () => table(kind, label) }, 'Open in table')),
+      shows('table') && h('button', { class: 'open', onclick: () => table(kind, label) }, 'Open in table')),
     h('h3', {}, 'Properties'),
     l.props.length ? h('table', { class: 'props' }, h('tbody', {}, l.props.map((p) => propRow(p, l.seen)))) : h('p', { class: 'quiet' }, 'No properties.'),
     h('h3', {}, kind === 'v' ? 'Edges in and out' : 'Between'),

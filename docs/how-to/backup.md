@@ -11,7 +11,9 @@ a file from `g.io()` loads into the viewer.
 
 ## Save the graph to a file
 
-1. Click **Export** in the top bar.
+1. Click **Export** in the top bar. If it is not there, whoever runs the viewer has
+   [hidden it](../reference/options.md#hidden-parts), or you may not edit in a viewer inside
+   another program.
 2. Read the dialog. It says what the file will hold.
 3. Click **Export**.
 

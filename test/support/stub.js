@@ -62,7 +62,7 @@ export function standIn({ vertices, edges, limit = 2000, hits = 50, neighbors = 
   };
   const api = {
     export: () => ({ vertices: graph.vertices, edges: graph.edges }),
-    info: () => ({ connected: true, limit, neighbors, views, readOnly: false, import: true, generate: true, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', console: 'groovy', source: 'g', ...info }),
+    info: () => ({ connected: true, limit, neighbors, views, readOnly: false, import: true, generate: true, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', hidden: [], console: 'groovy', source: 'g', ...info }),
     graph: (asked) => (viewed(asked) ? some(viewed(asked)) : some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit)),
     subgraph: ({ ids = [], expand, ...asked }) => {
       const around = expand ? [...new Map(graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]).filter((id) => key(id) !== key(expand)).map((id) => [key(id), id])).values()] : [];

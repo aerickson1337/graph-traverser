@@ -240,6 +240,11 @@ who may not edit has no **New vertex**, no **Delete**, and cannot change a prope
 user without `Import` has no **Import**, and a user without `UseConsole` has no
 **Console**.
 
+A user who may not edit also has no **Export**, and a request for the file gets `403`. To
+give it to everyone, set `Show: []viewer.Part{viewer.PartExport}`. Nobody sees the address
+of the database, unless you show `viewer.PartAddress`. See
+[Parts of the page](../reference/go-viewer.md#parts).
+
 The page asks when it opens, and again after a lost connection. So a change to a user's
 groups shows on the page after a reload. The viewer checks each request on the server
 at once, so a button that is still on the page is not a way around the policy.

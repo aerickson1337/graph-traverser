@@ -21,6 +21,10 @@ Two buttons copy a link. A message says which one you have:
 | **Copy link**, in the right pane | The selected vertex with its neighbours, or the selected edge with its ends | **Copied a link to the vertex** and its name, or **Copied a link to this edge** and its label |
 | **Share**, above the canvas | All that the canvas shows | **Copied a link to the whole canvas** |
 
+`?show=canvas` before the `#` shows the canvas alone, without tabs and panes, such as
+`http://localhost:8183/?show=canvas#id=1037`. It is for a
+[small frame in another page](../how-to/frame.md#show-a-small-graph-in-a-page).
+
 ## Share what is on the canvas
 
 **Share** above the canvas, or ++l++, copies a link to what you see: the open view, what you

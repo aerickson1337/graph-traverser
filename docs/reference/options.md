@@ -41,6 +41,7 @@ capitals, with `_` for `-`.
 | `-caption` | `GRAPH_TRAVERSER_CAPTION` | the label | What to write under each vertex. See [Captions](#captions). |
 | `-allow-host` | `GRAPH_TRAVERSER_ALLOW_HOST` | none | Domain names that the viewer may be reached under, separated by commas. See [Host names](#host-names). |
 | `-frame-ancestors` | `GRAPH_TRAVERSER_FRAME_ANCESTORS` | none | Pages that may show the viewer in a frame, separated by spaces. See [Frames](#frames). |
+| `-hide` | `GRAPH_TRAVERSER_HIDE` | none | Parts of the page to leave out, separated by commas. See [Hidden parts](#hidden-parts). |
 | `-version` | none | | Print the version and exit. A binary from `go install` prints the release, and one from `go build` in a clone a version that names the commit. |
 
 One variable has no flag:
@@ -104,6 +105,27 @@ The order of precedence for a vertex is:
 2. The `label=key` part for its label.
 3. The keys, in order.
 4. The label.
+
+## Hidden parts
+
+`-hide` leaves parts out of the page, such as `-hide export,history`:
+
+| Part | Is |
+|---|---|
+| `table` | The **Table** tab |
+| `schema` | The **Schema** tab |
+| `history` | The **History** panel |
+| `export` | The **Export** button. `/api/export` then answers `403`. |
+| `address` | The address of the database in the top bar, in `/api/info`, and in errors |
+
+By default the program shows them all. A name that is not in the table is an error:
+`-hide: there is no part "exports"`.
+
+What cannot be used needs no option. A read-only viewer has no **Import**, no **Console**
+and no **Views** tab, and its right pane opens only when something is selected.
+
+`-hide` makes the page simpler. It is not access control: whoever reaches the viewer can
+still read the whole graph through the [HTTP API](http-api.md).
 
 ## Host names
 

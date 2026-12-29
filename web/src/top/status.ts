@@ -1,5 +1,5 @@
 // The connection in the corner, and the banner when there is none.
-import { state } from '../model/state.ts';
+import { introduced, shows, state } from '../model/state.ts';
 import { ApiError } from '../lib/api.ts';
 import { $, h } from '../lib/dom.ts';
 
@@ -9,11 +9,11 @@ export function status() {
   $('#conn').replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'url', title: info.url }, info.source !== 'g' && `${info.source} · `,
     info.url.replace(/^wss?:\/\//, '').replace(/\/gremlin$/, '') || 'connecting'),
   info.readOnly ? h('span', { class: 'tag' }, 'read-only') : '');
+  $('#conn').hidden = introduced() && !shows('address'); // the banner says when there is none
   const b = $('#banner');
   b.hidden = !error;
   if (error) {
     b.textContent = error instanceof ApiError && error.status === 0 ? error.message
       : `Cannot read the graph at ${info.url || 'the Gremlin server'}. Trying again every few seconds. ${state.loaded ? 'What you see may be out of date. ' : ''}(${error.message.slice(0, 200)})`;
   }
-  $('#import').hidden = !info.import;
 }

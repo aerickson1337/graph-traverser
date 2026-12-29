@@ -15,10 +15,11 @@ import { start as startSidebar } from './views/sidebar.ts';
 import { start as startTable } from './views/table.ts';
 import { start as startSchema } from './views/schema.ts';
 import { start as startViews } from './views/manage.ts';
-import { startDock, toggleConsole } from './dock/dock.ts';
+import { startDock, toggleConsole, toggleDock } from './dock/dock.ts';
 import { exportGraph, importFile } from './top/files.ts';
 import { setPane, startPanes, views } from './top/panes.ts';
-import { follow, share, startWithLinked } from './top/links.ts';
+import { follow, linkToCanvas, share, startWithLinked } from './top/links.ts';
+import { parts } from './top/shown.ts';
 import { startSearch } from './top/search.ts';
 import { startViewbar } from './top/viewbar.ts';
 import { status } from './top/status.ts';
@@ -31,6 +32,7 @@ startWithLinked();
 const asked = askFirst();
 
 on('status', status);
+on('status', parts);
 on('view', views);
 on(['selection', 'visible', 'data', 'status'], tools);
 on('form', () => setPane('right', true)); // a form that cannot be seen is of no use
@@ -62,7 +64,8 @@ $('#theme').onclick = () => {
   emit('theme');
 };
 auto.checked = saved<boolean>('auto', true);
-auto.onchange = () => save('auto', auto.checked);
+auto.onchange = () => { save('auto', auto.checked); parts(); };
+$('#history-open').onclick = toggleDock;
 
 const one = () => { const [key] = state.selection; return state.selection.length === 1 && key && isVertex(key) ? key : null; };
 const narrowed = () => state.visible || state.partial; // else all neighbors are there already
@@ -83,6 +86,7 @@ $('#connect').onclick = connectIt;
 $('#back').onclick = backIt;
 $('#show-all').onclick = reset;
 $('#share').onclick = share;
+$('#open-full').onclick = () => { $<HTMLAnchorElement>('#open-full').href = linkToCanvas(); }; // before the browser follows it
 
 function tools() {
   $<HTMLButtonElement>('#expand').disabled = !one() || !narrowed();
@@ -122,6 +126,7 @@ addEventListener('keydown', (ev) => {
 });
 
 status();
+parts();
 await loadInfo(asked.info); // first, since it says what to write under the vertices
 const stillAsked = settleOpen();
 emit('open');

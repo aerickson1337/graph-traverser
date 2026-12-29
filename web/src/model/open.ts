@@ -1,5 +1,5 @@
 // The view that is open: what of the graph the server is asked for.
-import { emit, mine, openView, save, saved, state, type Open } from './state.ts';
+import { canvasOnly, emit, mine, openView, save, saved, state, type Open } from './state.ts';
 import { select } from './scope.ts';
 import { tryOut } from './own.ts';
 import { refresh, startAnew } from './sync.ts';
@@ -40,7 +40,7 @@ const refused = () => state.error instanceof ApiError && state.error.status >= 4
 
 async function go(next: Open) {
   const before = state.open;
-  if (await load(next)) { save('open', next); return; }
+  if (await load(next)) { if (!canvasOnly) save('open', next); return; }
   if (!refused()) return;
   toast(messageOf(state.error), 'error'); // the view has a mistake, so stay where we were
   await load(before);

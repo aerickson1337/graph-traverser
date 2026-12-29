@@ -54,7 +54,7 @@
 #builder .gives { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 #builder .gives .n { color: var(--dim); }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
   #view-views { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
   .view-list { border-right: 0; border-bottom: 1px solid var(--line); max-height: 26vh; }
   #builder .row { grid-template-columns: minmax(0, 1fr) auto; }

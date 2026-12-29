@@ -15,13 +15,16 @@ export function saved<T>(k: string, fallback: T): T {
 
 export const save = (k: string, v: unknown) => localStorage.setItem(stored(k), JSON.stringify(v));
 
+/** Whether the page is the canvas and nothing around it, for a small frame: ?show=canvas. It takes away, and never gives. */
+export const canvasOnly = new URLSearchParams(location.search).get('show') === 'canvas';
+
 const DEFAULTS: Prefs = { autoArrange: false, hideUnconnected: false, labels: 'auto' };
 
 /** The view that is open, by name, with "*" for the first one there is, and how far back it looks. mine is for one saved in this browser. */
 export interface Open { view: string; range: string | null; mine?: boolean }
 
 export const state = {
-  info: { url: '', source: 'g', readOnly: false, console: 'off', import: false, generate: false, caption: { keys: [], byLabel: {} }, views: [], limit: 0, neighbors: 0, version: '', connected: false, transactions: false } as api.Info,
+  info: { url: '', source: 'g', readOnly: false, console: 'off', import: false, generate: false, caption: { keys: [], byLabel: {} }, views: [], limit: 0, neighbors: 0, version: '', hidden: ['export'], connected: false, transactions: false } as api.Info,
   vertices: new Map<VKey, Vertex>(),
   edges: new Map<EKey, Edge>(),
   loaded: false,
@@ -29,7 +32,7 @@ export const state = {
   partial: false, // only a part is here: the graph is larger than the limit, or a view is open
   more: false, // there are more vertices than the limit
   since: null as string | null, // how far back the view goes, if the limit cut it short
-  open: saved<Open>('open', { view: '*', range: null }),
+  open: canvasOnly ? { view: '*', range: null } : saved<Open>('open', { view: '*', range: null }), // what opens in a frame is for its page to say
   opening: false, // what is here is still of the view before
   mine: saved<api.View[]>('views', []), // saved in this browser
   extra: new Set<VKey>(), // vertices that were asked for, beyond what the view or the first part of a large graph gives
@@ -44,6 +47,16 @@ export const state = {
   working: false, // while an import or the like of ours is under way
   drafts: new Map<Key, Draft>(), // unsaved forms
 };
+
+/** What the server says, less what the canvas alone has no place for. */
+export const used = (info: api.Info): api.Info => (canvasOnly
+  ? { ...info, readOnly: true, console: 'off', import: false, generate: false, hidden: ['table', 'schema', 'history', 'export', 'address'] } : info);
+
+/** Whether this user gets a part of the viewer. */
+export const shows = (part: api.Info['hidden'][number]) => !state.info.hidden.includes(part);
+
+/** Whether the server has said what it is. */
+export const introduced = () => state.info.limit > 0;
 
 /** The views of one's own that can be opened: they run in the console, so not without it. */
 export const mine = () => (state.info.console === 'off' ? [] : state.mine);

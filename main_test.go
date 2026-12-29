@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"testing"
 
@@ -115,6 +116,16 @@ func TestFrameAncestorsOption(t *testing.T) {
 	}
 	if _, err := parseOptions([]string{"-frame-ancestors", "https://a.example;script-src"}); err == nil {
 		t.Error("a ; gave no error")
+	}
+}
+
+func TestHideOption(t *testing.T) {
+	opt, err := parseOptions([]string{"-hide", "export, history"})
+	if err != nil || !slices.Equal(opt.server.Hide, []string{"export", "history"}) {
+		t.Fatalf("%+v, %v", opt, err)
+	}
+	if _, err := parseOptions([]string{"-hide", "exports"}); err == nil || !strings.HasPrefix(err.Error(), "-hide: there is no part") {
+		t.Errorf("an unknown part: %v", err)
 	}
 }
 

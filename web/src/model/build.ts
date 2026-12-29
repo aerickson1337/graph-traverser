@@ -68,6 +68,11 @@ const minutes = (range: string) => Number(range.slice(0, -1)) * (UNITS[range.sli
 /** A range such as 7d in words. */
 export const inWords = (range: string) => plural(Number(range.slice(0, -1)), UNITS[range.slice(-1)]?.name ?? range);
 
+const BRIEF: Record<string, string> = { m: 'min', h: 'h', d: 'd', w: 'w', y: 'y' };
+
+/** The same for where there is little room: 7 d. */
+export const inBrief = (range: string) => `${range.slice(0, -1)} ${BRIEF[range.slice(-1)] ?? range.slice(-1)}`;
+
 /** Each of these ranges once, the shortest first. */
 export const byLength = (ranges: string[]) => [...new Set(ranges)].sort((a, b) => minutes(a) - minutes(b));
 

@@ -59,12 +59,16 @@ interface Opts {
   kind: Kind;
   label: () => string; // the label the element has, or will have
   changed: () => void;
-  locked?: boolean;
+  locked?: boolean; // only to read
 }
 
-function rowEditor(r: Row, { kind, label, changed, locked = false }: Opts, removed: () => void) {
-  const unknown = r.orig !== undefined && !isWritable(r.orig.t); // a type we cannot read, so not write either
-  const readOnly = locked || unknown;
+/** A property for who can only read it: its name and its value, and no boxes. */
+const fact = (r: Row) => h('div', {}, h('dt', {}, r.key),
+  h('dd', { title: r.type }, h('div', { class: 'text' }, r.type === 'null' ? h('span', { class: 'quiet' }, 'null') : r.text || h('span', { class: 'quiet' }, 'empty')),
+    r.meta?.length ? h('div', { class: 'meta' }, r.meta.map((m) => h('span', {}, `${m.key}: ${show(m.value)}`))) : null));
+
+function rowEditor(r: Row, { kind, label, changed }: Opts, removed: () => void) {
+  const readOnly = r.orig !== undefined && !isWritable(r.orig.t); // a type we cannot read, so not write either
   const called = r.key || 'property';
   const box = h('div', { class: `prop${r.untouched ? ' untouched' : ''}` });
   const valueBox = h('div', { class: 'value', onfocusout: () => check() });
@@ -104,7 +108,7 @@ function rowEditor(r: Row, { kind, label, changed, locked = false }: Opts, remov
   } }) : h('span', { class: 'key', title: r.key }, r.key);
   drawValue();
   box.append(h('div', { class: 'head' }, name, type,
-    !locked && h('button', { class: 'icon', title: 'Remove this property', 'aria-label': `Remove ${called}`, onclick: removed }, '×')), valueBox);
+    h('button', { class: 'icon', title: 'Remove this property', 'aria-label': `Remove ${called}`, onclick: removed }, '×')), valueBox);
   if (r.meta?.length) box.append(h('div', { class: 'meta' }, r.meta.map((m) => h('span', {}, `${m.key}: ${show(m.value)}`))));
   if (r.orig?.t === 'other') box.append(h('div', { class: 'meta' }, 'A type that the viewer can only show, as text. Saving leaves it as it is.'));
   drawError();
@@ -126,12 +130,11 @@ export type RowList = HTMLDivElement & { redraw: () => void };
 export function rowList(rows: Row[], opts: Opts): RowList {
   const list = h('div', { class: 'props' });
   const draw = () => {
+    if (opts.locked) { list.replaceChildren(rows.length ? h('dl', { class: 'facts' }, rows.map(fact)) : h('p', { class: 'quiet' }, 'No properties.')); return; }
     list.replaceChildren(...rows.map((r) => rowEditor(r, opts, () => { rows.splice(rows.indexOf(r), 1); opts.changed(); draw(); })),
       h('datalist', { id: 'known-keys' }, keysFor(opts.kind, opts.label()).map((k) => h('option', { value: k.key }))));
     if (!rows.length) list.append(h('p', { class: 'quiet' }, 'No properties.'));
-    if (!opts.locked) {
-      list.append(h('button', { class: 'link', onclick: () => { rows.push(blankRow()); opts.changed(); draw(); list.querySelector<HTMLInputElement>('.prop:last-of-type input.key')?.focus(); } }, '+ Add property'));
-    }
+    list.append(h('button', { class: 'link', onclick: () => { rows.push(blankRow()); opts.changed(); draw(); list.querySelector<HTMLInputElement>('.prop:last-of-type input.key')?.focus(); } }, '+ Add property'));
   };
   draw();
   return Object.assign(list, { redraw: draw });

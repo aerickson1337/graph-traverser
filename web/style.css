@@ -34,6 +34,8 @@ button.primary:hover { filter: brightness(1.06); }
 button.danger { color: var(--danger); }
 dialog button.danger { background: var(--danger); border-color: var(--danger); color: var(--danger-ink); }
 button.wide { width: 100%; }
+.button { color: inherit; text-decoration: none; background: var(--panel); border: 1px solid var(--field); border-radius: 6px; padding: 4px 10px; }
+.button:hover { background: var(--raised); }
 button.link { background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-color: var(--field); text-underline-offset: 3px; white-space: normal; text-align: left; overflow-wrap: anywhere; }
 button.link:hover { text-decoration-color: currentColor; }
 button.icon { border: 0; background: none; padding: 0 6px; color: var(--dim); font-size: 16px; line-height: 1; }
@@ -149,6 +151,7 @@ aside { overflow: auto; padding: 12px; }
 #about-view[aria-expanded=true] { background: var(--on); color: var(--ink); }
 #ranges { display: inline-flex; border: 1px solid var(--field); border-radius: 6px; overflow: hidden; }
 #ranges button { border: 0; border-radius: 0; background: none; padding: 4px 11px; }
+#ranges .brief { display: none; }
 #ranges button + button { border-left: 1px solid var(--line); }
 #ranges button:hover { background: var(--raised); }
 #ranges [aria-pressed=true], #ranges [aria-pressed=true]:hover { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -164,6 +167,8 @@ aside { overflow: auto; padding: 12px; }
 #canvas-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; pointer-events: none; text-align: center; padding: 20px; }
 #canvas-empty button { pointer-events: auto; }
 #canvas-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+#tab-pick, #more, #history-open, #canvas-tools #labels-toggle, #right .close { display: none; }
+.reader #canvas-tools :is(button:disabled, .sep) { display: none; }
 #canvas-tools .sep { width: 1px; margin: 4px 2px; background: var(--line); }
 #canvas-tools button { display: flex; align-items: center; gap: 7px; border-color: var(--line); padding: 4px 8px 4px 10px; }
 /* The spinner takes the place of the key, so that nothing moves. */
@@ -209,6 +214,14 @@ summary .quiet { margin-left: 6px; }
 #right .actions > button:first-child { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
 .prop.untouched .value > * { border-style: dashed; }
 .prop [readonly] { border-color: transparent; }
+/* What cannot be edited is text, not a box that looks as if it could be. */
+.facts { margin: 0; }
+.facts > div { display: grid; grid-template-columns: minmax(70px, 32%) minmax(0, 1fr); gap: 2px 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+.facts dt { color: var(--dim); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.facts dd { margin: 0; }
+.facts .text { font: 12px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; }
+.facts .meta { padding-left: 0; }
+#right .close { position: sticky; top: 0; float: right; z-index: 1; width: 40px; height: 40px; margin: -8px -8px 0 6px; font-size: 22px; background: var(--panel); border-radius: 8px; }
 .meta { color: var(--dim); font: 11px var(--mono); display: flex; flex-wrap: wrap; gap: 2px 10px; padding: 3px 0 0 8px; }
 .field { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; font-weight: 600; }
 .field input, .field select, .field textarea, .field small { font-weight: 400; }
@@ -293,23 +306,86 @@ dialog p { margin: 8px 0 12px; overflow-wrap: anywhere; }
 .check input { margin-top: 3px; }
 .check small { display: block; color: var(--dim); }
 
-@media (max-width: 560px) {
-  #top .card { max-width: 100%; }
-  #top .card:last-child { flex-wrap: wrap; gap: 0 10px; padding: 5px 10px; }
-}
-@media (max-width: 900px) {
-  main { grid-template: minmax(240px, 1fr) max-content auto / minmax(0, 1fr); padding: 8px; gap: 8px; overflow-y: auto; } /* on a low window the panes scroll, and the graph keeps some room */
-  #left, .rail { display: none; }
+/* Three kinds of window: a narrow one has the panes below the canvas. A phone also has the
+   buttons where a thumb is, and what is used less behind one of them. One that lies on its
+   side has the pane beside the canvas again. */
+@media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
+  main { grid-template: minmax(240px, 1fr) max-content auto / minmax(0, 1fr); overflow-y: auto; } /* on a low window the panes scroll, and the graph keeps some room */
+  .rail, #left:not(.sheet), main:has(#left.sheet) #right { display: none; }
+  #canvas-tools #labels-toggle { display: flex; }
   #view-table { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   #view-table .table-labels { border-right: 0; border-bottom: 1px solid var(--line); display: flex; gap: 4px; overflow-x: auto; padding: 6px; }
   #view-table .table-labels h3 { display: none; }
   #view-table .table-labels ul { display: contents; }
   #view-table button.label { width: auto; flex: none; white-space: nowrap; }
   #center { grid-area: 1 / 1; }
-  #right { grid-area: 3 / 1; width: auto; height: 40vh; }
+  #right, #left.sheet { grid-area: 3 / 1; width: auto; height: 38vh; margin-top: 8px; }
+  #right .close { display: block; }
+  /* With nothing selected it is only the button for a new vertex. */
+  #right.idle { height: auto; max-height: 54px; overflow: hidden; }
+  #right.idle:has(.notice) { max-height: 38vh; overflow: auto; }
+  #right.idle .help { display: none; }
   #view-schema { grid-template: minmax(0, 1fr) minmax(0, 1fr) / minmax(0, 1fr); gap: 8px; }
   #schema-split { display: none; }
 }
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+  #top { gap: 6px; }
+  #top .places { display: contents; }
+  #top .search { flex: 1 1 120px; min-width: 0; }
+  .search input { width: 0; }
+  #top .search kbd, #tabs, #canvas-tools kbd, #canvas-tools .sep, #canvas-tools button:disabled { display: none; }
+  #tab-pick, #more { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; min-height: 44px; }
+  #tab-pick { font-weight: 600; padding: 0 6px; }
+  #top #more { background: var(--panel); border-color: var(--line); width: 44px; font-size: 20px; line-height: 1; }
+  #top #more[aria-expanded=true] { background: var(--on); }
+  #top .watch, #top .actions { order: 1; }
+  #top .actions { flex: 1; flex-wrap: wrap; padding: 0 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  #top:has(#more[aria-expanded=false]) :is(.watch, .actions) { display: none; }
+  #top :is(.watch, .actions) :is(button, .switch) { min-height: 44px; }
+  #history-open { display: block; }
+  #viewbar { margin-bottom: 6px; padding: 4px 6px; gap: 6px; }
+  #viewbar > label, #view-sum { display: none; }
+  #ranges .long { display: none; } #ranges .brief { display: inline; }
+  #open-view { flex: 1 1 120px; min-width: 0; min-height: 40px; }
+  #ranges button { min-height: 38px; padding: 4px 9px; }
+  #about-view { width: 28px; height: 28px; margin: 0; }
+  #canvas-top { top: auto; bottom: 8px; flex-direction: column-reverse; }
+  #canvas-tools button, #canvas-tools .button { min-height: 44px; padding: 4px 13px; }
+  #busy:is(.done, .aside) { top: 10px; bottom: auto; }
+  #connect-note { top: 10px; }
+  #toasts { bottom: 74px; }
+  #right .row button { min-height: 40px; }
+  /* The pane is low, so what one selected it for comes first, and what else there is to do is one row. */
+  #right:not(.idle) { display: flex; flex-direction: column; }
+  #right > * { flex: none; order: 1; }
+  #right > :is(.close, .title, h2, .actions) { order: 0; }
+  #right > .id { order: 2; }
+  #right > .close { align-self: flex-end; margin: -8px -8px -32px 0; }
+  #right > :is(.title, h2) { padding-right: 36px; }
+  #right > .actions { flex-wrap: nowrap; overflow-x: auto; margin: 8px -12px 0; padding: 0 12px 4px; }
+  #right .actions + * + h3, #right .actions + h3 { margin-top: 6px; }
+  /* Next to an open pane there is no room for more than what it does not have. */
+  main:has(#right:not([hidden], .idle), #left.sheet) #canvas-tools :is(#expand, #connect, #share) { display: none; }
+  main:has(#right:not([hidden], .idle)) #canvas-tools :is(#relayout, #labels-toggle) { display: none; }
+  .labels select { width: 96px; }
+  #right li, summary { padding: 8px 0; }
+  .labels li { min-height: 40px; }
+}
+@media (max-height: 500px) and (pointer: coarse) {
+  main { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) auto; overflow: hidden; }
+  #right, #left.sheet { grid-area: 1 / 2 / 3; width: 300px; height: auto; margin: 0 0 0 8px; }
+  #right.idle { width: auto; align-self: start; }
+}
+/* Phones zoom in on a box with smaller text, and stay there. */
+@media (pointer: coarse) and (max-width: 900px) { input, select, textarea { font-size: 16px !important; } }
+
+/* The canvas and nothing around it, for a small frame in another page. */
+#open-full { display: none; }
+.canvas-only :is(#top, #viewbar, #dock, #left, #right, .rail, #relayout, #share, #canvas-tools #labels-toggle, .sep) { display: none; }
+.canvas-only main { padding: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+.canvas-only #center { grid-area: 1 / 1; }
+.canvas-only #view-graph { border-radius: 0; }
+.canvas-only #open-full { display: flex; align-items: center; }
 .schema-tools { display: flex; gap: 8px; flex-wrap: wrap; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 #view-schema .empty-graph { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 24px; }
