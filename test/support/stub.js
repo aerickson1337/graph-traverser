@@ -103,6 +103,7 @@ export function standIn({ vertices, edges, limit = 2000, hits = 50, neighbors = 
 export async function serve({ delay = () => 0, dress = (page) => page, ...options }) {
   const { graph, own, api } = standIn(options);
   const tag = (text) => `"${createHash('sha256').update(text).digest('hex').slice(0, 32)}"`;
+  const read = async (file) => { const data = await readFile(join(WEB, file)); return file === 'index.html' ? dress(String(data)) : data; };
   const forgets = (view) => Boolean(view?.startsWith('own:')) && !own.has(view);
   // Like internal/server: the whole graph comes with an ETag, and a request with
   // the one it has and ?wait=seconds is held until the graph differs from it.
@@ -143,7 +144,7 @@ export async function serve({ delay = () => 0, dress = (page) => page, ...option
       return;
     }
     const file = path === '/' ? 'index.html' : normalize(path).slice(1);
-    try { const data = await readFile(join(WEB, file)); send(200, TYPES[extname(file)] ?? 'text/plain', file === 'index.html' ? dress(String(data)) : data); } catch { send(404, 'text/plain', 'not found'); }
+    try { send(200, TYPES[extname(file)] ?? 'text/plain', await read(file)); } catch { send(404, 'text/plain', 'not found'); }
   });
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
   return { graph, own, port: server.address().port, close: () => { server.closeAllConnections(); server.close(); } };

@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -40,7 +41,8 @@ func ParseTheme(b []byte) (Theme, error) {
 	if dec.More() {
 		return out, errors.New("there is more after the theme")
 	}
-	return out, out.Check()
+	err := out.Check()
+	return out, err
 }
 
 // Check refuses what is not a color, and colors that cannot be read on each other.
@@ -71,7 +73,7 @@ type look struct {
 	// How much of the text's color is in the others: those on a panel, then those on the background.
 	raised, line, field, on, dim, grid, wire float64
 	// What always means the same, in a shade that can be read on the panel.
-	meanings []named
+	meanings []namedColor
 }
 
 type named struct{ name, value string }
@@ -79,16 +81,16 @@ type named struct{ name, value string }
 var looks = []look{{
 	name: "light", selector: ":root", own: Colors{"#eaeef5", "#ffffff", "#0f1b2f", "#ffb454"},
 	raised: .08, line: .17, field: .35, on: .17, dim: .7, grid: .05, wire: .42,
-	meanings: []named{{"added", "#0a7a45"}, {"changed", "#1561b8"}, {"danger", "#bf2a20"}, {"warn", "#8a5a00"}},
+	meanings: []namedColor{{"added", color{0x0a, 0x7a, 0x45}}, {"changed", color{0x15, 0x61, 0xb8}}, {"danger", color{0xbf, 0x2a, 0x20}}, {"warn", color{0x8a, 0x5a, 0x00}}},
 }, {
 	name: "dark", selector: ":root[data-theme=dark]", own: Colors{"#0d1420", "#131d2d", "#eaf0f7", "#ffb86b"},
 	raised: .05, line: .1, field: .19, on: .11, dim: .65, grid: .03, wire: .34,
-	meanings: []named{{"added", "#57e08f"}, {"changed", "#74b9ff"}, {"danger", "#ff8d8d"}, {"warn", "#ffd95a"}},
+	meanings: []namedColor{{"added", color{0x57, 0xe0, 0x8f}}, {"changed", color{0x74, 0xb9, 0xff}}, {"danger", color{0xff, 0x8d, 0x8d}}, {"warn", color{0xff, 0xd9, 0x5a}}},
 }}
 
 // css is what comes after style.css in the page, and is empty for the viewer's own colors.
 func (t *Theme) css() (string, error) {
-	var out strings.Builder
+	var out []string
 	for i, given := range []Colors{t.Light, t.Dark} {
 		if given == (Colors{}) {
 			continue
@@ -97,89 +99,115 @@ func (t *Theme) css() (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("the %s colors: %w", looks[i].name, err)
 		}
-		out.WriteString(looks[i].selector + "{")
+		out = append(out, looks[i].selector, "{")
 		for _, v := range vars {
-			out.WriteString("--" + v.name + ":" + v.value + ";")
+			out = append(out, "--", v.name, ":", v.value, ";")
 		}
-		out.WriteString("}")
+		out = append(out, "}")
 	}
 	for label, c := range t.Labels {
 		if _, err := parseColor(c); err != nil {
 			return "", fmt.Errorf("the label %q: %w", label, err)
 		}
 	}
-	return out.String(), nil
+	return strings.Join(out, ""), nil
 }
 
 func (l *look) vars(given Colors) ([]named, error) {
-	var c [4]color
-	for i, f := range []struct{ name, given, own string }{
-		{"background", given.Background, l.own.Background}, {"panel", given.Panel, l.own.Panel},
-		{"text", given.Text, l.own.Text}, {"accent", given.Accent, l.own.Accent},
-	} {
-		value := f.given
-		if value == "" {
-			value = f.own
-		}
-		var err error
-		if c[i], err = parseColor(value); err != nil {
-			return nil, fmt.Errorf("%s: %w", f.name, err)
-		}
+	c, err := l.complete(given)
+	if err != nil {
+		return nil, err
 	}
-	background, panel, text, accent := c[0], c[1], c[2], c[3]
-	for _, on := range []struct {
-		name string
-		color
-	}{{"background", background}, {"panel", panel}} {
-		if (text.light() > on.light()) != (l.name == "dark") {
-			return nil, fmt.Errorf("the text %s must be %s than the %s %s", text, map[string]string{"dark": "lighter", "light": "darker"}[l.name], on.name, on.color)
-		}
-		if got := contrast(text, on.color); got < readable {
-			return nil, fmt.Errorf("the text %s is hard to read on the %s %s: the contrast is %.1f, and has to be %.1f", text, on.name, on.color, got, readable)
+	for _, on := range []namedColor{{"background", c.background}, {"panel", c.panel}} {
+		if err := l.legible(c.text, on); err != nil {
+			return nil, err
 		}
 	}
 	accentInk := color{0x16, 0x10, 0x08}
-	if white := (color{255, 255, 255}); contrast(white, accent) > contrast(accentInk, accent) {
+	if white := (color{255, 255, 255}); contrast(white, c.accent) > contrast(accentInk, c.accent) {
 		accentInk = white
 	}
-	out := []named{{"accent", accent.String()}, {"accent-ink", accentInk.String()}}
-	if given.Background == "" && given.Panel == "" && given.Text == "" {
-		return out, nil // the rest fits together as it is
+	all := []namedColor{{"accent", c.accent}, {"accent-ink", accentInk}}
+	if given.Background != "" || given.Panel != "" || given.Text != "" { // or the rest fits together as it is
+		all = append(all, l.rest(c)...)
 	}
-	// Black and white give gray, but a dark blue and white give blue: what is between
-	// two colors has the tint of the darker one, or it would look washed out.
-	shade := func(from color, share float64) color {
-		dark, most := panel, 1.0
-		if l.name == "light" {
-			dark, most = text, .6
-		}
-		return from.mix(text, share).tinted(dark, min(most, 4*most*share))
-	}
-	raised := shade(panel, l.raised)
-	// Text is on each of these. What reads on the one closest to it reads on all.
-	places := []color{background, panel, raised, shade(panel, l.on)}
-	for _, v := range []struct {
-		name string
-		color
-	}{
-		{"canvas", background}, {"grid", shade(background, l.grid)}, {"wire", shade(background, l.wire)},
-		{"panel", panel}, {"raised", raised}, {"line", shade(panel, l.line)}, {"field", shade(panel, l.field)}, {"on", places[3]},
-		{"ink", text}, {"dim", shade(panel, l.dim).toward(text, places)},
-	} {
-		out = append(out, named{v.name, v.String()})
-	}
-	for _, m := range l.meanings {
-		own, err := parseColor(m.value)
-		if err != nil {
-			return nil, err
-		}
-		legible := own.toward(text, places[:3])
-		out = append(out, named{m.name, legible.String()})
-		if m.name == "warn" {
-			out = append(out, named{"notice", panel.mix(legible, .12).String()})
-		}
+	out := make([]named, len(all))
+	for i, v := range all {
+		out[i] = named{v.name, v.String()}
 	}
 	return out, nil
+}
+
+type namedColor struct {
+	name string
+	color
+}
+
+// four are Colors, read.
+type four struct{ background, panel, text, accent color }
+
+// complete reads the colors, with the viewer's own for those that are not given.
+func (l *look) complete(given Colors) (four, error) {
+	var c four
+	for _, f := range []struct {
+		name, given, own string
+		to               *color
+	}{
+		{"background", given.Background, l.own.Background, &c.background}, {"panel", given.Panel, l.own.Panel, &c.panel},
+		{"text", given.Text, l.own.Text, &c.text}, {"accent", given.Accent, l.own.Accent, &c.accent},
+	} {
+		var err error
+		if *f.to, err = parseColor(cmp.Or(f.given, f.own)); err != nil {
+			return c, fmt.Errorf("%s: %w", f.name, err)
+		}
+	}
+	return c, nil
+}
+
+// legible refuses text that is hard to read on a color, and dark text in the dark look.
+func (l *look) legible(text color, on namedColor) error {
+	dark := l.name == "dark"
+	if (text.light() > on.light()) != dark {
+		than := "darker"
+		if dark {
+			than = "lighter"
+		}
+		return fmt.Errorf("the text %s must be %s than the %s %s", text, than, on.name, on.color)
+	}
+	if got := contrast(text, on.color); got < readable {
+		return fmt.Errorf("the text %s is hard to read on the %s %s: the contrast is %.1f, and has to be %.1f", text, on.name, on.color, got, readable)
+	}
+	return nil
+}
+
+// rest makes the other colors of style.css from the background, the panel and the text.
+func (l *look) rest(c four) []namedColor {
+	raised, on := l.shade(c, c.panel, l.raised), l.shade(c, c.panel, l.on)
+	places := []color{c.background, c.panel, raised}
+	out := []namedColor{
+		{"canvas", c.background}, {"grid", l.shade(c, c.background, l.grid)}, {"wire", l.shade(c, c.background, l.wire)},
+		{"panel", c.panel}, {"raised", raised}, {"line", l.shade(c, c.panel, l.line)}, {"field", l.shade(c, c.panel, l.field)}, {"on", on},
+		{"ink", c.text}, {"dim", l.shade(c, c.panel, l.dim).toward(c.text, append(places, on))},
+	}
+	for _, m := range l.meanings {
+		legible := m.toward(c.text, places)
+		out = append(out, namedColor{m.name, legible})
+		if m.name == "warn" {
+			out = append(out, namedColor{"notice", c.panel.mix(legible, .12)})
+		}
+	}
+	return out
+}
+
+// shade is a color with a share of the text's in it. Black and white give gray, but a dark
+// blue and white give blue: what is between two colors has the tint of the darker one, or
+// it would look washed out.
+func (l *look) shade(c four, from color, share float64) color {
+	dark, most := c.panel, 1.0
+	if l.name == "light" {
+		dark, most = c.text, .6
+	}
+	return from.mix(c.text, share).tinted(dark, min(most, 4*most*share))
 }
 
 // dressed is the page with the theme in it, so that it is there before the first paint.

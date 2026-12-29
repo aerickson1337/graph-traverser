@@ -18,7 +18,7 @@ func TestParseTheme(t *testing.T) {
 		t.Fatalf("%+v, %v", theme, err)
 	}
 	for text, want := range map[string]string{
-		`{"dark": {"backgroud": "#000"}}`:                   "unknown field",
+		`{"dark": {"back": "#000"}}`:                        "unknown field",
 		`{} {}`:                                             "more after",
 		`{"dark": {"accent": "orange"}}`:                    `the dark colors: accent: "orange" is not a color`,
 		`{"dark": {"accent": "#12345"}}`:                    "is not a color",
@@ -51,8 +51,9 @@ func TestThemeIsReadable(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			_, block, _ := strings.Cut(css, "{")
 			vars := map[string]color{}
-			for _, v := range strings.Split(strings.Trim(css[strings.Index(css, "{"):], "{};"), ";") {
+			for v := range strings.SplitSeq(strings.Trim(block, "{};"), ";") {
 				key, value, _ := strings.Cut(strings.TrimPrefix(v, "--"), ":")
 				if vars[key], err = parseColor(value); err != nil {
 					t.Fatal(err)
@@ -61,7 +62,7 @@ func TestThemeIsReadable(t *testing.T) {
 			for text, places := range map[string]string{
 				"ink": "canvas panel raised", "dim": "canvas panel raised on", "added": "panel", "changed": "panel", "danger": "panel", "warn": "panel", "accent-ink": "accent",
 			} {
-				for _, on := range strings.Fields(places) {
+				for on := range strings.FieldsSeq(places) {
 					if got := contrast(vars[text], vars[on]); got < readable {
 						t.Errorf("%s %s on %s %s: %.2f", text, vars[text], on, vars[on], got)
 					}

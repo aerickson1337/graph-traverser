@@ -58,20 +58,24 @@ func newStatic(files fs.FS, theme *Theme) (static, error) {
 				return err
 			}
 		}
-		sum := sha256.Sum256(data)
-		a := &asset{plain: data, etag: `"` + base64.RawURLEncoding.EncodeToString(sum[:12]) + `"`, typ: typeOf(name), cache: askAgain}
-		if strings.HasPrefix(name, hashedDir) {
-			a.cache = forGood
-		}
-		if a.typ != "font/woff2" { // already compressed
-			if a.gzipped, err = gzipped(data); err != nil {
-				return err
-			}
-		}
-		s["/"+name] = a
-		return nil
+		s["/"+name], err = newAsset(name, data)
+		return err
 	})
 	return s, err
+}
+
+func newAsset(name string, data []byte) (*asset, error) {
+	sum := sha256.Sum256(data)
+	a := &asset{plain: data, etag: `"` + base64.RawURLEncoding.EncodeToString(sum[:12]) + `"`, typ: typeOf(name), cache: askAgain}
+	if strings.HasPrefix(name, hashedDir) {
+		a.cache = forGood
+	}
+	if a.typ == "font/woff2" { // already compressed
+		return a, nil
+	}
+	var err error
+	a.gzipped, err = gzipped(data)
+	return a, err
 }
 
 func typeOf(name string) string {
