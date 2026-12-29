@@ -90,5 +90,6 @@ export type View = 'graph' | 'table' | 'schema' | 'views';
 export interface Prefs {
   autoArrange: boolean;
   hideUnconnected: boolean;
+  arrangement: 'spread' | 'rings';
   labels: 'auto' | 'all' | 'none';
 }

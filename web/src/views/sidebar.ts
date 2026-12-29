@@ -1,4 +1,5 @@
 // The pane on the left: labels and layout.
+import { arrange } from '../graph/arrange.ts';
 import { emit, on, save, setPref, state } from '../model/state.ts';
 import { captions, styleOf } from '../model/look.ts';
 import { countLabels, keysFor } from '../model/catalog.ts';
@@ -35,6 +36,7 @@ function labelRow(kind: 'v' | 'e', [label, count]: [string, number]) {
 const prefRow = (name: 'autoArrange' | 'hideUnconnected', text: string, title: string) => h('label', { class: 'label pref', title },
   h('input', { type: 'checkbox', checked: state.prefs[name], onchange: (ev) => setPref(name, ev.currentTarget.checked) }), text);
 
+const ARRANGEMENTS: [Prefs['arrangement'], string][] = [['spread', 'Spread'], ['rings', 'Rings']];
 const LABELS: [Prefs['labels'], string][] = [['auto', 'Auto'], ['all', 'All'], ['none', 'On hover']];
 
 function render() {
@@ -50,6 +52,9 @@ function render() {
     ...savedSearches(),
     ...checks(),
     h('h3', {}, 'Layout'),
+    h('label', { class: 'label pref', title: 'Rings has the selected vertex in the middle, what it is joined to around it, and what those are joined to around them' }, 'Arrange as',
+      h('select', { onchange: (ev) => { ev.currentTarget.blur(); setPref('arrangement', ev.currentTarget.value as Prefs['arrangement']); void arrange(); } },
+        ARRANGEMENTS.map(([v, text]) => h('option', { value: v, selected: state.prefs.arrangement === v }, text)))),
     prefRow('autoArrange', 'Auto-arrange', 'Arrange again whenever vertices or edges come or go'),
     prefRow('hideUnconnected', 'Hide unconnected', 'Hide vertices that have no visible edge to another vertex'),
     h('label', { class: 'label pref', title: 'Auto writes as many as fit, best connected first. More appear as you zoom in.' }, 'Labels',

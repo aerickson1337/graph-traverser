@@ -65,6 +65,9 @@ The **Labels** menu, under **Layout**, decides which vertices show a caption:
 ## Arrange the picture again
 
 - Press ++a++, or click **Arrange**, to lay out what the canvas shows again.
+- For **Arrange as**, choose **Rings** to see how far everything is from one vertex. Select
+  the vertex first, or click **Arrange** after you select another. A graph in which most
+  vertices are joined to each other stays a knot in rings too.
 - Select **Auto-arrange** to arrange again each time vertices or edges come or go.
 - Press ++f++, or click **Fit**, to fit everything into the canvas.
 

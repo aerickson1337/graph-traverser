@@ -40,7 +40,7 @@ Marker 6. Shown in the Graph tab. **‹** on its edge folds it to a narrow strip
 | **Vertices**, **Edges** | Each label, with a checkbox to show or hide it, its colour and shape, and its count. A vertex label also has a menu of what to write under its vertices: **auto**, `(label)`, `(id)`, or one of its properties. |
 | **Saved searches** | Searches you saved, with their counts. Click one to show its matches. **×** forgets it. Shown when there is one. |
 | **Mixed types** | Properties stored with more than one type, such as **⚠ order.total double on 37, string on 3**. Click one to select the elements with the less common type. Shown when there is one. |
-| **Layout** | **Auto-arrange**: arrange again when elements come or go. **Hide unconnected**: hide vertices without a visible edge. **Labels**: which vertices show a caption: **Auto**, **All** or **On hover**. |
+| **Layout** | **Arrange as**: **Spread** keeps what is joined close together. **Rings** has the selected vertex in the middle, what it is joined to around it, and so on. **Auto-arrange**: arrange again when elements come or go. **Hide unconnected**: hide vertices without a visible edge. **Labels**: which vertices show a caption: **Auto**, **All** or **On hover**. |
 
 ## The canvas
 
@@ -66,7 +66,7 @@ Marker 7. Each tool shows its key.
 |---|---|---|
 | **Expand** | ++e++ | Adds the neighbours of the selected vertex. |
 | **Connect** | ++c++ | Starts an edge from the selected vertex. |
-| **Arrange** | ++a++ | Lays out the canvas again. |
+| **Arrange** | ++a++ | Lays out the canvas again. With **Rings**, the selected vertex goes to the middle. |
 | **Fit** | ++f++ | Fits everything into the canvas. |
 | **Back** | ++b++ | Shows what the canvas showed before, one step at a time. |
 | **Reset** | ++s++ | Undoes what you narrowed, hid or added. The canvas shows the whole graph again, or what the open view gives. |

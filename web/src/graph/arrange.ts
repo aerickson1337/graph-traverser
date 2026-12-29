@@ -1,6 +1,7 @@
 // Gives everything a place, with the layout running in a worker.
 import type cytoscape from 'cytoscape';
-import { state } from '../model/state.ts';
+import { state, vKey } from '../model/state.ts';
+import { latest } from '../model/steps.ts';
 import { $, messageOf, plural, toast } from '../lib/dom.ts';
 import { aside, busy } from './busy.ts';
 import { fitted, fly, inside, land } from './camera.ts';
@@ -8,6 +9,7 @@ import { connecting } from './connect.ts';
 import { calm, cy, reveal, visibleOnScreen } from './engine.ts';
 import { places } from './place.ts';
 import { remember } from './memory.ts';
+import { rings } from './rings.ts';
 import { HUGE, LARGE, type LayoutAnswer, type LayoutRequest } from './layout.ts';
 import type { Point } from '../model/types.ts';
 
@@ -73,6 +75,19 @@ export function arrangeSoon() {
 /** Something else decides about the places now. */
 export const notSoon = () => { clearTimeout(soon); };
 
+const MOST_IN_RINGS = 1500; // vertices. Beyond that the rings are too wide to read
+
+/** The vertex that rings go around: the selected one, else the one that was gone into, else the one with the most edges. */
+function middleOfRings() {
+  const chosen = cy.nodes(':selected');
+  if (chosen.length === 1) return chosen.first();
+  const step = latest();
+  const into = step?.how === 'id' && typeof step.what !== 'string' && step.what[0] ? cy.getElementById(vKey(step.what[0])) : null;
+  return into?.nonempty() ? into : cy.nodes().max((n) => n.degree(false)).ele;
+}
+
+const joins = () => cy.edges().map((e): [string, string] => [e.data('source') as string, e.data('target') as string]);
+
 /** Lays the graph out. keep starts from where things are, so they move less. */
 export async function arrange({ keep = false } = {}) {
   notSoon();
@@ -85,6 +100,15 @@ export async function arrange({ keep = false } = {}) {
   narrowed = Boolean(state.visible);
   const count = cy.nodes().length;
   const blank = $('#canvas').classList.contains('blank');
+  if (state.prefs.arrangement === 'rings' && count <= MOST_IN_RINGS) { // done in no time, so right here
+    stop();
+    settle(rings(cy.nodes().map((n) => n.id()), joins(), middleOfRings().id()), blank);
+    if (!state.visible) unfinished = false;
+    reveal();
+    busy(null);
+    keepNow();
+    return;
+  }
   const saying = `Arranging ${plural(count, 'vertex', 'vertices')}…`;
   // Small graphs are done before a spinner would be of any use.
   if (!$('#busy').hidden || cy.elements().length > LARGE) busy(saying);
@@ -93,7 +117,7 @@ export async function arrange({ keep = false } = {}) {
   const nodes = cy.nodes().map((n) => ({ id: n.id(), ...n.position(), w: roomy ? Math.max(26, String(n.data('text')).length * 6.2) : 26, h: roomy ? 46 : 26 }));
   let points: Map<string, Point> | undefined;
   try {
-    points = await ask({ nodes, edges: cy.edges().map((e) => [e.data('source') as string, e.data('target') as string]), keep }, (rough) => {
+    points = await ask({ nodes, edges: joins(), keep }, (rough) => {
       settle(rough, blank);
       reveal();
       refining = true;

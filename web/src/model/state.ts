@@ -18,7 +18,7 @@ export const save = (k: string, v: unknown) => localStorage.setItem(stored(k), J
 /** Whether the page is the canvas and nothing around it, for a small frame: ?show=canvas. It takes away, and never gives. */
 export const canvasOnly = new URLSearchParams(location.search).get('show') === 'canvas';
 
-const DEFAULTS: Prefs = { autoArrange: false, hideUnconnected: false, labels: 'auto' };
+const DEFAULTS: Prefs = { autoArrange: false, hideUnconnected: false, arrangement: 'spread', labels: 'auto' };
 
 /** The view that is open, by name, with "*" for the first one there is, and how far back it looks. mine is for one saved in this browser. */
 export interface Open { view: string; range: string | null; mine?: boolean }

@@ -177,3 +177,22 @@ phone('a phone on its side has the pane beside the graph', { width: 750, height:
   expect(pane.x).toBeGreaterThan(canvas.x + canvas.width);
   expect(pane.y + pane.height).toBeLessThanOrEqual(342);
 });
+
+/* rings */
+
+ui('the graph can be arranged in rings around what is selected', star(60), async (app) => {
+  const far = async (from, names) => { const all = await app.nodes(); const at = (n) => all.find((x) => x.name === n).at; return names.map((n) => Math.round(Math.hypot(at(n).x - at(from).x, at(n).y - at(from).y))); };
+  await app.choose('n1');
+  await app.sidebar.getByLabel('Arrange as').selectOption('Rings');
+  await app.settled();
+  const near = ['n2', 'n5', 'n7'];
+  expect(new Set(await far('n1', near)).size, 'its neighbors are all as far from it').toBe(1);
+  expect((await far('n1', ['n20']))[0]).toBeGreaterThan((await far('n1', near))[0]);
+  await app.choose('n4');
+  await app.page.keyboard.press('a');
+  await app.settled();
+  expect(new Set(await far('n4', ['n1', 'n24', 'n30'])).size, 'Arrange puts what is selected now in the middle').toBe(1);
+  await app.page.reload();
+  await app.settled();
+  await expect(app.sidebar.getByLabel('Arrange as'), 'it is remembered').toHaveValue('rings');
+});
