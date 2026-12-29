@@ -66,6 +66,7 @@ nav = [
       { "Share it on your network" = "how-to/share-lan.md" },
       { "Put a demo on the internet" = "how-to/public-demo.md" },
       { "Show it inside another page" = "how-to/frame.md" },
+      { "Give it the colors of your site" = "how-to/colors.md" },
     ] },
     { "Embed in Go" = [
       { "Give each user their own permissions" = "how-to/embed-permissions.md" },

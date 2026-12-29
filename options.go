@@ -65,6 +65,7 @@ func parseOptions(args []string) (*options, error) {
 	hosts := fl.String("allow-host", "", "comma-separated domain `names` the viewer may be reached under; IPs and localhost always work")
 	frames := fl.String("frame-ancestors", "", "space-separated `pages` that may show the viewer in a frame, as 'self' or https://admin.example.com (default: none)")
 	hide := fl.String("hide", "", "comma-separated `parts` of the viewer to leave out: table, schema, history, export, address (default: none)")
+	theme := fl.String("theme", "", "JSON `file` with the colors of the viewer and of labels (default: its own)")
 	showVersion := fl.Bool("version", false, "print the version")
 
 	if err := fromEnvironment(fl); err != nil {
@@ -90,7 +91,7 @@ func parseOptions(args []string) (*options, error) {
 	if err := opt.check(); err != nil {
 		return nil, err
 	}
-	if err := opt.read(*views, *caption, *frames, *hide); err != nil {
+	if err := opt.read(*views, *caption, *frames, *hide, *theme); err != nil {
 		return nil, err
 	}
 	var err error
@@ -122,7 +123,7 @@ func connectionFlags(fl *flag.FlagSet, db *gremlin.Config) {
 }
 
 // read takes in the flags that say more than one thing.
-func (opt *options) read(views, caption, frames, hide string) (err error) {
+func (opt *options) read(views, caption, frames, hide, theme string) (err error) {
 	if opt.server.Views, err = readViews(views); err != nil {
 		return fmt.Errorf("-views: %w", err)
 	}
@@ -135,6 +136,15 @@ func (opt *options) read(views, caption, frames, hide string) (err error) {
 	opt.server.Hide = splitList(hide)
 	if err := server.CheckParts(nil, opt.server.Hide); err != nil {
 		return fmt.Errorf("-hide: %w", err)
+	}
+	if theme != "" {
+		b, err := os.ReadFile(theme)
+		if err == nil {
+			opt.server.Theme, err = server.ParseTheme(b)
+		}
+		if err != nil {
+			return fmt.Errorf("-theme: %w", err)
+		}
 	}
 	return nil
 }

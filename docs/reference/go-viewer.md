@@ -30,6 +30,8 @@ type Policy interface { Allow(r *http.Request, a Action) bool }
 type PolicyFunc func(r *http.Request, a Action) bool
 type Action string
 type Part string
+type Theme struct { Light, Dark Colors; Labels map[string]string }
+type Colors struct { Background, Panel, Text, Accent string }
 ```
 
 ## Options
@@ -55,6 +57,7 @@ field is the careful choice: no console, and every change allowed unless `ReadOn
 | `Logger` | `*slog.Logger` | `slog.Default()` | Gets what goes wrong, such as a database that cannot be reached. |
 | `FrameAncestors` | `[]string` | none | Pages that may show the viewer in a frame, as Content Security Policy sources, one in each item: `"'self'"` or `"https://admin.example.com"`. |
 | `Show`, `Hide` | `[]Part` | none | Parts of the page to show or hide, other than the usual ones. See [Parts of the page](#parts). |
+| `Theme` | `Theme` | the viewer's own | The colors of the page and of labels. With only `Light` or only `Dark`, the viewer is always that. See [Give it the colors of your site](../how-to/colors.md). |
 
 A dashboard on another site that frames the viewer also needs your login cookie to be
 `SameSite=None` and `Secure`. Else the browser leaves the cookie out of requests from the
@@ -200,6 +203,7 @@ func New(o Options) (*Viewer, error)
     | A source in `FrameAncestors` is empty, or has a space, a tab, a line break, `;`, `,` or a quote, other than `'self'` | `viewer: Options.FrameAncestors: frame ancestor ...` |
     | `Views` has a view without a name, or with a mistake that its text shows | `viewer: Options.Views: ...` |
     | `Show` or `Hide` has an unknown part, or both have the same one | `viewer: Options.Show and Options.Hide: ...` |
+    | `Theme` has something that is not a color, or text that is hard to read | `viewer: Options.Theme: ...` |
     | `Caption` has a part such as `airport=` | `viewer: Options.Caption: ...` |
 
 Check the error at startup. The package has no sentinel errors to compare with.

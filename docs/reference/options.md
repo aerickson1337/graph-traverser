@@ -42,6 +42,7 @@ capitals, with `_` for `-`.
 | `-allow-host` | `GRAPH_TRAVERSER_ALLOW_HOST` | none | Domain names that the viewer may be reached under, separated by commas. See [Host names](#host-names). |
 | `-frame-ancestors` | `GRAPH_TRAVERSER_FRAME_ANCESTORS` | none | Pages that may show the viewer in a frame, separated by spaces. See [Frames](#frames). |
 | `-hide` | `GRAPH_TRAVERSER_HIDE` | none | Parts of the page to leave out, separated by commas. See [Hidden parts](#hidden-parts). |
+| `-theme` | `GRAPH_TRAVERSER_THEME` | the viewer's own | A JSON file with the colors of the page and of labels. See [Give it the colors of your site](../how-to/colors.md). |
 | `-version` | none | | Print the version and exit. A binary from `go install` prints the release, and one from `go build` in a clone a version that names the commit. |
 
 One variable has no flag:

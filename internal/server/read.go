@@ -20,10 +20,13 @@ func (s *server) info(w http.ResponseWriter, r *http.Request) {
 		shown = ""
 	}
 	out := Info{
-		Hidden: s.hidden(r),
-		URL:    shown, Source: s.Source, ReadOnly: !s.may(r, ActionEdit), Console: s.Console,
+		Hidden: s.hidden(r), Colors: s.Theme.Labels,
+		URL: shown, Source: s.Source, ReadOnly: !s.may(r, ActionEdit), Console: s.Console,
 		Import: s.may(r, ActionImport), Generate: s.may(r, ActionGenerate),
 		Limit: s.Limit, Views: append([]graph.View{}, s.Views...), Neighbors: neighborRows, Version: s.Version, Connected: true, Caption: s.Caption,
+	}
+	if out.Colors == nil {
+		out.Colors = map[string]string{}
 	}
 	if out.Caption.Keys == nil {
 		out.Caption = Caption{Keys: []string{}, ByLabel: map[string]string{}}

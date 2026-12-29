@@ -441,6 +441,19 @@ func TestViews(t *testing.T) {
 }
 
 // Show and Hide reach the server, and a mistake in them is found at the start.
+func TestTheme(t *testing.T) {
+	srv := mounted(t, viewer.Options{URL: nowhere, Theme: viewer.Theme{Dark: viewer.Colors{Accent: "#f47230"}, Labels: map[string]string{"order": "#4c9bf5"}}})
+	if _, body := get(t, srv.URL+"/tools/graph/", ""); !strings.Contains(body, `data-only="dark"`) || !strings.Contains(body, "--accent:#f47230;") {
+		t.Errorf("the page has no theme: %.600s", body)
+	}
+	if _, body := get(t, srv.URL+"/tools/graph/api/info", ""); !strings.Contains(body, `"colors":{"order":"#4c9bf5"}`) {
+		t.Errorf("info: %s", body)
+	}
+	if _, err := viewer.New(viewer.Options{URL: nowhere, Theme: viewer.Theme{Light: viewer.Colors{Text: "#ffffff"}}}); err == nil || !strings.HasPrefix(err.Error(), "viewer: Options.Theme: the light colors") {
+		t.Errorf("white on white: %v", err)
+	}
+}
+
 func TestParts(t *testing.T) {
 	srv := mounted(t, viewer.Options{URL: nowhere, ReadOnly: true, Show: []viewer.Part{viewer.PartExport}, Hide: []viewer.Part{viewer.PartSchema}})
 	_, body := get(t, srv.URL+"/tools/graph/api/info", "")

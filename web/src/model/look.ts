@@ -14,6 +14,15 @@ const SHAPES = ['ellipse', 'round-rectangle', 'diamond', 'hexagon', 'triangle'] 
 // Labels keep their look for good: a label that comes or goes must not repaint the rest.
 const labelOrder = saved<string[]>('labels', []);
 
+const rgb = (hex: string) => (hex.length === 4 ? [...hex.slice(1)].map((d) => d + d) : hex.slice(1).match(/../g) ?? []).map((x) => parseInt(x, 16));
+const alike = (a: string, b: string) => { const other = rgb(b); return Math.hypot(...rgb(a).map((x, i) => x - (other[i] ?? 0))) < 70; };
+
+/** The colors for labels that have none of their own: not those that look like one that is given to a label. */
+export function free(all: readonly string[], given: string[]): readonly string[] {
+  const left = all.filter((c) => !given.some((g) => alike(c, g)));
+  return left.length ? left : all;
+}
+
 export function styleOf(label: string): { color: string; shape: Shape } {
   let i = labelOrder.indexOf(label);
   if (i < 0) {
@@ -21,7 +30,9 @@ export function styleOf(label: string): { color: string; shape: Shape } {
     save('labels', labelOrder);
   }
   const theme = document.documentElement.dataset['theme'] === 'dark' ? 'dark' : 'light';
-  return { color: COLORS[theme][i % COLORS[theme].length] ?? 'gray', shape: SHAPES[i % SHAPES.length] ?? 'ellipse' };
+  const given = state.info.colors;
+  const colors = free(COLORS[theme], Object.values(given));
+  return { color: (Object.hasOwn(given, label) ? given[label] : colors[i % colors.length]) ?? 'gray', shape: SHAPES[i % SHAPES.length] ?? 'ellipse' };
 }
 
 /**

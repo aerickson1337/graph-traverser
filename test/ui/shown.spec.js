@@ -149,8 +149,8 @@ phone('on a phone the pane leaves the graph as large as it was, and gives it all
 
 phone('a double tap goes into a vertex, also where the pane opens', { width: 390, height: 664 }, { ...people(), info: EMBEDDED }, async (app) => {
   const lowest = (await app.nodes()).sort((a, b) => b.y - a.y)[0].name;
-  await tap(app, lowest);
-  await tap(app, lowest);
+  const at = await app.spot(lowest);
+  await Promise.all([1, 2].map(() => app.page.touchscreen.tap(...at))); // with nothing between them that takes time
   await expect(app.page.locator('#back'), 'there is a step to go back').toBeVisible();
   await expect(app.title()).toHaveText(lowest);
 });

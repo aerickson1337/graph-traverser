@@ -41,6 +41,8 @@ type Config struct {
 	Show, Hide []string
 	// Embedded is for a viewer inside another program, whose users are not the ones who run the database.
 	Embedded bool
+	// Theme has the colors of the viewer, for who wants others than its own.
+	Theme Theme
 }
 
 // The actions that Config.Allow is asked about. Reading is not one: whoever
@@ -91,7 +93,7 @@ func (v *Viewer) Wait() { v.watch.wait() }
 
 // New returns the viewer's HTTP handler.
 func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
-	assets, err := newStatic(cfg.Assets)
+	assets, err := newStatic(cfg.Assets, &cfg.Theme)
 	if err != nil {
 		return nil, err
 	}

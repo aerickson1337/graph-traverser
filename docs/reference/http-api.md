@@ -77,6 +77,7 @@ Each value is `{"t": type, "v": value}`. Scalars travel as text next to their ty
 |---|---|---|
 | `url` | string | The Gremlin URL, without a user, a password or a query. Empty if the address is hidden. |
 | `hidden` | list | The parts of the page that this request does not get: `table`, `schema`, `history`, `export`, `address`. See [Hidden parts](options.md#hidden-parts). |
+| `colors` | object | The [colors of labels](../how-to/colors.md), from label to color. Empty if none has one of its own. |
 | `source` | string | The traversal source |
 | `readOnly` | bool | `true` if this request may not edit |
 | `console` | `"groovy"`, `"traversals"` or `"off"` | What the console runs for this request. `off` if it may not use the console. |

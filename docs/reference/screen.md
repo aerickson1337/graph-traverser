@@ -25,7 +25,7 @@ page names each region and each control. The numbers match the picture.
 | 5 | **Console** | Opens or closes the Gremlin console. Key: ++grave++. Not shown when the console is off. |
 | | **Import** | Loads a GraphSON file into the graph. Shown only to users who may import. |
 | | **Export** | Downloads the whole graph as a GraphSON file. Not shown when it is [hidden](options.md#hidden-parts). |
-| | **◐** | Switches between the light and the dark theme. |
+| | **◐** | Switches between the light and the dark theme. Not shown when the viewer has [only one](../how-to/colors.md). |
 
 A red banner under the top bar appears when the database cannot be reached. It says
 **Cannot read the graph at** and the address, and the viewer tries again every few

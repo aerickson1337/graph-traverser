@@ -62,7 +62,7 @@ export function standIn({ vertices, edges, limit = 2000, hits = 50, neighbors = 
   };
   const api = {
     export: () => ({ vertices: graph.vertices, edges: graph.edges }),
-    info: () => ({ connected: true, limit, neighbors, views, readOnly: false, import: true, generate: true, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', hidden: [], console: 'groovy', source: 'g', ...info }),
+    info: () => ({ connected: true, limit, neighbors, views, readOnly: false, import: true, generate: true, caption: { keys: ['name'], byLabel: {} }, transactions: false, url: 'ws://stand-in:8182/gremlin', version: 'test', hidden: [], colors: {}, console: 'groovy', source: 'g', ...info }),
     graph: (asked) => (viewed(asked) ? some(viewed(asked)) : some(graph.vertices.slice(0, limit).map((v) => v.id), graph.vertices.length > limit)),
     subgraph: ({ ids = [], expand, ...asked }) => {
       const around = expand ? [...new Map(graph.edges.filter((e) => [key(e.out), key(e.in)].includes(key(expand))).flatMap((e) => [e.out, e.in]).filter((id) => key(id) !== key(expand)).map((id) => [key(id), id])).values()] : [];
@@ -100,7 +100,7 @@ export function standIn({ vertices, edges, limit = 2000, hits = 50, neighbors = 
 }
 
 /** delay is called with each request's path and body, and says how many milliseconds to hold it up. */
-export async function serve({ delay = () => 0, ...options }) {
+export async function serve({ delay = () => 0, dress = (page) => page, ...options }) {
   const { graph, own, api } = standIn(options);
   const tag = (text) => `"${createHash('sha256').update(text).digest('hex').slice(0, 32)}"`;
   const forgets = (view) => Boolean(view?.startsWith('own:')) && !own.has(view);
@@ -143,7 +143,7 @@ export async function serve({ delay = () => 0, ...options }) {
       return;
     }
     const file = path === '/' ? 'index.html' : normalize(path).slice(1);
-    try { send(200, TYPES[extname(file)] ?? 'text/plain', await readFile(join(WEB, file))); } catch { send(404, 'text/plain', 'not found'); }
+    try { const data = await readFile(join(WEB, file)); send(200, TYPES[extname(file)] ?? 'text/plain', file === 'index.html' ? dress(String(data)) : data); } catch { send(404, 'text/plain', 'not found'); }
   });
   await new Promise((r) => { server.listen(0, '127.0.0.1', r); });
   return { graph, own, port: server.address().port, close: () => { server.closeAllConnections(); server.close(); } };

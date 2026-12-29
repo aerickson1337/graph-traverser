@@ -116,6 +116,8 @@ export interface Info {
   version: string;
   /** the parts that this user does not get */
   hidden: ('table' | 'schema' | 'history' | 'export' | 'address')[];
+  /** of vertices, by label, for the labels that have one of their own */
+  colors: Record<string, string>;
   connected: boolean;
   transactions: boolean;
   /** why it is not connected */

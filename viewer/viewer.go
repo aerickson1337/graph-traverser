@@ -28,6 +28,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/http"
 	"runtime/debug"
 	"sync"
@@ -97,6 +98,34 @@ type Options struct {
 	// To hide a part keeps the page simple, and no secrets: except for PartExport
 	// and PartAddress, its data can still be asked for.
 	Show, Hide []Part
+	// Theme gives the viewer the colors of your site; its own if empty.
+	Theme Theme
+}
+
+// Theme has the colors of the viewer; see [Options.Theme].
+//
+// If your site has one look, set only Light or only Dark: the viewer is then always
+// that. If you set both or neither, each user has what their system asks for, and can
+// switch.
+type Theme struct {
+	Light, Dark Colors
+	// Labels are the colors of vertices, by label, such as "order": "#1f74d1". Other
+	// labels keep one of the viewer's own.
+	Labels map[string]string
+}
+
+// Colors are the four that the viewer makes its others from, each such as "#1f74d1".
+// What is empty stays the viewer's own. [New] refuses text that is hard to read on
+// Background or Panel.
+type Colors struct {
+	Background string // behind the graph
+	Panel      string // of the bars, panes and dialogs
+	Text       string
+	Accent     string // of the main button of a place, and of what is chosen
+}
+
+func (t Theme) forServer() server.Theme {
+	return server.Theme{Light: server.Colors(t.Light), Dark: server.Colors(t.Dark), Labels: maps.Clone(t.Labels)}
 }
 
 // Part is a part of the viewer; see [Options.Show] and [Options.Hide].
@@ -209,7 +238,7 @@ func New(o Options) (*Viewer, error) {
 		Assets: web.Dist(), GremlinURL: o.URL, Source: o.TraversalSource,
 		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Views: views, Version: version(),
 		Caption: caption, Logger: o.Logger, FrameAncestors: o.FrameAncestors,
-		Show: names(o.Show), Hide: names(o.Hide), Embedded: true,
+		Show: names(o.Show), Hide: names(o.Hide), Embedded: true, Theme: o.Theme.forServer(),
 		// Any host name: the login in front keeps a DNS-rebinding page out (see
 		// the package doc). The program's check is for a viewer with no login.
 		AllowedHosts: []string{"*"},
@@ -255,6 +284,10 @@ func (o *Options) check() error {
 	}
 	if err := server.CheckParts(names(o.Show), names(o.Hide)); err != nil {
 		return fmt.Errorf("viewer: Options.Show and Options.Hide: %w", err)
+	}
+	theme := o.Theme.forServer()
+	if err := theme.Check(); err != nil {
+		return fmt.Errorf("viewer: Options.Theme: %w", err)
 	}
 	o.TraversalSource = cmp.Or(o.TraversalSource, "g")
 	o.Timeout = cmp.Or(o.Timeout, 30*time.Second)

@@ -381,6 +381,7 @@ dialog p { margin: 8px 0 12px; overflow-wrap: anywhere; }
 
 /* The canvas and nothing around it, for a small frame in another page. */
 #open-full { display: none; }
+[data-only] #theme { display: none; } /* the site has one look */
 .canvas-only :is(#top, #viewbar, #dock, #left, #right, .rail, #relayout, #share, #canvas-tools #labels-toggle, .sep) { display: none; }
 .canvas-only main { padding: 0; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .canvas-only #center { grid-area: 1 / 1; }

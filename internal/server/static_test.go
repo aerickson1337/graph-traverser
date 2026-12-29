@@ -19,7 +19,7 @@ func TestStatic(t *testing.T) {
 		"assets/font.woff2":  {Data: []byte(strings.Repeat("w", 1000))},
 		"icon.svg":           {Data: []byte("<svg/>")},
 		"deep/dir/notes.txt": {Data: []byte("x")},
-	})
+	}, &Theme{})
 	if err != nil {
 		t.Fatal(err)
 	}

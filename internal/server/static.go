@@ -43,7 +43,7 @@ type asset struct {
 // gzips each one once, at the start.
 type static map[string]*asset
 
-func newStatic(files fs.FS) (static, error) {
+func newStatic(files fs.FS, theme *Theme) (static, error) {
 	s := static{}
 	err := fs.WalkDir(files, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -52,6 +52,11 @@ func newStatic(files fs.FS) (static, error) {
 		data, err := fs.ReadFile(files, name)
 		if err != nil {
 			return err
+		}
+		if name == "index.html" {
+			if data, err = theme.dressed(data); err != nil {
+				return err
+			}
 		}
 		sum := sha256.Sum256(data)
 		a := &asset{plain: data, etag: `"` + base64.RawURLEncoding.EncodeToString(sum[:12]) + `"`, typ: typeOf(name), cache: askAgain}

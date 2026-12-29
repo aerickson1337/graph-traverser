@@ -141,6 +141,7 @@ new tab. **Expand**, **Back** and **Reset** show once there is a use for them.
 
 ## Related
 
+- [Give it the colors of your site](colors.md)
 - [Put the viewer inside your Go service](../tutorials/embed-in-go.md)
 - [Give each user their own permissions](embed-permissions.md)
 - [Go package viewer](../reference/go-viewer.md)

@@ -129,6 +129,22 @@ func TestHideOption(t *testing.T) {
 	}
 }
 
+func TestThemeOption(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "theme.json")
+	for text, want := range map[string]string{`{"dark": {"accent": "#f47230"}}`: "", `{"dark": {"accent": "orange"}}`: "-theme: the dark colors: accent: "} {
+		if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		opt, err := parseOptions([]string{"-theme", file})
+		if want == "" && (err != nil || opt.server.Theme.Dark.Accent != "#f47230") || want != "" && (err == nil || !strings.HasPrefix(err.Error(), want)) {
+			t.Errorf("%s: %v", text, err)
+		}
+	}
+	if _, err := parseOptions([]string{"-theme", file + "x"}); err == nil || !strings.HasPrefix(err.Error(), "-theme: open ") {
+		t.Errorf("no such file: %v", err)
+	}
+}
+
 func TestHealthAddress(t *testing.T) {
 	for listen, want := range map[string]string{
 		"127.0.0.1:8183":    "127.0.0.1:8183",

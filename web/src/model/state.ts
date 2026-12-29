@@ -24,7 +24,7 @@ const DEFAULTS: Prefs = { autoArrange: false, hideUnconnected: false, arrangemen
 export interface Open { view: string; range: string | null; mine?: boolean }
 
 export const state = {
-  info: { url: '', source: 'g', readOnly: false, console: 'off', import: false, generate: false, caption: { keys: [], byLabel: {} }, views: [], limit: 0, neighbors: 0, version: '', hidden: ['export'], connected: false, transactions: false } as api.Info,
+  info: { url: '', source: 'g', readOnly: false, console: 'off', import: false, generate: false, caption: { keys: [], byLabel: {} }, views: [], limit: 0, neighbors: 0, version: '', hidden: ['export'], colors: {}, connected: false, transactions: false } as api.Info,
   vertices: new Map<VKey, Vertex>(),
   edges: new Map<EKey, Edge>(),
   loaded: false,
