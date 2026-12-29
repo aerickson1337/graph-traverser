@@ -2,11 +2,14 @@ package graphson
 
 import (
 	"bytes"
+	"encoding/json"
 	"io"
+	"math"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aerickson1337/graph-traverser/internal/graph"
 	"github.com/aerickson1337/graph-traverser/internal/graphtest"
@@ -79,5 +82,35 @@ func TestReadRejects(t *testing.T) {
 		if _, err := Read(strings.NewReader(in)); err == nil {
 			t.Errorf("%s was accepted", name)
 		}
+	}
+}
+
+func TestReadValues(t *testing.T) {
+	deep := func(depth int) string {
+		return strings.Repeat(`{"@type":"g:List","@value":[`, depth) + `1` + strings.Repeat(`]}`, depth)
+	}
+	for raw, want := range map[string]any{
+		`"a\u00e9"`: "aé", `true`: true, `false`: false, `null`: nil, `12`: int64(12), `1.5`: 1.5, `[1,"x",[true]]`: []any{int64(1), "x", []any{true}},
+		`{"@type":"g:Int32","@value":3}`:                               int32(3),
+		`{"@value":3,"@type":"g:Int32"}`:                               int32(3),
+		`{"@type":"g:Double","@value":"NaN"}`:                          math.NaN(),
+		`{"@type":"g:List","@value":[{"@type":"g:Int32","@value":3}]}`: []any{int32(3)},
+		`{"@type":"g:Map","@value":["k",[1]]}`:                         map[any]any{"k": []any{int64(1)}},
+		`{"@type":"g:Date","@value":5}`:                                time.UnixMilli(5).UTC(),
+	} {
+		if got, err := fromGraphSON(json.RawMessage(raw)); err != nil || !graph.Same(got, want) {
+			t.Errorf("%s: got %#v, %v", raw, got, err)
+		}
+	}
+	for _, raw := range []string{
+		`{}`, `{"a":1}`, `{"@type":"g:List"}`, `{"@type":"g:List","@value":1}`, `{"@type":"g:Int32","@value":[1]}`, `{"@type":"g:Int32"}`,
+		`{"@type":"g:Int32","@value":{"@type":"g:Int32","@value":1}}`, `{"@type":"g:Map","@value":["k"]}`, `{"@type":"g:Vertex","@value":{}}`, deep(4000),
+	} {
+		if got, err := fromGraphSON(json.RawMessage(raw)); err == nil {
+			t.Errorf("%.80s was accepted as %#v", raw, got)
+		}
+	}
+	if _, err := fromGraphSON(json.RawMessage(deep(50))); err != nil {
+		t.Errorf("50 lists: %v", err)
 	}
 }

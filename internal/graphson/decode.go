@@ -1,43 +1,44 @@
 package graphson
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/aerickson1337/graph-traverser/internal/graph"
 )
 
 func fromGraphSON(raw json.RawMessage) (any, error) {
-	raw = bytes.TrimSpace(raw)
-	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) {
+	if len(raw) == 0 {
 		return nil, nil //nolint:nilnil // null is a value here
 	}
-	switch raw[0] {
-	case '"':
-		return unquote(raw)
-	case 't', 'f':
-		return raw[0] == 't', nil
-	case '{':
-		return fromTyped(raw)
-	case '[':
-		return fromItems(raw)
+	n, err := graph.ReadNode(raw, "@type", "@value")
+	if err != nil {
+		return nil, err
 	}
-	// An untyped number, as in GraphSON 1.0.
-	if n, err := strconv.ParseInt(string(raw), 10, 64); err == nil {
-		return n, nil
-	}
-	return graph.ParseScalar("double", string(raw))
+	return fromNode(&n)
 }
 
-func unquote(raw json.RawMessage) (string, error) {
-	var s string
-	err := json.Unmarshal(raw, &s)
-	return s, err
+func fromNode(n *graph.Node) (any, error) {
+	switch {
+	case n.Typed:
+		return fromTyped(n)
+	case n.Kind == graph.String:
+		return n.Text, nil
+	case n.Kind == graph.List:
+		return fromItems(n)
+	case n.Kind == graph.Null:
+		return nil, nil //nolint:nilnil // null is a value here
+	case n.Text == "true", n.Text == "false":
+		return n.Text == "true", nil
+	}
+	// An untyped number, as in GraphSON 1.0.
+	if i, err := strconv.ParseInt(n.Text, 10, 64); err == nil {
+		return i, nil
+	}
+	return graph.ParseScalar("double", n.Text)
 }
 
 // scalarTypes maps GraphSON's names to those of parseScalar.
@@ -47,59 +48,47 @@ var scalarTypes = map[string]string{
 	"gx:BigDecimal": "bigdecimal", "g:UUID": "uuid", "gx:ByteBuffer": "bytes",
 }
 
-func fromTyped(raw json.RawMessage) (any, error) {
-	var t struct {
-		Type  string          `json:"@type"`
-		Value json.RawMessage `json:"@value"`
-	}
-	if err := json.Unmarshal(raw, &t); err != nil {
-		return nil, err
-	}
-	switch t.Type {
+func fromTyped(n *graph.Node) (any, error) {
+	switch n.Type {
 	case "":
 		return nil, errors.New("found a JSON object where a GraphSON value was expected")
 	case "g:List":
-		return fromItems(t.Value)
+		return fromItems(n)
 	case "g:Set":
-		items, err := fromItems(t.Value)
+		items, err := fromItems(n)
 		return graph.NewSet(items...), err
 	case "g:Map":
-		items, err := fromItems(t.Value)
+		items, err := fromItems(n)
 		if err != nil {
 			return nil, err
 		}
 		return graph.ToMap(items)
 	}
-	return fromTypedScalar(t.Type, t.Value)
+	return fromTypedScalar(n)
 }
 
-func fromTypedScalar(kind string, raw json.RawMessage) (any, error) {
-	text := string(raw)
-	if strings.HasPrefix(text, `"`) {
-		var err error
-		if text, err = unquote(raw); err != nil {
-			return nil, err
-		}
-	}
-	if kind == "g:Date" || kind == "g:Timestamp" {
-		ms, err := strconv.ParseInt(text, 10, 64)
+func fromTypedScalar(n *graph.Node) (any, error) {
+	name, ok := scalarTypes[n.Type]
+	isDate := n.Type == "g:Date" || n.Type == "g:Timestamp"
+	switch {
+	case !ok && !isDate:
+		return nil, fmt.Errorf("GraphSON type %s is not supported", n.Type)
+	case n.Kind != graph.String && n.Kind != graph.Literal:
+		return nil, fmt.Errorf("bad %s value", n.Type)
+	case isDate:
+		ms, err := strconv.ParseInt(n.Text, 10, 64)
 		return time.UnixMilli(ms).UTC(), err
 	}
-	name, ok := scalarTypes[kind]
-	if !ok {
-		return nil, fmt.Errorf("GraphSON type %s is not supported", kind)
-	}
-	return graph.ParseScalar(name, text)
+	return graph.ParseScalar(name, n.Text)
 }
 
-func fromItems(raw json.RawMessage) ([]any, error) {
-	var items []json.RawMessage
-	if err := json.Unmarshal(raw, &items); err != nil {
-		return nil, err
+func fromItems(n *graph.Node) ([]any, error) {
+	if n.Kind != graph.List && n.Kind != graph.Null {
+		return nil, fmt.Errorf("bad %s value", n.Type)
 	}
-	out := make([]any, len(items))
-	for i, item := range items {
-		v, err := fromGraphSON(item)
+	out := make([]any, len(n.Items))
+	for i := range n.Items {
+		v, err := fromNode(&n.Items[i])
 		if err != nil {
 			return nil, err
 		}

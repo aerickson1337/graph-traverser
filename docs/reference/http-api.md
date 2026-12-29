@@ -71,6 +71,9 @@ Each value is `{"t": type, "v": value}`. Scalars travel as text next to their ty
 `long` keeps all its digits. The types are those of [Property types](types.md), and
 `vertex`, `edge`, `property` and `path` for results of those kinds.
 
+Lists, sets and maps can be inside each other, to about 100 lists or 66 maps. The viewer
+refuses a request with more.
+
 ## /api/info {#api-info}
 
 | Field | Type | Means |

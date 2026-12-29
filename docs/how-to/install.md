@@ -20,7 +20,7 @@ installed next to it.
 
 - For a binary: a 64-bit Linux, macOS or Windows, on amd64 or arm64.
 - For the image: Docker, on linux/amd64 or linux/arm64.
-- For `go install` and the source: Go 1.26 or newer. You do not need Node: the built UI
+- For `go install` and the source: Go 1.27 or newer. You do not need Node: the built UI
   is part of the repository.
 
 ## A binary from a release
@@ -281,7 +281,7 @@ No output means the files are the same.
 | `grep` prints nothing, and the check says it has no lines | `VERSION` or `ARCH` does not match a file of the release. | Compare the names with the list on the release page. |
 | macOS refuses to open the binary | It came through a browser, and the binary is not signed with an Apple developer ID. | Use `curl` as in the steps, or run `xattr -d com.apple.quarantine graph-traverser`. |
 | `command not found: graph-traverser` | The binary is not in a directory of your `PATH`. | Start it with its full path, or add `$(go env GOPATH)/bin` to `PATH`. |
-| `go install` says that it requires a newer Go | Your Go is older than 1.26, and cannot fetch a newer toolchain. | Install Go 1.26 or newer. |
+| `go install` says that it requires a newer Go | Your Go is older than 1.27, and cannot fetch a newer toolchain. | Install Go 1.27 or newer. |
 | `-version` prints `dev` | The binary was built without the repository's history, such as from an archive of the source. | Use `make build` in a clone, or a release. |
 | The page shows a hollow red ring and **Cannot read the graph at …** | The viewer runs, but cannot reach the Gremlin server. | Follow [Connect to your Gremlin server](connect.md). |
 

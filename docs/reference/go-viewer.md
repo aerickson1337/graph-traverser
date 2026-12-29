@@ -8,7 +8,7 @@ The Go API of package `viewer`, which serves the whole viewer, UI and API, as an
 import "github.com/aerickson1337/graph-traverser/viewer"
 ```
 
-The package needs Go 1.26 or later.
+The package needs Go 1.27 or later.
 
 !!! warning "The API may change before 1.0"
     The version of graph-traverser is below 1.0. The API of this package may still

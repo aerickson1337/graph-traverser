@@ -17,7 +17,7 @@ itself does not depend on the AWS SDK.
 
 ## Before you start
 
-- Go 1.26 or newer, and git.
+- Go 1.27 or newer, and git.
 - A machine that can reach the cluster's endpoint on its port, `8182` by default.
   A Neptune cluster is usually reachable only from inside its VPC. So that is often a
   machine in the same VPC, or one with a tunnel to it.

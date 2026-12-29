@@ -124,7 +124,7 @@ forgets the keys after 5 minutes, and looks again when a query fails.
 |---|---|
 | Release binaries | Linux, macOS and Windows, each on `amd64` and `arm64`. Each binary has the UI inside, and needs no other file. |
 | Docker image `ghcr.io/aerickson1337/graph-traverser` | `linux/amd64` and `linux/arm64` |
-| Go package `viewer` | Go 1.26 or later |
+| Go package `viewer` | Go 1.27 or later |
 
 ## Related
 

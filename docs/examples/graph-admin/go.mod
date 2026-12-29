@@ -2,7 +2,7 @@
 // of its own, built against this checkout: make docs-check builds and vets it.
 module example.com/graph-admin
 
-go 1.26.0
+go 1.27.0
 
 require github.com/aerickson1337/graph-traverser v0.0.0
 

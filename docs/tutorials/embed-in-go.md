@@ -28,7 +28,7 @@ service.
 
 You need:
 
-- Go 1.26 or newer.
+- Go 1.27 or newer.
 - Docker, for the Gremlin Server.
 - The shop's data from the previous tutorial: [shop.json](../assets/files/shop.json).
 

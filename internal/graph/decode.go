@@ -8,42 +8,44 @@ import (
 
 // Decode is the inverse of Encode for every type a property or an id can hold.
 func Decode(raw json.RawMessage) (any, error) {
-	var head struct {
-		T string          `json:"t"`
-		V json.RawMessage `json:"v"`
-	}
-	if err := json.Unmarshal(raw, &head); err != nil {
+	n, err := ReadNode(raw, "t", "v")
+	if err != nil {
 		return nil, fmt.Errorf("bad value: %w", err)
 	}
-	switch head.T {
+	return n.decode()
+}
+
+func (n *Node) decode() (any, error) {
+	if !n.Typed {
+		return nil, errors.New("bad value: it does not say its type")
+	}
+	switch n.Type {
 	case "list":
-		return decodeItems(head.V)
+		return n.decodeItems()
 	case "set":
-		items, err := decodeItems(head.V)
+		items, err := n.decodeItems()
 		return NewSet(items...), err
 	case "map":
-		return decodeMap(head.V)
+		return n.decodeMap()
 	case "null":
 		return nil, nil //nolint:nilnil // null is a value here
 	}
-	var s string
-	if err := json.Unmarshal(head.V, &s); err != nil {
-		return nil, fmt.Errorf("bad %s value", head.T)
+	if n.Kind != String && n.Kind != Null {
+		return nil, fmt.Errorf("bad %s value", n.Type)
 	}
-	if head.T == other {
-		return Opaque{s}, nil // so that an edit can leave it alone
+	if n.Type == other {
+		return Opaque{n.Text}, nil // so that an edit can leave it alone
 	}
-	return ParseScalar(head.T, s)
+	return ParseScalar(n.Type, n.Text)
 }
 
-func decodeItems(raw json.RawMessage) ([]any, error) {
-	var items []json.RawMessage
-	if err := json.Unmarshal(raw, &items); err != nil {
-		return nil, fmt.Errorf("bad list: %w", err)
+func (n *Node) decodeItems() ([]any, error) {
+	if n.Kind != List && n.Kind != Null {
+		return nil, fmt.Errorf("bad %s", n.Type)
 	}
-	out := make([]any, len(items))
-	for i, item := range items {
-		v, err := Decode(item)
+	out := make([]any, len(n.Items))
+	for i := range n.Items {
+		v, err := n.Items[i].decode()
 		if err != nil {
 			return nil, err
 		}
@@ -52,15 +54,18 @@ func decodeItems(raw json.RawMessage) ([]any, error) {
 	return out, nil
 }
 
-func decodeMap(raw json.RawMessage) (any, error) {
-	var pairs [][2]json.RawMessage
-	if err := json.Unmarshal(raw, &pairs); err != nil {
-		return nil, fmt.Errorf("bad map: %w", err)
+func (n *Node) decodeMap() (any, error) {
+	if n.Kind != List && n.Kind != Null {
+		return nil, errors.New("bad map")
 	}
-	flat := make([]any, 0, 2*len(pairs))
-	for _, p := range pairs {
-		for _, side := range p {
-			v, err := Decode(side)
+	flat := make([]any, 0, 2*len(n.Items))
+	for i := range n.Items {
+		pair := &n.Items[i]
+		if pair.Typed || len(pair.Items) != 2 {
+			return nil, errors.New("bad map: it must be a list of pairs")
+		}
+		for j := range pair.Items {
+			v, err := pair.Items[j].decode()
 			if err != nil {
 				return nil, err
 			}
