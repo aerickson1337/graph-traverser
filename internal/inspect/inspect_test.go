@@ -127,7 +127,7 @@ func TestNear(t *testing.T) {
 		t.Fatalf("got %+v", asked)
 	}
 	found := func(name string) *graph.Found {
-		return &graph.Found{Elements: graph.Elements{Vertices: []*graph.Vertex{{ID: int64(2), Label: "customer", Props: []graph.Prop{{Key: "name", Value: name}}}}}}
+		return &graph.Found{Vertices: []*graph.Vertex{{ID: int64(2), Label: "customer", Props: []graph.Prop{{Key: "name", Value: name}}}}}
 	}
 	for name, want := range map[string]string{"Ada Fox": "", "Ada Foxglove": "", "ada fox ": `no name is exactly "Ada Fox", but customer 2 has "ada fox "`} {
 		if got := Near(asked[0], found(name)); got != want {

@@ -428,7 +428,7 @@ func TestViewsShareReads(t *testing.T) {
 		return graph.Origin{At: time.Now().Add(-time.Duration(days)*24*time.Hour + time.Hour), Vertices: []string{graph.Key(id)}}
 	}
 	view := &graph.View{Name: "Orders", Ranges: []string{"1d", "7d", "30d"}}
-	s := &server{Config: Config{Console: ConsoleTraversals}}
+	s := &server{Console: ConsoleTraversals}
 	s.watch = newWatchers([]graph.View{*view, {Name: "All", Whole: true}}, func(context.Context) (any, error) { return "whole", nil }, func(_ *graph.View, own bool) readView {
 		return func(_ context.Context, back time.Duration) (*graph.Reading, error) {
 			if own {
@@ -479,7 +479,7 @@ func TestViewsShareReads(t *testing.T) {
 
 // TestOwnViews checks who may bring a view of their own, and that those no one looks at make room.
 func TestOwnViews(t *testing.T) {
-	s := &server{Config: Config{Console: ConsoleGroovy}}
+	s := &server{Console: ConsoleGroovy}
 	s.watch = newWatchers(graph.WholeGraph(), nil, func(*graph.View, bool) readView { return nil })
 	send := func(body string) int {
 		w := httptest.NewRecorder()

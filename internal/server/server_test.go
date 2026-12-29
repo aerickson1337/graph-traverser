@@ -151,7 +151,7 @@ func TestFailuresAreJSON(t *testing.T) {
 }
 
 func TestStatusOfFailures(t *testing.T) {
-	s := &server{Config: Config{Logger: slog.New(slog.DiscardHandler)}}
+	s := &server{Logger: slog.New(slog.DiscardHandler)}
 	for want, err := range map[int]error{
 		503: gremlin.ErrBusy, 504: fmt.Errorf("%w after 35s", gremlin.ErrTimeout), 422: errors.New("no such step"), 404: gremlin.ErrNotFound,
 	} {

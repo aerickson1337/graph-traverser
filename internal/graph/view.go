@@ -170,7 +170,7 @@ func (r *Reading) Cut(since time.Time) *Snapshot {
 		}
 		recent[r.Origins[n].Edge] = true
 	}
-	out := &Snapshot{EdgesCut: r.All.EdgesCut, Elements: Elements{Vertices: []*Vertex{}, Edges: []*Edge{}}}
+	out := &Snapshot{EdgesCut: r.All.EdgesCut, Vertices: []*Vertex{}, Edges: []*Edge{}}
 	if !r.Left.Before(since) { // what did not fit is missing here too
 		out.Truncated, out.Since = r.All.Truncated, r.All.Since
 	}
