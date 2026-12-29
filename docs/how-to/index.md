@@ -49,7 +49,7 @@ you do not yet, start with [Explore your first graph](../tutorials/first-look.md
 <a class="gt-card" href="share-lan/"><span class="gt-card__title">Share it on your network</span><span class="gt-card__text">For a team on a network you trust, and what to lock down first.</span></a>
 <a class="gt-card" href="public-demo/"><span class="gt-card__title">Put a demo on the internet</span><span class="gt-card__text">The example graphs behind a password, with TLS.</span></a>
 <a class="gt-card" href="frame/"><span class="gt-card__title">Show it inside another page</span><span class="gt-card__text">The viewer in a frame of your dashboard.</span></a>
-<a class="gt-card" href="colors/"><span class="gt-card__title">Give it the colors of your site</span><span class="gt-card__text">Four colors, and one for each label.</span></a>
+<a class="gt-card" href="colors/"><span class="gt-card__title">Give it the colors of your site</span><span class="gt-card__text">Four colors, one for each label, and your name and logo.</span></a>
 </div>
 
 ## Embed in Go

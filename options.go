@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"flag"
 	"fmt"
@@ -66,6 +67,8 @@ func parseOptions(args []string) (*options, error) {
 	frames := fl.String("frame-ancestors", "", "space-separated `pages` that may show the viewer in a frame, as 'self' or https://admin.example.com (default: none)")
 	hide := fl.String("hide", "", "comma-separated `parts` of the viewer to leave out: table, schema, history, export, address (default: none)")
 	theme := fl.String("theme", "", "JSON `file` with the colors of the viewer and of labels (default: its own)")
+	fl.StringVar(&opt.server.Brand.Title, "title", "", "`name` at the start of the bar and of the browser's tab, such as that of your site (default: the address)")
+	logo := fl.String("logo", "", "image `file` to show before -title: SVG, PNG, JPEG, WebP or GIF")
 	showVersion := fl.Bool("version", false, "print the version")
 
 	if err := fromEnvironment(fl); err != nil {
@@ -91,7 +94,7 @@ func parseOptions(args []string) (*options, error) {
 	if err := opt.check(); err != nil {
 		return nil, err
 	}
-	if err := opt.read(*views, *caption, *frames, *hide, *theme); err != nil {
+	if err := cmp.Or(opt.read(*views, *caption, *frames, *hide), opt.dress(*theme, *logo)); err != nil {
 		return nil, err
 	}
 	var err error
@@ -123,7 +126,7 @@ func connectionFlags(fl *flag.FlagSet, db *gremlin.Config) {
 }
 
 // read takes in the flags that say more than one thing.
-func (opt *options) read(views, caption, frames, hide, theme string) (err error) {
+func (opt *options) read(views, caption, frames, hide string) (err error) {
 	if opt.server.Views, err = readViews(views); err != nil {
 		return fmt.Errorf("-views: %w", err)
 	}
@@ -137,6 +140,11 @@ func (opt *options) read(views, caption, frames, hide, theme string) (err error)
 	if err := server.CheckParts(nil, opt.server.Hide); err != nil {
 		return fmt.Errorf("-hide: %w", err)
 	}
+	return nil
+}
+
+// dress takes in the files that give the viewer the look of a site.
+func (opt *options) dress(theme, logo string) error {
 	if theme != "" {
 		b, err := os.ReadFile(theme)
 		if err == nil {
@@ -144,6 +152,16 @@ func (opt *options) read(views, caption, frames, hide, theme string) (err error)
 		}
 		if err != nil {
 			return fmt.Errorf("-theme: %w", err)
+		}
+	}
+	if logo != "" {
+		b, err := os.ReadFile(logo)
+		if err == nil {
+			opt.server.Brand.Logo = b
+			err = opt.server.Brand.Check()
+		}
+		if err != nil {
+			return fmt.Errorf("-logo: %w", err)
 		}
 	}
 	return nil

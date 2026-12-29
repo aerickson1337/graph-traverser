@@ -43,6 +43,8 @@ type Config struct {
 	Embedded bool
 	// Theme has the colors of the viewer, for who wants others than its own.
 	Theme Theme
+	// Brand has the name and the logo of the site that the viewer is part of.
+	Brand Brand
 }
 
 // The actions that Config.Allow is asked about. Reading is not one: whoever
@@ -93,7 +95,7 @@ func (v *Viewer) Wait() { v.watch.wait() }
 
 // New returns the viewer's HTTP handler.
 func New(db *gremlin.DB, cfg Config) (*Viewer, error) {
-	assets, err := newStatic(cfg.Assets, &cfg.Theme)
+	assets, err := newStatic(cfg.Assets, &cfg.Theme, &cfg.Brand)
 	if err != nil {
 		return nil, err
 	}

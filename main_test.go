@@ -145,6 +145,24 @@ func TestThemeOption(t *testing.T) {
 	}
 }
 
+func TestTitleOptions(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "logo.svg")
+	if err := os.WriteFile(file, []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if opt, err := parseOptions([]string{"-title", "Ripple", "-logo", file}); err != nil || opt.server.Brand.Title != "Ripple" || len(opt.server.Brand.Logo) == 0 {
+		t.Errorf("got %v", err)
+	}
+	for want, args := range map[string][]string{
+		"-logo: a logo needs a title": {"-logo", file},
+		"-logo: open ":                {"-title", "Ripple", "-logo", file + "x"},
+	} {
+		if _, err := parseOptions(args); err == nil || !strings.HasPrefix(err.Error(), want) {
+			t.Errorf("%q: %v", args, err)
+		}
+	}
+}
+
 func TestHealthAddress(t *testing.T) {
 	for listen, want := range map[string]string{
 		"127.0.0.1:8183":    "127.0.0.1:8183",

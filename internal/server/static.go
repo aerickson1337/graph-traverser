@@ -43,7 +43,7 @@ type asset struct {
 // gzips each one once, at the start.
 type static map[string]*asset
 
-func newStatic(files fs.FS, theme *Theme) (static, error) {
+func newStatic(files fs.FS, theme *Theme, brand *Brand) (static, error) {
 	s := static{}
 	err := fs.WalkDir(files, ".", func(name string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -55,6 +55,9 @@ func newStatic(files fs.FS, theme *Theme) (static, error) {
 		}
 		if name == "index.html" {
 			if data, err = theme.dressed(data); err != nil {
+				return err
+			}
+			if data, err = brand.dressed(data); err != nil {
 				return err
 			}
 		}

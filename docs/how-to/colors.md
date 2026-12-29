@@ -1,12 +1,13 @@
 ---
-description: Give the viewer the background, text and accent color of your own site, and labels colors of their own, with -theme or Options.Theme.
+description: Give the viewer the colors, the name and the logo of your own site, and labels colors of their own, with -theme, -title and -logo or the Go options.
 ---
 
 # Give it the colors of your site
 
 Use this guide when the viewer is part of a site with colors of its own. You give at most
 four colors, and the viewer makes the others from them, such as those of lines, fields and
-quiet text. You can also give each label of vertices a color.
+quiet text. You can also give each label of vertices a color, and put your name and logo at
+the start of the top bar.
 
 ## Set the colors
 
@@ -77,6 +78,33 @@ A label with a color has it in light and in dark. Take one that shows on both ba
 The other labels keep a color of the viewer, but none that looks like one of yours. The
 shape of a label does not change.
 
+## Add your name and logo {#name}
+
+=== "The program"
+
+    ```sh
+    graph-traverser -url ws://localhost:8182/gremlin -title "My shop" -logo logo.svg
+    ```
+
+=== "Your Go program"
+
+    ```go
+    //go:embed logo.svg
+    var logo []byte
+
+    v, err := viewer.New(viewer.Options{
+    	URL:   "ws://localhost:8182/gremlin",
+    	Title: "My shop",
+    	Logo:  logo,
+    })
+    ```
+
+They are at the start of the top bar, and in the browser tab. The logo is optional. It can
+be SVG, PNG, JPEG, WebP or GIF, of at most 100 KB, and is shown 20 pixels high.
+
+Without a title, the top bar starts with the address of the database. Where the address is
+[hidden](../reference/options.md#hidden-parts), it starts with the name of the viewer.
+
 ## Check the result
 
 Open the viewer, and select a vertex. The bars, the panes and the graph have your colors.
@@ -92,6 +120,8 @@ of the W3C ask for the same contrast, 4.5.
 | `"orange" is not a color such as #1f74d1` | Write the color as `#` and 6 digits, or 3. Names and `rgb()` do not work. |
 | `the text ... must be lighter than the panel ...` | Those are light colors under `dark`. Move them to `light`. |
 | `the text ... is hard to read on the ...` | Make the text lighter or darker, away from the color behind it. |
+| `a logo needs a title next to it` | Set the title too. |
+| `the logo needs xmlns=...` | Add `xmlns="http://www.w3.org/2000/svg"` to the `<svg>` tag of the file. |
 | the old colors | Reload the page. |
 
 ## Related

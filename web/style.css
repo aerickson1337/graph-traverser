@@ -61,6 +61,14 @@ ul.plain, ul.labels, ul.past, #hits { list-style: none; margin: 0; padding: 0; }
 #top .card { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; }
 .conn { display: flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; min-width: 0; max-width: 220px; }
 .conn .url { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* As wide as the left pane, so that the search begins where the graph does. */
+#top .watch { min-width: 232px; gap: 7px; }
+#top #refresh { padding: 4px; }
+#brand, .watch .conn { flex: 1 1 auto; }
+#brand { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 220px; font-weight: 600; }
+#brand:has(+ .conn[hidden]) { width: 0; } /* it grows to what is left, and a long name is cut */
+#brand img { height: 20px; max-width: 80px; flex: none; }
+#brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--added); flex: none; }
 .down .dot { background: none; border: 2px solid var(--danger); }
 .tag { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
@@ -312,6 +320,9 @@ dialog p { margin: 8px 0 12px; overflow-wrap: anywhere; }
 @media (max-width: 900px), (max-height: 500px) and (pointer: coarse) {
   main { grid-template: minmax(240px, 1fr) max-content auto / minmax(0, 1fr); overflow-y: auto; } /* on a low window the panes scroll, and the graph keeps some room */
   .rail, #left:not(.sheet), main:has(#left.sheet) #right { display: none; }
+  #top .watch { min-width: 0; } /* there is no pane to be as wide as */
+  #brand:not(.own) { display: none; }
+  #brand:has(+ .conn[hidden]) { width: auto; }
   #canvas-tools #labels-toggle { display: flex; }
   #view-table { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   #view-table .table-labels { border-right: 0; border-bottom: 1px solid var(--line); display: flex; gap: 4px; overflow-x: auto; padding: 6px; }

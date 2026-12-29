@@ -454,6 +454,17 @@ func TestTheme(t *testing.T) {
 	}
 }
 
+func TestTitle(t *testing.T) {
+	logo := []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`)
+	srv := mounted(t, viewer.Options{URL: nowhere, Title: "Ripple", Logo: logo})
+	if _, body := get(t, srv.URL+"/tools/graph/", ""); !strings.Contains(body, "<title>Ripple</title>") || !strings.Contains(body, `<img src="data:image/svg+xml;base64,`) {
+		t.Errorf("the page has no title: %.600s", body)
+	}
+	if _, err := viewer.New(viewer.Options{URL: nowhere, Logo: logo}); err == nil || !strings.HasPrefix(err.Error(), "viewer: Options.Logo: ") {
+		t.Errorf("a logo alone: %v", err)
+	}
+}
+
 func TestParts(t *testing.T) {
 	srv := mounted(t, viewer.Options{URL: nowhere, ReadOnly: true, Show: []viewer.Part{viewer.PartExport}, Hide: []viewer.Part{viewer.PartSchema}})
 	_, body := get(t, srv.URL+"/tools/graph/api/info", "")

@@ -100,6 +100,13 @@ type Options struct {
 	Show, Hide []Part
 	// Theme gives the viewer the colors of your site; its own if empty.
 	Theme Theme
+	// Title is the name at the start of the bar, and of the browser's tab, such as that
+	// of your site. If empty, it is "graph-traverser", and only there if the address of
+	// the database is not.
+	Title string
+	// Logo is an image to show before Title: SVG, PNG, JPEG, WebP or GIF, of at most
+	// 100 KB. It is also the icon of the browser's tab.
+	Logo []byte
 }
 
 // Theme has the colors of the viewer; see [Options.Theme].
@@ -239,6 +246,7 @@ func New(o Options) (*Viewer, error) {
 		ReadOnly: o.ReadOnly, Console: string(o.Console), Limit: o.Limit, Views: views, Version: version(),
 		Caption: caption, Logger: o.Logger, FrameAncestors: o.FrameAncestors,
 		Show: names(o.Show), Hide: names(o.Hide), Embedded: true, Theme: o.Theme.forServer(),
+		Brand: server.Brand{Title: o.Title, Logo: o.Logo},
 		// Any host name: the login in front keeps a DNS-rebinding page out (see
 		// the package doc). The program's check is for a viewer with no login.
 		AllowedHosts: []string{"*"},
@@ -288,6 +296,10 @@ func (o *Options) check() error {
 	theme := o.Theme.forServer()
 	if err := theme.Check(); err != nil {
 		return fmt.Errorf("viewer: Options.Theme: %w", err)
+	}
+	brand := server.Brand{Title: o.Title, Logo: o.Logo}
+	if err := brand.Check(); err != nil {
+		return fmt.Errorf("viewer: Options.Logo: %w", err)
 	}
 	o.TraversalSource = cmp.Or(o.TraversalSource, "g")
 	o.Timeout = cmp.Or(o.Timeout, 30*time.Second)

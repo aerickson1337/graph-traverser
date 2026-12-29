@@ -58,6 +58,8 @@ field is the careful choice: no console, and every change allowed unless `ReadOn
 | `FrameAncestors` | `[]string` | none | Pages that may show the viewer in a frame, as Content Security Policy sources, one in each item: `"'self'"` or `"https://admin.example.com"`. |
 | `Show`, `Hide` | `[]Part` | none | Parts of the page to show or hide, other than the usual ones. See [Parts of the page](#parts). |
 | `Theme` | `Theme` | the viewer's own | The colors of the page and of labels. With only `Light` or only `Dark`, the viewer is always that. See [Give it the colors of your site](../how-to/colors.md). |
+| `Title` | `string` | none | A name for the start of the top bar and the browser tab. See [Add your name and logo](../how-to/colors.md#name). |
+| `Logo` | `[]byte` | none | An image to show before `Title`: SVG, PNG, JPEG, WebP or GIF, of at most 100 KB. |
 
 A dashboard on another site that frames the viewer also needs your login cookie to be
 `SameSite=None` and `Secure`. Else the browser leaves the cookie out of requests from the
@@ -204,6 +206,7 @@ func New(o Options) (*Viewer, error)
     | `Views` has a view without a name, or with a mistake that its text shows | `viewer: Options.Views: ...` |
     | `Show` or `Hide` has an unknown part, or both have the same one | `viewer: Options.Show and Options.Hide: ...` |
     | `Theme` has something that is not a color, or text that is hard to read | `viewer: Options.Theme: ...` |
+    | `Logo` is not an image, is too large, or has no `Title` | `viewer: Options.Logo: ...` |
     | `Caption` has a part such as `airport=` | `viewer: Options.Caption: ...` |
 
 Check the error at startup. The package has no sentinel errors to compare with.

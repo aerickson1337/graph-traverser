@@ -1,4 +1,4 @@
-// The connection in the corner, and the banner when there is none.
+// The name and the connection in the corner, and the banner when there is none.
 import { introduced, shows, state } from '../model/state.ts';
 import { ApiError } from '../lib/api.ts';
 import { $, h } from '../lib/dom.ts';
@@ -9,7 +9,9 @@ export function status() {
   $('#conn').replaceChildren(h('span', { class: 'dot' }), h('span', { class: 'url', title: info.url }, info.source !== 'g' && `${info.source} · `,
     info.url.replace(/^wss?:\/\//, '').replace(/\/gremlin$/, '') || 'connecting'),
   info.readOnly ? h('span', { class: 'tag' }, 'read-only') : '');
-  $('#conn').hidden = introduced() && !shows('address'); // the banner says when there is none
+  const address = !introduced() || shows('address');
+  $('#conn').hidden = !address; // the banner says when there is no connection
+  $('#brand').hidden = address && !$('#brand').matches('.own'); // the name of the viewer takes the place of the address
   const b = $('#banner');
   b.hidden = !error;
   if (error) {

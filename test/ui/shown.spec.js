@@ -52,6 +52,42 @@ ui('hidden parts are not there', { ...people(), info: { hidden: ['table', 'schem
   await expect(app.dialog).not.toContainText('Schema tab');
 });
 
+/** Where the search begins, and where the graph does. */
+const starts = (app) => app.page.evaluate(() => ['#top .search', '#center'].map((q) => document.querySelector(q).getBoundingClientRect().left));
+
+ui('without the address, the name of the viewer keeps the search above the graph', { ...people(), info: EMBEDDED }, async (app) => {
+  await expect(app.page.locator('#brand')).toHaveText('graph-traverser');
+  await app.page.locator('#auto').uncheck();
+  await expect(app.page.locator('#refresh')).toBeVisible();
+  const [search, graph] = await starts(app);
+  expect(search).toBe(graph);
+  expect(await app.page.locator('#brand span').evaluate((e) => e.scrollWidth <= e.clientWidth), 'the whole name can be read').toBe(true);
+  await app.page.setViewportSize({ width: 390, height: 664 });
+  await app.page.locator('#more').click();
+  await expect(app.page.locator('#auto')).toBeVisible();
+  await expect(app.page.locator('#brand'), 'there is no room to keep').toBeHidden();
+});
+
+ui('with the address, the name of the viewer is not there', people(), async (app) => {
+  await expect(app.page.locator('#conn')).toBeVisible();
+  await expect(app.page.locator('#brand')).toBeHidden();
+});
+
+const named = (page) => page.replace('<div id="brand">', '<div id="brand" class="own">').replace('<span>graph-traverser</span>', '<span>The graph of a site with a long name</span>');
+
+ui('the name of a site is there with the address too', { ...people(), dress: named }, async (app) => {
+  await expect(app.page.locator('#conn')).toBeVisible();
+  await expect(app.page.locator('#brand')).toBeVisible();
+});
+
+ui('a long name leaves the search above the graph, and is there on a phone', { ...people(), info: EMBEDDED, dress: named }, async (app) => {
+  const [search, graph] = await starts(app);
+  expect(search).toBe(graph);
+  await app.page.setViewportSize({ width: 390, height: 664 });
+  await app.page.locator('#more').click();
+  await expect(app.page.locator('#brand')).toBeVisible();
+});
+
 ui('a single tab is no choice', { ...people(), info: { ...EMBEDDED, hidden: ['table', 'schema'] } }, async (app) => {
   await expect(app.page.locator('#tabs')).toBeHidden();
   await app.page.setViewportSize({ width: 390, height: 664 });

@@ -43,6 +43,8 @@ capitals, with `_` for `-`.
 | `-frame-ancestors` | `GRAPH_TRAVERSER_FRAME_ANCESTORS` | none | Pages that may show the viewer in a frame, separated by spaces. See [Frames](#frames). |
 | `-hide` | `GRAPH_TRAVERSER_HIDE` | none | Parts of the page to leave out, separated by commas. See [Hidden parts](#hidden-parts). |
 | `-theme` | `GRAPH_TRAVERSER_THEME` | the viewer's own | A JSON file with the colors of the page and of labels. See [Give it the colors of your site](../how-to/colors.md). |
+| `-title` | `GRAPH_TRAVERSER_TITLE` | none | A name for the start of the top bar and the browser tab. See [Add your name and logo](../how-to/colors.md#name). |
+| `-logo` | `GRAPH_TRAVERSER_LOGO` | none | An image file to show before `-title`: SVG, PNG, JPEG, WebP or GIF, of at most 100 KB. |
 | `-version` | none | | Print the version and exit. A binary from `go install` prints the release, and one from `go build` in a clone a version that names the commit. |
 
 One variable has no flag:

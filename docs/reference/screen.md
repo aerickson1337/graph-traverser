@@ -17,7 +17,8 @@ page names each region and each control. The numbers match the picture.
 
 | # | Control | What it does |
 |---|---|---|
-| 1 | Connection | The Gremlin address, without `ws://` and `/gremlin`, after the traversal source when it is not `g`. A green dot means connected. A hollow red ring means the database cannot be reached. **read-only** follows it on a read-only viewer. Not shown when the address is [hidden](options.md#hidden-parts). |
+| 1 | Connection | The Gremlin address, without `ws://` and `/gremlin`, after the traversal source when it is not `g`. A green dot means connected. A hollow red ring means the database cannot be reached. **read-only** follows it on a read-only viewer. When the address is [hidden](options.md#hidden-parts), the name of the viewer is here. |
+| | Name and logo | Those of your site, when the viewer [has them](../how-to/colors.md#name). They come before the address. |
 | 2 | **Live** | Reads the graph again every few seconds, and shows changes. On by default. |
 | | **↻** | Reads the graph once now. Key: ++r++. On a read-only viewer, shown only while **Live** is off. |
 | 3 | Search | Finds vertices and edges in the whole graph. Key: ++slash++. See [Search syntax](search.md). |
