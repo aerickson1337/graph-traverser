@@ -11,6 +11,7 @@ interface Kept {
   graph: string;
   edges: number;
   at: Record<string, [number, number]>;
+  grown?: number; // of the layout; see arrange.ts
 }
 
 /** A 53-bit hash (cyrb53), in base 36. Two that are the same only share a place. */
@@ -49,8 +50,11 @@ export function remembered(vertices: Vertex[]): Map<string, Point> {
   return at;
 }
 
+/** What remember() was told of the layout that those places are from. */
+export const rememberedGrowth = () => kept()?.grown ?? 1;
+
 /** Keeps where everything is. What is not on the canvas, such as a hidden label, stays where it was. */
-export function remember(placeOf: (key: VKey) => Point | undefined) {
+export function remember(placeOf: (key: VKey) => Point | undefined, grown = 1) {
   if (!state.vertices.size || state.vertices.size > MOST) return;
   const before = kept()?.at ?? {};
   const at: Kept['at'] = {};
@@ -60,5 +64,5 @@ export function remember(placeOf: (key: VKey) => Point | undefined) {
     if (place) at[id] = place;
   }
   // Storage can be full or switched off. The next visit then waits for a layout, as the first one did.
-  try { save('places', { graph: graph(), edges: state.edges.size, at } satisfies Kept); } catch { /* not kept */ }
+  try { save('places', { graph: graph(), edges: state.edges.size, at, grown } satisfies Kept); } catch { /* not kept */ }
 }

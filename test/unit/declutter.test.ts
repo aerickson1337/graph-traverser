@@ -10,6 +10,14 @@ test('a vertex in the middle of an edge moves off it', () => {
   assert.equal(countCovered([a, b, c], [[a, b]]), 0);
 });
 
+test('it says how much larger it made the whole', () => {
+  assert.equal(declutter([point(0, 0), point(200, 0)], []), 1);
+  const p = Array.from({ length: 24 }, (_, i) => point((i * 7919) % 211, (i * 104729) % 199));
+  const links: Link[] = p.flatMap((a, i) => [1, 5].map((step) => [a, p[(i * step + step) % 24] as Spot] as const));
+  const grown = declutter(p, links);
+  assert.ok(grown >= 1 && grown < 1.6, String(grown));
+});
+
 test('a layout that is already clear is left alone', () => {
   const [a, b, c] = [point(0, 0), point(200, 0), point(100, 150)];
   const p = [a, b, c];

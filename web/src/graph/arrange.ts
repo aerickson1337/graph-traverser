@@ -22,7 +22,16 @@ let pending = false; // one is wanted once the canvas is on screen
 let spinning: ReturnType<typeof setTimeout> | undefined;
 let soon: ReturnType<typeof setTimeout> | undefined;
 let keeping: ReturnType<typeof setTimeout> | undefined;
+// How many times as large the last layout was made to have vertices off the edges, for the
+// whole graph and for a narrowed view. The next one that starts from there first takes that
+// off again, or each would make the graph larger than the last.
+const grown = { whole: 1, part: 1 };
 let shownAt = ''; // where the canvas looked when the rough layout came
+
+const scope = () => (state.visible ? 'part' : 'whole');
+
+/** The graph is as it was at the last visit. */
+export const asLeft = (was: number) => { grown.whole = was; };
 
 export const arranging = () => running && !refining;
 export const arrangeWanted = () => pending;
@@ -48,15 +57,15 @@ export function dropNarrowed() {
   if (narrowed) stop();
 }
 
-function ask(message: LayoutRequest, onRough: (points: Map<string, Point>) => void): Promise<Map<string, Point>> {
+function ask(message: LayoutRequest, onRough: (points: Map<string, Point>) => void): Promise<LayoutAnswer> {
   stop(); // only one layout counts, the last
   const w = prepare();
   running = true;
   return new Promise((resolve, reject) => {
-    w.onmessage = ({ data: { points, rough } }: MessageEvent<LayoutAnswer>) => {
-      if (rough) { onRough(points); return; }
+    w.onmessage = ({ data }: MessageEvent<LayoutAnswer>) => {
+      if (data.rough) { onRough(data.points); return; }
       running = false;
-      resolve(points);
+      resolve(data);
     };
     w.onerror = (ev) => { running = false; worker = null; reject(new Error(`The layout failed: ${ev.message}`)); };
     w.postMessage(message);
@@ -88,6 +97,15 @@ function middleOfRings() {
 
 const joins = () => cy.edges().map((e): [string, string] => [e.data('source') as string, e.data('target') as string]);
 
+/** Notes how much larger the layout made the graph, unless refine() will leave things as they are. */
+const grew = (by: number) => { if (!refining || !connecting.from) grown[scope()] = by; };
+
+/** The vertices as the layout takes them: where they are, in a graph that is made so many times smaller, and how large. */
+function sized(by: number) {
+  const roomy = cy.nodes().length <= 300; // then every label gets room of its own
+  return cy.nodes().map((n) => ({ id: n.id(), x: n.position().x / by, y: n.position().y / by, w: roomy ? Math.max(26, String(n.data('text')).length * 6.2) : 26, h: roomy ? 46 : 26 }));
+}
+
 /** Lays the graph out. keep starts from where things are, so they move less. */
 export async function arrange({ keep = false } = {}) {
   notSoon();
@@ -102,6 +120,7 @@ export async function arrange({ keep = false } = {}) {
   const blank = $('#canvas').classList.contains('blank');
   if (state.prefs.arrangement === 'rings' && count <= MOST_IN_RINGS) { // done in no time, so right here
     stop();
+    grown[scope()] = 1;
     settle(rings(cy.nodes().map((n) => n.id()), joins(), middleOfRings().id()), blank);
     if (!state.visible) unfinished = false;
     reveal();
@@ -113,11 +132,11 @@ export async function arrange({ keep = false } = {}) {
   // Small graphs are done before a spinner would be of any use.
   if (!$('#busy').hidden || cy.elements().length > LARGE) busy(saying);
   else spinning = setTimeout(() => busy(saying), 250);
-  const roomy = count <= 300; // then every label gets room of its own
-  const nodes = cy.nodes().map((n) => ({ id: n.id(), ...n.position(), w: roomy ? Math.max(26, String(n.data('text')).length * 6.2) : 26, h: roomy ? 46 : 26 }));
+  const nodes = sized(keep ? grown[scope()] : 1);
   let points: Map<string, Point> | undefined;
   try {
-    points = await ask({ nodes, edges: joins(), keep }, (rough) => {
+    const answer = await ask({ nodes, edges: joins(), keep }, (rough) => {
+      grown[scope()] = 1;
       settle(rough, blank);
       reveal();
       refining = true;
@@ -125,6 +144,8 @@ export async function arrange({ keep = false } = {}) {
       shownAt = looking();
       aside('Tidying up…');
     });
+    ({ points } = answer);
+    grew(answer.grown);
   } catch (e) { toast(messageOf(e), 'error'); }
   clearTimeout(spinning);
   if (points && !state.visible) unfinished = false;
@@ -203,7 +224,7 @@ export function moved() {
 function keepNow() {
   clearTimeout(keeping);
   if (running || unfinished || state.visible || !places.wide) return; // not the places it will have, or only some
-  remember((key) => { const n = cy.getElementById(key); return n.nonempty() ? n.position() : undefined; });
+  remember((key) => { const n = cy.getElementById(key); return n.nonempty() ? n.position() : undefined; }, grown.whole);
 }
 
 /** The same, once things have been quiet for a moment. */

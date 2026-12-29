@@ -1,6 +1,6 @@
 // How soon the graph is there to look at, and that it is as it was left.
 import { expect, people, shop, star, ui } from '../support/ui.js';
-import { edge } from '../support/stub.js';
+import { edge, vertex } from '../support/stub.js';
 
 const rounded = (n) => Math.round(n) + 0; // + 0 makes 0 of -0, which toEqual tells apart
 const places = async (app) => Object.fromEntries((await app.nodes()).map((n) => [n.name, { x: rounded(n.at.x), y: rounded(n.at.y) }]));
@@ -95,6 +95,46 @@ function warehouse() {
   return { vertices, edges };
 }
 const autoArrange = (page) => page.addInitScript(() => localStorage.setItem('gt.prefs', JSON.stringify({ autoArrange: true })));
+
+/** Packages that a lot depends on, and projects that come and go, each with what it needs. */
+const project = (n) => ({ vertex: vertex(1000 + n, 'project', { name: `project ${n}` }), edges: [1, 3, 5].map((step, i) => edge(5000 + 10 * n + i, 1000 + n, 'needs', (n * step + 5 * i) % 14)) });
+const start = Array.from({ length: 45 }, (_, n) => project(n));
+const registry = { vertices: [...Array.from({ length: 14 }, (_, n) => vertex(n, 'package', { name: `package ${n}` })), ...start.map((p) => p.vertex)], edges: start.flatMap((p) => p.edges) };
+
+ui('auto-arrange does not make the graph larger each time', { ...registry, open: false }, async (app, server) => {
+  await autoArrange(app.page);
+  await app.page.addInitScript(() => { // counts the layouts that are done
+    window.arranged = 0;
+    const { postMessage } = Worker.prototype;
+    Worker.prototype.postMessage = function count(...args) { this.addEventListener('message', ({ data }) => { if (!data.rough) window.arranged++; }, { once: true }); return postMessage.apply(this, args); };
+  });
+  await app.open(`http://gt.test:${server.port}`);
+  /** Does something that arranges the graph, and waits until all is in its place: on the way there, the graph is smaller. */
+  const arranged = async (act) => {
+    const before = await app.page.evaluate(() => window.arranged);
+    await act();
+    await expect.poll(() => app.page.evaluate(() => window.arranged)).toBeGreaterThan(before);
+    await app.settled();
+  };
+  const across = () => app.page.evaluate(() => { const b = document.querySelector('#canvas')._cyreg.cy.nodes().boundingBox({ includeLabels: false }); return Math.hypot(b.w, b.h); });
+  for (let round = 0; round < 8; round++) {
+    const { graph } = server;
+    for (let n = 45 + 3 * round; n < 48 + 3 * round; n++) {
+      const [old, late] = [String(1000 + n - 45), project(n)];
+      graph.vertices = [...graph.vertices.filter((v) => v.id.v !== old), late.vertex];
+      graph.edges = [...graph.edges.filter((e) => e.out.v !== old), ...late.edges];
+    }
+    if (round === 4) { // what it knew is not lost with the page
+      await app.page.waitForTimeout(500); // places are kept once things are quiet
+      await app.page.reload();
+      await app.settled();
+    } else await arranged(() => app.page.keyboard.press('r'));
+    expect(await app.names()).toContain(`project ${47 + 3 * round}`);
+  }
+  const kept = await across();
+  await arranged(() => app.page.locator('#relayout').click());
+  expect(kept / await across()).toBeLessThan(1.7);
+});
 
 ui('with auto-arrange on, Focus lays out once and keeps its vertex on screen, and Back works on a huge graph', { ...warehouse(), open: false }, async (app, server) => {
   await countLayouts(app.page);

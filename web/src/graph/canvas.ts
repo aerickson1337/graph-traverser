@@ -5,13 +5,13 @@ import { missingNeighbors, select, shown } from '../model/scope.ts';
 import { caption, styleOf } from '../model/look.ts';
 import { $ } from '../lib/dom.ts';
 import { cy, create, keyOf, restyle, reveal as unveil, suit, visibleOnScreen } from './engine.ts';
-import { arrange, arrangeSoon, dropNarrowed, arrangeWanted, arranging, keepPlaces, moved as movedByHand, notSoon, prepare } from './arrange.ts';
+import { arrange, arrangeSoon, asLeft, dropNarrowed, arrangeWanted, arranging, keepPlaces, moved as movedByHand, notSoon, prepare } from './arrange.ts';
 import { busy, large, painted } from './busy.ts';
 import { fit, fitted, follow, land, lookAt } from './camera.ts';
 import { connecting, startHandle } from './connect.ts';
 import { relabel, resetLabels } from './labels.ts';
 import { diffData, type Data } from './data.ts';
-import { remembered } from './memory.ts';
+import { remembered, rememberedGrowth } from './memory.ts';
 import { applySelection } from './selection.ts';
 import { note } from './note.ts';
 import { place, places, returning } from './place.ts';
@@ -164,6 +164,7 @@ function fromLastVisit(first: boolean, vertices: Vertex[]) {
 
 /** Shows the graph with the places it had, and finds some for what is new since. */
 function showAsLeft(fresh: VKey[]) {
+  asLeft(rememberedGrowth());
   cy.viewport(fitted());
   cy.batch(() => { place(fresh); });
   unveil();

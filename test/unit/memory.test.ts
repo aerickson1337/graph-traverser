@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { remember, remembered, short } from '../../web/src/graph/memory.ts';
+import { remember, remembered, rememberedGrowth, short } from '../../web/src/graph/memory.ts';
 import { state, toEdge, toVertex } from '../../web/src/model/state.ts';
 import type { Point, VKey, Vertex } from '../../web/src/model/types.ts';
 
@@ -45,6 +45,14 @@ test('what is not on the canvas keeps the place it had', () => {
   remember((key) => (key === 'v:int:0' ? { x: 500, y: 500 } : undefined)); // the others are hidden
   expect(remembered(all).get('v:int:0')).toEqual({ x: 500, y: 500 });
   expect(remembered(all).get('v:int:3')).toEqual({ x: 31, y: -3 });
+});
+
+test('how much larger the layout was made is kept with its places', () => {
+  expect(rememberedGrowth()).toBe(1);
+  remember(at(people(20)), 1.3);
+  expect(rememberedGrowth()).toBe(1.3);
+  state.info = { ...state.info, source: 'other' };
+  expect(rememberedGrowth(), 'another graph').toBe(1);
 });
 
 test('no ids or labels are written down', () => {

@@ -103,7 +103,8 @@ export function spread(points: Spot[]) {
 
 /**
  * Moves points, in place, until none covers a link, or as few as it can manage:
- * in a dense graph some always will. Links are pairs of those same points.
+ * in a dense graph some always will. Links are pairs of those same points. Returns how
+ * many times as large it made the whole for that.
  */
 export function declutter(points: Spot[], links: Link[]) {
   const real = links.filter(([a, b]) => a !== b);
@@ -111,14 +112,16 @@ export function declutter(points: Spot[], links: Link[]) {
   const hopeful = real.length < 3 * points.length;
   const work = points.length * (real.length + points.length / 2);
   const rounds = Math.min(240, Math.floor((hopeful ? MAX_WORK : MAX_WORK / 10) / Math.max(1, work)));
-  let best: { n: number; at: [number, number][] } = { n: Infinity, at: [] };
+  let grown = 1;
+  let best: { n: number; at: [number, number][]; grown: number } = { n: Infinity, at: [], grown };
   for (let i = 0; i < rounds && best.n > 0; i++) {
     // Stuck? A little more room usually helps.
-    if (hopeful && i && i % 60 === 0) for (const p of points) { p.x *= 1.15; p.y *= 1.15; }
+    if (hopeful && i && i % 60 === 0) { grown *= 1.15; for (const p of points) { p.x *= 1.15; p.y *= 1.15; } }
     const at = points.map((p): [number, number] => [p.x, p.y]);
     const n = pushOffEdges(points, real);
-    if (n < best.n) best = { n, at };
+    if (n < best.n) best = { n, at, grown };
     if (n) pushApart(points);
   }
   best.at.forEach(([x, y], i) => { const p = points[i] as Spot; p.x = x; p.y = y; });
+  return best.grown;
 }

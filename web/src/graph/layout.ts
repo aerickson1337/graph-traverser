@@ -16,4 +16,5 @@ export const HUGE = 10000;
 export interface LayoutAnswer {
   points: Map<string, Point>;
   rough: boolean; // a better one is still to come
+  grown: number; // how many times as large it was made, to have vertices off the edges
 }

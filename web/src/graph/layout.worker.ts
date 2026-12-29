@@ -37,8 +37,8 @@ self.onmessage = ({ data: { nodes, edges, keep } }: MessageEvent<LayoutRequest>)
   const send = (rough: boolean) => {
     const points = new Map(cy.nodes().map((n) => [n.id(), { ...n.position() }]));
     if (points.size > 300 || edges.length > 3 * points.size) spread([...points.values()]);
-    if (!rough) declutter([...points.values()], edges.flatMap(([a, b]) => { const [p, q] = [points.get(a), points.get(b)]; return p && q ? [[p, q] as const] : []; }));
-    self.postMessage({ points, rough } satisfies LayoutAnswer);
+    const grown = rough ? 1 : declutter([...points.values()], edges.flatMap(([a, b]) => { const [p, q] = [points.get(a), points.get(b)]; return p && q ? [[p, q] as const] : []; }));
+    self.postMessage({ points, rough, grown } satisfies LayoutAnswer);
   };
   // The default quality starts with the draft too, so stopping there to show it costs next to nothing.
   const staged = !keep && !huge && size > LARGE;
